@@ -1,4 +1,5 @@
 .menu-bar {
+  position: relative;
   display: grid;
   grid-template-columns: 30% minmax(30%, 1fr) 30%;
   column-gap: 5px;
@@ -6,7 +7,7 @@
   border-bottom: 1px solid var(--color-border-muted);
 
   // The selected account spans the full width so its address fits on one line.
-  // The status indicator and options button sit on the account name's line.
+  // The status indicator sits on the account name's line.
   .connected-status-indicator {
     grid-row: 1;
     grid-column: 1;
@@ -16,24 +17,28 @@
     z-index: 1;
   }
 
+  // Fills the blank space between the end of the address and the bar's right
+  // edge, with the dots centred in it. The address is always 42 characters
+  // and centred in a box that stops 8px short of the content edge, so the
+  // space is half the bar, plus 4px, minus half the address (21ch, measured
+  // in the address's own font and size).
   .menu-bar__account-options {
-    grid-row: 1;
-    grid-column: 3;
-    // The same caret the dropdown control uses, masked so it takes the theme
-    // colour rather than the one baked into the asset.
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: calc(50% + 4px - 21ch);
+    font-size: 0.75rem;
+    // Three vertical dots, masked so they take the theme colour rather than
+    // the one baked into the asset.
     background-color: var(--color-icon-default);
-    mask-image: url('/images/icons/caret-down.svg');
-    mask-size: contain;
+    mask-image: url('/images/icons/dots-vertical.svg');
+    mask-size: 4px 18px;
     mask-repeat: no-repeat;
     mask-position: center;
     border: none;
-    width: 12px;
-    height: 12px;
     cursor: pointer;
     padding: 0;
-    place-self: start end;
-    margin: 16px 12px 0 0;
-    position: relative;
     z-index: 1;
   }
 
@@ -41,6 +46,8 @@
     grid-row: 1;
     grid-column: 1 / -1;
     place-self: center stretch;
+    // Leaves just enough room on the right for the options button.
+    margin-right: 8px;
   }
 
   .selected-account__name {

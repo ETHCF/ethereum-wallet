@@ -3,7 +3,11 @@ const path = require('path');
 const { pipeline } = require('stream/promises');
 const yazl = require('yazl');
 
-const { writeBuildInfo, listFiles } = require('./build-info');
+const {
+  writeBuildInfo,
+  listFiles,
+  withoutManifestKey,
+} = require('./build-info');
 const { createTask, composeParallel } = require('./task');
 const baseManifest = require('../../app/manifest/_base.json');
 
@@ -60,11 +64,17 @@ function createZipTask(target) {
 
     const zip = new yazl.ZipFile();
     for (const file of files) {
-      zip.addBuffer(
-        await fs.readFile(path.join(dir, ...file.split('/'))),
-        file,
-        { mtime: ZIP_MTIME, mode: ZIP_FILE_MODE, forceDosTimestamp: true },
-      );
+      let contents = await fs.readFile(path.join(dir, ...file.split('/')));
+      // dist/ pins the extension ID with a manifest key, but the Chrome Web
+      // Store rejects a package that has one.
+      if (file === 'manifest.json') {
+        contents = withoutManifestKey(contents);
+      }
+      zip.addBuffer(contents, file, {
+        mtime: ZIP_MTIME,
+        mode: ZIP_FILE_MODE,
+        forceDosTimestamp: true,
+      });
     }
     zip.end();
 

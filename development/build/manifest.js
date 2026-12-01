@@ -10,7 +10,7 @@ module.exports = createManifestTasks;
 
 function createManifestTasks({ browserPlatforms }) {
   // merge base manifest with per-platform manifests
-  const prepPlatforms = async ({ pinChromiumId }) => {
+  const prepPlatforms = async () => {
     return Promise.all(
       browserPlatforms.map(async (platform) => {
         const platformModifications = await readJson(
@@ -33,12 +33,11 @@ function createManifestTasks({ browserPlatforms }) {
           ];
         } else {
           result.minimum_chrome_version = '120';
-          // Gives unpacked builds the Chrome Web Store ID, so they keep the
-          // same storage wherever they are loaded from. The store does not
-          // accept a key, so prod builds go without one.
-          if (pinChromiumId) {
-            result.key = chromiumDevKey.key;
-          }
+          // Gives every build, prod included, the Chrome Web Store ID, so an
+          // unpacked build keeps the same ID and storage wherever it is loaded
+          // from. The store does not accept a key, so the zip task strips it
+          // from the packages it makes for upload.
+          result.key = chromiumDevKey.key;
         }
         const dir = `./dist/${platform}`;
         await fs.mkdir(dir, { recursive: true });
@@ -48,13 +47,10 @@ function createManifestTasks({ browserPlatforms }) {
   };
 
   // high level manifest tasks
-  const pinned = () => prepPlatforms({ pinChromiumId: true });
-  const dev = createTask('manifest:dev', pinned);
-  const testDev = createTask('manifest:testDev', pinned);
-  const test = createTask('manifest:test', pinned);
-  const prod = createTask('manifest:prod', () =>
-    prepPlatforms({ pinChromiumId: false }),
-  );
+  const dev = createTask('manifest:dev', prepPlatforms);
+  const testDev = createTask('manifest:testDev', prepPlatforms);
+  const test = createTask('manifest:test', prepPlatforms);
+  const prod = createTask('manifest:prod', prepPlatforms);
 
   return { prod, dev, testDev, test };
 }

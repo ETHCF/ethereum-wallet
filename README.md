@@ -10,7 +10,7 @@ The wallet icon uses the [ECF favicon](https://ethcf.org/favicon.svg). The icon 
 
 Wallet state and session keys use the browser's extension-scoped storage. MetaECF has its own extension identities, separate from MetaMask:
 
-- Chrome, Brave, and Opera: `gcbminekfcgfihncdagcainadkogbflf`, assigned by the ECF Chrome Web Store listing. Dev and test builds add the listing's public key from `app/manifest/_chromium-dev-key.json`, so unpacked builds get the same ID. Prod builds leave it out, since the store does not accept a manifest `key`.
+- Chrome, Brave, and Opera: `gcbminekfcgfihncdagcainadkogbflf`, assigned by the ECF Chrome Web Store listing. Every build, `yarn dist` included, adds the listing's public key from `app/manifest/_chromium-dev-key.json` to the manifests in `dist/`, so unpacked builds always get this ID. The zips in `builds/` leave it out, since the store does not accept a manifest `key`. The build hash ignores `key`, so it is the same either way.
 - Edge Add-ons: the Edge store assigns its own ID when the listing is created; record it here. Unpacked dev builds loaded in Edge use the Chrome ID above. A wallet installed from the Chrome Web Store in Edge does not share storage with the Edge Add-ons install; users switching must restore from their recovery phrase.
 - Firefox: `wallet@ethcf.org`.
 
