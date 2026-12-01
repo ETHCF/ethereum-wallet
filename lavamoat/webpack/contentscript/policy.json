@@ -87,7 +87,7 @@
         "events": true,
         "crypto-browserify>inherits": true,
         "process": true,
-        "string_decoder": true,
+        "@metamask/post-message-stream>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
       }
     },
@@ -96,7 +96,7 @@
         "buffer": true
       }
     },
-    "string_decoder": {
+    "@metamask/post-message-stream>readable-stream>string_decoder": {
       "packages": {
         "string_decoder>safe-buffer": true
       }

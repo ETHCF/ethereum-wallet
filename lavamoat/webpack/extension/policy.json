@@ -523,7 +523,7 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>bignumber.js": true,
         "buffer": true,
-        "addons-linter>semver": true
+        "eslint-plugin-n>semver": true
       }
     },
     "@ledgerhq/hw-transport-webhid": {
@@ -626,7 +626,7 @@
         "console.warn": true
       },
       "packages": {
-        "@reduxjs/toolkit>immer": true
+        "@metamask/assets-controllers>immer": true
       }
     },
     "@metamask/browser-passworder": {
@@ -1006,7 +1006,7 @@
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
         "@metamask/permission-controller>@metamask/utils": true,
         "deep-freeze-strict": true,
-        "@reduxjs/toolkit>immer": true,
+        "@metamask/assets-controllers>immer": true,
         "@metamask/permission-controller>nanoid": true
       }
     },
@@ -1049,7 +1049,7 @@
         "debug": true,
         "lodash": true,
         "@metamask/abi-utils>@metamask/utils>pony-cause": true,
-        "addons-linter>semver": true
+        "eslint-plugin-n>semver": true
       }
     },
     "@metamask/eth-json-rpc-middleware>@metamask/utils": {
@@ -2045,6 +2045,12 @@
         "eth-ens-namehash>idna-uts46-hx>punycode": true
       }
     },
+    "@metamask/assets-controllers>immer": {
+      "globals": {
+        "Iterator": true,
+        "process.env.NODE_ENV": true
+      }
+    },
     "@reduxjs/toolkit>immer": {
       "globals": {
         "Iterator": true,
@@ -2575,7 +2581,7 @@
         "readable-stream>buffer": true,
         "events": true,
         "process": true,
-        "string_decoder": true
+        "readable-stream>string_decoder": true
       }
     },
     "@metamask/json-rpc-middleware-stream>readable-stream": {
@@ -2589,7 +2595,7 @@
         "events": true,
         "crypto-browserify>inherits": true,
         "process": true,
-        "string_decoder": true,
+        "@metamask/json-rpc-middleware-stream>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
       }
     },
@@ -2604,7 +2610,7 @@
         "events": true,
         "crypto-browserify>inherits": true,
         "process": true,
-        "string_decoder": true,
+        "@metamask/object-multiplex>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
       }
     },
@@ -2619,7 +2625,7 @@
         "events": true,
         "crypto-browserify>inherits": true,
         "process": true,
-        "string_decoder": true,
+        "@metamask/obs-store>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
       }
     },
@@ -2674,7 +2680,7 @@
         "events": true,
         "crypto-browserify>inherits": true,
         "process": true,
-        "string_decoder": true,
+        "stream-browserify>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
       }
     },
@@ -2766,7 +2772,7 @@
         "process": true
       }
     },
-    "addons-linter>semver": {
+    "eslint-plugin-n>semver": {
       "globals": {
         "console.error": true,
         "process": true
@@ -2858,6 +2864,26 @@
         "string_decoder>safe-buffer": true
       }
     },
+    "readable-stream>string_decoder": {
+      "packages": {
+        "string_decoder>safe-buffer": true
+      }
+    },
+    "@metamask/json-rpc-middleware-stream>readable-stream>string_decoder": {
+      "packages": {
+        "string_decoder>safe-buffer": true
+      }
+    },
+    "@metamask/object-multiplex>readable-stream>string_decoder": {
+      "packages": {
+        "string_decoder>safe-buffer": true
+      }
+    },
+    "@metamask/obs-store>readable-stream>string_decoder": {
+      "packages": {
+        "string_decoder>safe-buffer": true
+      }
+    },
     "crypto-browserify>browserify-sign>readable-stream>string_decoder": {
       "packages": {
         "crypto-browserify>browserify-sign>readable-stream>string_decoder>safe-buffer": true
@@ -2866,6 +2892,11 @@
     "crypto-browserify>pbkdf2>ripemd160>hash-base>readable-stream>string_decoder": {
       "packages": {
         "crypto-browserify>pbkdf2>ripemd160>hash-base>readable-stream>string_decoder>safe-buffer": true
+      }
+    },
+    "stream-browserify>readable-stream>string_decoder": {
+      "packages": {
+        "string_decoder>safe-buffer": true
       }
     },
     "eth-method-registry>@metamask/ethjs-query>@metamask/ethjs-format>strip-hex-prefix": {
