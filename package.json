@@ -174,7 +174,7 @@
     "@metamask/eslint-config-nodejs": "^15.0.1",
     "@metamask/forwarder": "^1.1.0",
     "@metamask/foundryup": "^2",
-    "@metamask/test-dapp": "9.10.0",
+    "@metamask/test-dapp": "9.9.0",
     "@stylistic/stylelint-plugin": "^5.3.1",
     "@testing-library/dom": "^10",
     "@testing-library/react": "^16.3.3",

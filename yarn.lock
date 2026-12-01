@@ -3771,10 +3771,10 @@
   resolved "https://registry.yarnpkg.com/@metamask/swappable-obj-proxy/-/swappable-obj-proxy-2.3.0.tgz#276819d24f1b411c768441efb6098c1743d6f67a"
   integrity sha512-+VFE6wVWve86SLiUI3jyhJjizUezpOnwvRyem7EP79Mml+oSm48gQ4W8QqeQqTugbrlCsxtFI4QNEPotQsll6Q==
 
-"@metamask/test-dapp@9.10.0":
-  version "9.10.0"
-  resolved "https://registry.yarnpkg.com/@metamask/test-dapp/-/test-dapp-9.10.0.tgz#059c7122456e666e3af910b53b5055d9c37f7025"
-  integrity sha512-s76wxEpnqlKpX0fS6EVNi6cor9wjOHer2atqTcaCw4sMGhz5ehw09NqQkvziUmh23HeYUqwuFkz1qkiAEQUXCg==
+"@metamask/test-dapp@9.9.0":
+  version "9.9.0"
+  resolved "https://registry.yarnpkg.com/@metamask/test-dapp/-/test-dapp-9.9.0.tgz#e187df336faf27d9d74add2bfb21f79b2d37d720"
+  integrity sha512-zsWr+FADmvKRBZNljQZJVzTo7i4rDDt1YTsG5tVldM7f82YLtcHSusTTnhYozacmN+K7KnmwHKo3fZaSO+MiQg==
 
 "@metamask/toprf-secure-backup@^1.1.0":
   version "1.1.0"
