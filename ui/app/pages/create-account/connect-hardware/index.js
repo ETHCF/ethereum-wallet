@@ -21,6 +21,7 @@ export class ConnectHardwareForm extends Component {
     browserSupported: true,
     unlocked: false,
     device: null,
+    loadingMore: false,
   };
 
   UNSAFE_componentWillReceiveProps(nextProps) {
@@ -117,7 +118,19 @@ export class ConnectHardwareForm extends Component {
     }, 5000);
   }
 
+  // Trezor derives every account from one public key, so the next page needs no
+  // device prompt and the list grows as the user scrolls instead of paging.
+  loadMore = () => {
+    const { device, loadingMore } = this.state;
+    if (loadingMore) {
+      return;
+    }
+    this.setState({ loadingMore: true });
+    this.getPage(device, 1, this.props.defaultHdPaths[device]);
+  };
+
   getPage = (device, page, hdPath) => {
+    const append = page === 1 && device === 'trezor';
     this.props
       .connectHardware(device, page, hdPath)
       .then((accounts) => {
@@ -129,10 +142,15 @@ export class ConnectHardwareForm extends Component {
           }
 
           // Selections are kept across pages
-          const newState = { unlocked: true, device, error: null };
+          const newState = {
+            unlocked: true,
+            device,
+            error: null,
+            loadingMore: false,
+          };
 
           // Map accounts with balances
-          newState.accounts = accounts.map((account) => {
+          const pageAccounts = accounts.map((account) => {
             const normalizedAddress = account.address.toLowerCase();
             const balanceValue =
               (this.props.accounts[normalizedAddress] &&
@@ -144,11 +162,27 @@ export class ConnectHardwareForm extends Component {
             return account;
           });
 
-          this.setState(newState);
+          if (append) {
+            this.setState((state) => {
+              const known = new Set(state.accounts.map((a) => a.index));
+              return {
+                ...newState,
+                accounts: [
+                  ...state.accounts,
+                  ...pageAccounts.filter((a) => !known.has(a.index)),
+                ],
+              };
+            });
+          } else {
+            this.setState({ ...newState, accounts: pageAccounts });
+          }
+        } else {
+          this.setState({ loadingMore: false });
         }
         return undefined;
       })
       .catch((e) => {
+        this.setState({ loadingMore: false });
         const errorMessage = e.message;
         if (errorMessage === 'Window blocked') {
           this.setState({ browserSupported: false, error: null });
@@ -170,6 +204,7 @@ export class ConnectHardwareForm extends Component {
           selectedAccounts: [],
           accounts: [],
           unlocked: false,
+          loadingMore: false,
         });
         return undefined;
       })
@@ -244,6 +279,8 @@ export class ConnectHardwareForm extends Component {
         onAccountChange={this.onAccountChange}
         network={this.props.network}
         getPage={this.getPage}
+        loadMore={this.loadMore}
+        loadingMore={this.state.loadingMore}
         onUnlockAccounts={this.onUnlockAccounts}
         onForgetDevice={this.onForgetDevice}
         onCancel={this.onCancel}

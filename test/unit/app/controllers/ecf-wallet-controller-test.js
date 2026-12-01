@@ -572,6 +572,68 @@ describe('EcfWalletController', function () {
       );
       assert.equal(keyrings.length, 1);
     });
+
+    describe('balance tracking', function () {
+      const pageOf = (start) =>
+        Array.from({ length: 5 }, (_, i) => ({
+          address: `0x${String(start + i).padStart(40, 'a')}`,
+          index: start + i,
+        }));
+      const ownAccount = `0x${'1'.repeat(40)}`;
+      let syncWithAddresses;
+      let keyring;
+
+      beforeEach(function () {
+        syncWithAddresses = sinon.fake();
+        sandbox.replace(ecfWalletController, 'accountTracker', {
+          syncWithAddresses,
+        });
+        sandbox.replace(ecfWalletController, 'preferencesController', {
+          syncAddresses: sinon.fake(),
+        });
+        sandbox
+          .stub(ecfWalletController.keyringController, 'getAccounts')
+          .resolves([ownAccount]);
+        keyring = {
+          getFirstPage: async () => pageOf(0),
+          getNextPage: async () => pageOf(5),
+          forgetDevice: async () => undefined,
+        };
+        sandbox
+          .stub(ecfWalletController, 'getKeyringForDevice')
+          .resolves(keyring);
+      });
+
+      const tracked = () => syncWithAddresses.lastCall.args[0];
+      const lower = (accounts) => accounts.map((a) => a.address.toLowerCase());
+
+      it('keeps tracking earlier pages as more load', async function () {
+        await ecfWalletController.connectHardware('trezor', 0);
+        await ecfWalletController.connectHardware('trezor', 1);
+        assert.deepEqual(tracked(), [
+          ownAccount,
+          ...lower(pageOf(0)),
+          ...lower(pageOf(5)),
+        ]);
+      });
+
+      it('keeps tracking listed accounts when the keyrings change', async function () {
+        await ecfWalletController.connectHardware('trezor', 0);
+        await ecfWalletController._onKeyringControllerUpdate({
+          keyrings: [{ accounts: [ownAccount] }],
+        });
+        assert.deepEqual(tracked(), [ownAccount, ...lower(pageOf(0))]);
+      });
+
+      it('stops tracking listed accounts when the list starts over or the device is forgotten', async function () {
+        await ecfWalletController.connectHardware('trezor', 0);
+        await ecfWalletController.connectHardware('trezor', 1);
+        await ecfWalletController.connectHardware('trezor', 0);
+        assert.deepEqual(tracked(), [ownAccount, ...lower(pageOf(0))]);
+        await ecfWalletController.forgetDevice('trezor');
+        assert.deepEqual(tracked(), [ownAccount]);
+      });
+    });
   });
 
   describe('checkHardwareStatus', function () {

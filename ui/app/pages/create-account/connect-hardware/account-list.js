@@ -1,11 +1,71 @@
 import PropTypes from 'prop-types';
-import React, { Component } from 'react';
+import React, { Component, createRef } from 'react';
 
 import getAccountLink from '../../../../lib/account-link';
 import Button from '../../../components/ui/button';
 import Dropdown from '../../../components/ui/dropdown';
 
 class AccountList extends Component {
+  listRef = createRef();
+
+  sentinelRef = createRef();
+
+  componentDidMount() {
+    this.observeSentinel();
+  }
+
+  componentDidUpdate(prevProps) {
+    // Observing again reports the sentinel's current state, so a page that
+    // still leaves the end of the list in view loads the next one. Not after a
+    // failed load, which would retry in a loop.
+    if (
+      prevProps.loadingMore &&
+      !this.props.loadingMore &&
+      this.props.accounts.length > prevProps.accounts.length
+    ) {
+      this.disconnectObserver();
+    }
+    this.observeSentinel();
+  }
+
+  componentWillUnmount() {
+    this.disconnectObserver();
+  }
+
+  scrollsToLoad() {
+    return this.props.device.toLowerCase() === 'trezor';
+  }
+
+  // Loads the next page once the end of the list scrolls into view.
+  observeSentinel() {
+    const sentinel = this.sentinelRef.current;
+    if (sentinel === this.observedSentinel) {
+      return;
+    }
+    this.disconnectObserver();
+    if (!sentinel || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          this.props.loadMore();
+        }
+      },
+      { root: this.listRef.current, rootMargin: '0px 0px 40px 0px' },
+    );
+    this.observer.observe(sentinel);
+    this.observedSentinel = sentinel;
+  }
+
+  disconnectObserver() {
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
+    this.observedSentinel = null;
+  }
+
   getHdPaths() {
     return [
       {
@@ -79,9 +139,14 @@ class AccountList extends Component {
   }
 
   renderAccounts() {
-    const { accounts, importedAddresses, selectedAccounts } = this.props;
+    const { accounts, importedAddresses, selectedAccounts, loadingMore } =
+      this.props;
+    const scrolls = this.scrollsToLoad();
     return (
-      <div className="hw-account-list">
+      <div
+        className={`hw-account-list${scrolls ? ' hw-account-list--scroll' : ''}`}
+        ref={this.listRef}
+      >
         {accounts.map((account, idx) => {
           const imported = importedAddresses.includes(
             account.address.toLowerCase(),
@@ -124,6 +189,14 @@ class AccountList extends Component {
             </div>
           );
         })}
+        {scrolls && loadingMore ? (
+          <div className="hw-account-list__loading">
+            {this.context.t('loading')}
+          </div>
+        ) : null}
+        {scrolls ? (
+          <div className="hw-account-list__sentinel" ref={this.sentinelRef} />
+        ) : null}
       </div>
     );
   }
@@ -188,7 +261,7 @@ class AccountList extends Component {
       <div className="new-external-account-form account-list">
         {this.renderHeader()}
         {this.renderAccounts()}
-        {this.renderPagination()}
+        {this.scrollsToLoad() ? null : this.renderPagination()}
         {this.renderButtons()}
         {this.renderForgetDevice()}
       </div>
@@ -204,6 +277,8 @@ AccountList.propTypes = {
   onAccountChange: PropTypes.func.isRequired,
   onForgetDevice: PropTypes.func.isRequired,
   getPage: PropTypes.func.isRequired,
+  loadMore: PropTypes.func,
+  loadingMore: PropTypes.bool,
   network: PropTypes.string,
   selectedAccounts: PropTypes.arrayOf(PropTypes.number).isRequired,
   importedAddresses: PropTypes.arrayOf(PropTypes.string).isRequired,

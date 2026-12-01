@@ -178,6 +178,25 @@
     background-color: rgba(0, 0, 0, 0.06);
   }
 
+  // Trezor: about five rows tall, scrolling loads the next five.
+  &--scroll {
+    flex: 0 0 auto;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  &__loading {
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--color-text-alternative);
+  }
+
+  &__sentinel {
+    height: 1px;
+    flex-shrink: 0;
+  }
+
   &__item__index {
     display: flex;
     flex-shrink: 0;

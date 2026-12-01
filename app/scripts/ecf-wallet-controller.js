@@ -214,6 +214,10 @@ export default class EcfWalletController extends EventEmitter {
       blockTracker: this.blockTracker,
       network: this.networkController,
     });
+    // Hardware wallet accounts listed on the connect page but not imported.
+    // Their balances are tracked alongside the wallet's own accounts until the
+    // device is forgotten, the wallet locks, or the list starts over.
+    this.hardwarePreviewAddresses = new Set();
 
     // start and stop polling for balances and token detection based on
     // whether any ecf-wallet UI is connected
@@ -1142,18 +1146,16 @@ export default class EcfWalletController extends EventEmitter {
         accounts = await keyring.getNextPage();
         break;
       default:
+        this.hardwarePreviewAddresses.clear();
         accounts = await keyring.getFirstPage();
     }
 
-    // Merge with existing accounts
-    // and make sure addresses are not repeated
-    const oldAccounts = await this.keyringController.getAccounts();
-    const accountsToTrack = [
-      ...new Set(
-        oldAccounts.concat(accounts.map((a) => a.address.toLowerCase())),
-      ),
-    ];
-    this.accountTracker.syncWithAddresses(accountsToTrack);
+    // Keep tracking the pages already listed: the Trezor list grows as it
+    // scrolls, and every row shows a balance.
+    for (const account of accounts) {
+      this.hardwarePreviewAddresses.add(account.address.toLowerCase());
+    }
+    this._syncTrackedAccounts(await this.keyringController.getAccounts());
     return accounts;
   }
 
@@ -1178,6 +1180,8 @@ export default class EcfWalletController extends EventEmitter {
   async forgetDevice(deviceName) {
     const keyring = await this.getKeyringForDevice(deviceName);
     await keyring.forgetDevice();
+    this.hardwarePreviewAddresses.clear();
+    this._syncTrackedAccounts(await this.keyringController.getAccounts());
     return true;
   }
 
@@ -2253,7 +2257,20 @@ export default class EcfWalletController extends EventEmitter {
 
     // Ensure preferences + identities controller know about all addresses
     this.preferencesController.syncAddresses(addresses);
-    this.accountTracker.syncWithAddresses(addresses);
+    this._syncTrackedAccounts(addresses);
+  }
+
+  /**
+   * Tracks the balances of the wallet's accounts and of the hardware wallet
+   * accounts listed on the connect page, and stops tracking any others.
+   *
+   * @param {string[]} addresses - The wallet's accounts.
+   * @private
+   */
+  _syncTrackedAccounts(addresses) {
+    this.accountTracker.syncWithAddresses([
+      ...new Set([...addresses, ...this.hardwarePreviewAddresses]),
+    ]);
   }
 
   // misc
@@ -2399,6 +2416,7 @@ export default class EcfWalletController extends EventEmitter {
    * @returns {Promise<object>} The keyring controller's memory state.
    */
   setLocked() {
+    this.hardwarePreviewAddresses.clear();
     return this.keyringController.setLocked();
   }
 }

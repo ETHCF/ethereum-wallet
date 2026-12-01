@@ -5,8 +5,35 @@ import React, { useState } from 'react';
 
 import { ConnectHardwareForm } from '..';
 import { LegacyI18nProvider } from '../../../../contexts/i18n';
+import AccountList from '../account-list';
 
 const address = '0x8bf854d5c79e9d31d56a8feebbf3d11439f04988';
+
+// jsdom has no IntersectionObserver; this one reports the end of the list as
+// in view only when a test says so.
+const observers = new Set();
+class FakeIntersectionObserver {
+  constructor(callback) {
+    this.callback = callback;
+    observers.add(this);
+  }
+
+  observe(target) {
+    this.target = target;
+  }
+
+  disconnect() {
+    observers.delete(this);
+  }
+}
+
+async function scrollToEnd() {
+  await act(async () => {
+    for (const observer of [...observers]) {
+      observer.callback([{ isIntersecting: true, target: observer.target }]);
+    }
+  });
+}
 
 // Stands in for the store: the alert and the account tracker both update the
 // form's props while the first page of accounts is being set.
@@ -59,6 +86,18 @@ describe('ConnectHardwareForm', function () {
   });
 
   describe('selecting accounts', function () {
+    let realObserver;
+
+    before(function () {
+      realObserver = global.IntersectionObserver;
+      global.IntersectionObserver = FakeIntersectionObserver;
+    });
+
+    after(function () {
+      global.IntersectionObserver = realObserver;
+      observers.clear();
+    });
+
     const page = (offset) =>
       Array.from({ length: 5 }, (_, i) => ({
         address: `0x${String(offset + i).padStart(40, '0')}`,
@@ -127,7 +166,58 @@ describe('ConnectHardwareForm', function () {
       assert.deepEqual(calls, [2]);
     });
 
-    it('keeps selections across pages', async function () {
+    it('loads the next five Trezor accounts when scrolled to the end', async function () {
+      const { container } = await open();
+      assert.equal(container.querySelector('.hw-list-pagination'), null);
+      assert.equal(
+        container.querySelectorAll('.hw-account-list__item').length,
+        5,
+      );
+      await scrollToEnd();
+      const indexes = [
+        ...container.querySelectorAll('.hw-account-list__item__index'),
+      ].map((el) => el.textContent);
+      assert.deepEqual(indexes, [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '10',
+      ]);
+    });
+
+    it('asks for one page at a time while scrolling', async function () {
+      const pages = [];
+      let release;
+      const { container } = await open({
+        connectHardware: (_device, pageDelta) => {
+          pages.push(pageDelta);
+          if (pageDelta !== 1) {
+            return Promise.resolve(page(0));
+          }
+          return new Promise((resolve) => {
+            release = () => resolve(page(5));
+          });
+        },
+      });
+      await scrollToEnd();
+      await scrollToEnd();
+      assert.deepEqual(pages, [0, 1]);
+      assert.ok(container.querySelector('.hw-account-list__loading'));
+      await act(async () => release());
+      assert.equal(container.querySelector('.hw-account-list__loading'), null);
+      assert.equal(
+        container.querySelectorAll('.hw-account-list__item').length,
+        10,
+      );
+    });
+
+    it('keeps selections across loaded pages', async function () {
       const calls = [];
       const { container } = await open({
         unlockHardwareWalletAccount: async (index) => {
@@ -135,12 +225,8 @@ describe('ConnectHardwareForm', function () {
         },
       });
       fireEvent.click(checkbox(container, 1));
-      await act(async () => {
-        fireEvent.click(
-          container.querySelectorAll('.hw-list-pagination__button')[1],
-        );
-      });
-      fireEvent.click(checkbox(container, 2));
+      await scrollToEnd();
+      fireEvent.click(checkbox(container, 7));
       await act(async () => {
         fireEvent.click(unlockButton(container));
       });
@@ -196,5 +282,34 @@ describe('ConnectHardwareForm', function () {
       assert.equal(navigated, false);
       assert.ok(await findByText('Device disconnected'));
     });
+  });
+
+  it('keeps Prev/Next paging for Ledger', function () {
+    const accounts = Array.from({ length: 5 }, (_, index) => ({
+      address: `0x${String(index).padStart(40, '0')}`,
+      balance: '...',
+      index,
+    }));
+    const { container } = render(
+      <LegacyI18nProvider>
+        <AccountList
+          onPathChange={() => undefined}
+          selectedPath="m/44'/60'/0'/0/0"
+          device="ledger"
+          accounts={accounts}
+          onAccountChange={() => undefined}
+          onForgetDevice={() => undefined}
+          getPage={() => undefined}
+          selectedAccounts={[]}
+          importedAddresses={[]}
+          onCancel={() => undefined}
+        />
+      </LegacyI18nProvider>,
+    );
+    assert.equal(
+      container.querySelectorAll('.hw-list-pagination__button').length,
+      2,
+    );
+    assert.equal(container.querySelector('.hw-account-list--scroll'), null);
   });
 });
