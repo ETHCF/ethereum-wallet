@@ -3441,6 +3441,24 @@
     immer "^11.1.18"
     nanoid "^3.3.19"
 
+"@metamask/permission-controller@^15.0.0":
+  version "15.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/permission-controller/-/permission-controller-15.0.0.tgz#2a5ead194a1b858691b791b78fa0d761a47a8e2d"
+  integrity sha512-oECtAcG0IojnFFYjljlyjbPL7mXDRTiqIFvE3RErY+lN8JDtsYMmjvLyuSRTz1zoTRJdtOOX3qzb1rWooUr5xg==
+  dependencies:
+    "@metamask/approval-controller" "^10.0.0"
+    "@metamask/base-controller" "^10.1.0"
+    "@metamask/controller-utils" "^13.0.0"
+    "@metamask/json-rpc-engine" "^11.0.0"
+    "@metamask/messenger" "^3.0.0"
+    "@metamask/rpc-errors" "^7.0.3"
+    "@metamask/utils" "^12.1.0"
+    "@types/deep-freeze-strict" "^1.1.0"
+    deep-freeze-strict "^1.1.1"
+    fast-deep-equal "^3.1.3"
+    immer "^11.2.10"
+    nanoid "^6.0.2"
+
 "@metamask/phishing-controller@^18.3.1":
   version "18.3.1"
   resolved "https://registry.yarnpkg.com/@metamask/phishing-controller/-/phishing-controller-18.3.1.tgz#caedf23db429f9693dba55829ad9f2f8a0a6ab83"
@@ -3850,10 +3868,10 @@
     semver "^7.5.4"
     uuid "^9.0.1"
 
-"@metamask/utils@^12.0.0", "@metamask/utils@^12.0.1":
-  version "12.0.1"
-  resolved "https://registry.yarnpkg.com/@metamask/utils/-/utils-12.0.1.tgz#c9630723786d6493c7d6e9d8a02346a6aedb0776"
-  integrity sha512-HK+gXHyFXD8NmwnBKDJUpCxDFI+uZMWgE4VMLe+9cUVMsX5ONEQOxGWfguzZlyTUEeM9JtZ9BS4d1ZJ0PWH+IA==
+"@metamask/utils@^12.0.0", "@metamask/utils@^12.0.1", "@metamask/utils@^12.0.2", "@metamask/utils@^12.1.0":
+  version "12.1.0"
+  resolved "https://registry.yarnpkg.com/@metamask/utils/-/utils-12.1.0.tgz#9eaf4052685c428b79934148f6e81e219782dbca"
+  integrity sha512-yX/zWIr5fVcEuSgeiBEU2f5EUcOpGqnEIsEiTilv3pG2vOQKjYQMP7iDHqf27PMQ1UvOLaiTt13RlslpdJLLtw==
   dependencies:
     "@ethereumjs/tx" "^5.4.0"
     "@metamask/byte-utils" "^0.1.0"
@@ -3867,26 +3885,7 @@
     "@types/lodash" "^4.17.27"
     debug "^4.4.3"
     lodash "^4.18.1"
-    semver "^7.8.5"
-
-"@metamask/utils@^12.0.2":
-  version "12.0.2"
-  resolved "https://registry.yarnpkg.com/@metamask/utils/-/utils-12.0.2.tgz#6c4227e7619db31b702e94b13c8432788969eacb"
-  integrity sha512-OsGPRumB2qZhjMU+YVPWRBI5KbyX5UTnZu7256jgxHttZGaDM4Mp65sys91hZAhnDkCtgsjsrApyDI/ctbnVdA==
-  dependencies:
-    "@ethereumjs/tx" "^5.4.0"
-    "@metamask/byte-utils" "^0.1.0"
-    "@metamask/error-utils" "^0.1.0"
-    "@metamask/node-utils" "^0.1.0"
-    "@metamask/scure-bip39" "^2.1.1"
-    "@metamask/superstruct" "^3.4.1"
-    "@metamask/type-utils" "^0.1.0"
-    "@noble/hashes" "^1.8.0"
-    "@types/debug" "^4.1.7"
-    "@types/lodash" "^4.17.27"
-    debug "^4.4.3"
-    lodash "^4.18.1"
-    semver "^7.8.5"
+    semver "^7.8.6"
 
 "@metamask/watch-only-keyring@^0.1.1":
   version "0.1.1"
@@ -9291,12 +9290,7 @@ immediate@~3.0.5:
   resolved "https://registry.yarnpkg.com/immediate/-/immediate-3.0.6.tgz#9db1dbd0faf8de6fbe0f5dd5e56bb606280de69b"
   integrity sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==
 
-immer@^11.1.18:
-  version "11.2.10"
-  resolved "https://registry.yarnpkg.com/immer/-/immer-11.2.10.tgz#fe5f3fa0c14882ed2dbca049866e43562247e252"
-  integrity sha512-pzANBj+0A9u+prdhBJ14DVi44vCvVUQzBa8DKt6I0AMCokPHtt722BK9IX5bFC70xUSU9TnzLRIJLTGqIzjEFw==
-
-immer@^11.2.14:
+immer@^11.1.18, immer@^11.2.10, immer@^11.2.14:
   version "11.2.14"
   resolved "https://registry.yarnpkg.com/immer/-/immer-11.2.14.tgz#4b93be37dc879e59c1cb274a701b2cf2ebc31491"
   integrity sha512-Xujh/D+NWN1mM/eJb30ASOOTrI74DA6BV+SdkvfeIvHt8Pk70h0lP5l4LRIvBcEujxbw7LbVTFvcxgGg6pgvKA==
@@ -10648,7 +10642,7 @@ nanoid@^3.3.10, nanoid@^3.3.19, nanoid@^3.3.20, nanoid@^3.3.8:
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.3.20.tgz#dfd4444d85aa10111ef66ba85ed72e08ba0855d8"
   integrity sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==
 
-nanoid@^6.0.1:
+nanoid@^6.0.1, nanoid@^6.0.2:
   version "6.0.2"
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-6.0.2.tgz#21f04be37e204d616b694de1564a9d89d123d788"
   integrity sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg==
@@ -12174,7 +12168,7 @@ semver@7.8.5, semver@^7.3.5, semver@^7.5.3, semver@^7.5.4, semver@^7.6.3, semver
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.5.tgz#39b646037dd50c14fb451e7e4cac58ed8b863f69"
   integrity sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==
 
-semver@7.8.6, semver@^7.8.5:
+semver@7.8.6, semver@^7.8.6:
   version "7.8.6"
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==
