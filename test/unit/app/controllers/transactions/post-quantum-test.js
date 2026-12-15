@@ -189,6 +189,177 @@ describe('PostQuantumTransactions', function () {
     });
   });
 
+  describe('the state gas reserved for a transfer’s recipient', function () {
+    const transfer = params({ value: '0x1', gas: '0x5208' });
+    const ZERO = '0x0';
+
+    // A signer whose recipient lookups answer with `recipient`: a function
+    // (method, params) => answer, a value per method, or an error to throw.
+    function withRecipient(recipient, extra = {}) {
+      const calls = [];
+      const pq = new PostQuantumTransactions({
+        query: async (method, args) => {
+          calls.push([method, args]);
+          const answer =
+            typeof recipient === 'function'
+              ? recipient(method, args)
+              : recipient[method];
+          if (answer instanceof Error) {
+            throw answer;
+          }
+          return answer;
+        },
+        isEnabled: () => true,
+        getKey: async () => ({ key, keyHash }),
+        ...extra,
+      });
+      return { pq, calls };
+    }
+
+    const stateGasOf = (tx) => tx.frames.at(-1).stateGasLimit;
+
+    it('is not reserved for a recipient that exists at the safe block', async function () {
+      for (const answers of [
+        {
+          eth_getTransactionCount: '0x1',
+          eth_getBalance: ZERO,
+          eth_getCode: '0x',
+        },
+        {
+          eth_getTransactionCount: ZERO,
+          eth_getBalance: '0x1',
+          eth_getCode: '0x',
+        },
+        {
+          eth_getTransactionCount: ZERO,
+          eth_getBalance: ZERO,
+          eth_getCode: '0x6000',
+        },
+      ]) {
+        const { pq, calls } = withRecipient(answers);
+        assert.equal(await pq.recipientExists(transfer), true);
+        assert.deepEqual(
+          calls.map(([method, [address, block]]) => [method, address, block]),
+          [
+            ['eth_getTransactionCount', RECIPIENT, 'safe'],
+            ['eth_getBalance', RECIPIENT, 'safe'],
+            ['eth_getCode', RECIPIENT, 'safe'],
+          ],
+        );
+      }
+      const { pq } = withRecipient({
+        eth_getTransactionCount: '0x5',
+        eth_getBalance: '0x10',
+        eth_getCode: '0x',
+      });
+      const reserved = pq.buildTransaction(transfer, CHAIN_ID, key.publicKey);
+      const exists = pq.buildTransaction(transfer, CHAIN_ID, key.publicKey, {
+        recipientExists: true,
+      });
+      assert.equal(stateGasOf(reserved.tx), NEW_ACCOUNT_STATE_GAS);
+      assert.equal(stateGasOf(exists.tx), 0x5208n);
+      // The state gas not reserved, and the byte the smaller limit saves in
+      // the encoding (0x5208 against 0x02cd30) at the calldata floor's 64 gas.
+      assert.equal(
+        reserved.maxGas - exists.maxGas,
+        Number(NEW_ACCOUNT_STATE_GAS - 0x5208n) + 64,
+      );
+      const estimate = await pq.estimate(transfer, CHAIN_ID, key.publicKey);
+      assert.equal(
+        estimate.maxGas,
+        computeGas({
+          ...exists.tx,
+          nonce: 0xffffffffn,
+        }).maxGas,
+      );
+    });
+
+    it('is reserved for a recipient that does not exist yet', async function () {
+      const { pq } = withRecipient({
+        eth_getTransactionCount: ZERO,
+        eth_getBalance: ZERO,
+        eth_getCode: '0x',
+      });
+      assert.equal(await pq.recipientExists(transfer), false);
+    });
+
+    it('falls back to reserving it when the lookup fails, hangs or answers oddly', async function () {
+      const cases = {
+        'an RPC error': {
+          eth_getTransactionCount: '0x1',
+          eth_getBalance: new Error('header not found'),
+          eth_getCode: '0x',
+        },
+        'an unsupported block tag': () => new Error('invalid block tag safe'),
+        'no answer': {},
+        'a malformed nonce': {
+          eth_getTransactionCount: 'one',
+          eth_getBalance: '0x1',
+          eth_getCode: '0x',
+        },
+        'a number instead of a hex string': {
+          eth_getTransactionCount: 1,
+          eth_getBalance: '0x1',
+          eth_getCode: '0x',
+        },
+        'malformed code': {
+          eth_getTransactionCount: '0x1',
+          eth_getBalance: '0x1',
+          eth_getCode: '0x600',
+        },
+      };
+      for (const [name, answers] of Object.entries(cases)) {
+        const { pq } = withRecipient(answers);
+        assert.equal(await pq.recipientExists(transfer), false, name);
+        const { maxGas } = await pq.estimate(transfer, CHAIN_ID, key.publicKey);
+        assert.equal(
+          maxGas,
+          pq.buildTransaction(
+            { ...transfer, nonce: '0xffffffff' },
+            CHAIN_ID,
+            key.publicKey,
+          ).maxGas,
+          name,
+        );
+      }
+
+      const { pq: slow } = withRecipient(() => new Promise(() => undefined), {
+        recipientLookupTimeoutMs: 20,
+      });
+      const started = Date.now();
+      assert.equal(await slow.recipientExists(transfer), false);
+      assert.ok(Date.now() - started < 1000);
+    });
+
+    it('is not looked up when nothing is transferred', async function () {
+      const { pq, calls } = withRecipient({});
+      assert.equal(await pq.recipientExists(params()), false);
+      assert.equal(await pq.recipientExists(params({ to: undefined })), false);
+      assert.equal(calls.length, 0);
+    });
+
+    it('decides what the signed transaction reserves', async function () {
+      const exists = withRecipient({
+        eth_getTransactionCount: '0x1',
+        eth_getBalance: ZERO,
+        eth_getCode: '0x',
+      });
+      const fresh = withRecipient({
+        eth_getTransactionCount: ZERO,
+        eth_getBalance: ZERO,
+        eth_getCode: '0x',
+      });
+      const failing = withRecipient(() => new Error('offline'));
+      const signedState = async ({ pq }) =>
+        stateGasOf(
+          parseFrameTransaction((await pq.sign(transfer, CHAIN_ID)).rawTx),
+        );
+      assert.equal(await signedState(exists), 0x5208n);
+      assert.equal(await signedState(fresh), NEW_ACCOUNT_STATE_GAS);
+      assert.equal(await signedState(failing), NEW_ACCOUNT_STATE_GAS);
+    });
+  });
+
   describe('sign', function () {
     it('produces a raw frame transaction whose proof verifies', async function () {
       const { pq, signatures } = create();

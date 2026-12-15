@@ -442,7 +442,7 @@ export default class TransactionController extends EventEmitter {
     const { key } = await this.postQuantum.getKey(txMeta.txParams.from);
     Object.assign(
       txMeta.postQuantum,
-      this.postQuantum.estimate(
+      await this.postQuantum.estimate(
         txMeta.txParams,
         this.getChainId(),
         key.publicKey,

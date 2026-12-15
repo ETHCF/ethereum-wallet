@@ -8,6 +8,8 @@
  *   VERIFY (the account approves execution and payment)
  *   SENDER -> to, value, data       the call the user approved
  */
+import log from 'loglevel';
+
 import { classifyAccountCode } from '../../lib/pq/contracts';
 import {
   CPSB,
@@ -29,6 +31,12 @@ export const VERIFY_FRAME_GAS = 25000;
 export const NEW_ACCOUNT_STATE_GAS = BigInt(STATE_BYTES_PER_NEW_ACCOUNT * CPSB);
 // Warn once this share of a key's signature budget is used.
 export const SIGNATURE_WARNING_RATIO = 0.9;
+// How long to wait for the recipient lookup before reserving its state gas.
+export const RECIPIENT_LOOKUP_TIMEOUT_MS = 5000;
+
+function isHexQuantity(value) {
+  return typeof value === 'string' && /^0x[0-9a-f]+$/iu.test(value);
+}
 
 function isNearSignatureLimit(signatures) {
   return signatures >= SIGNATURE_LIMIT * SIGNATURE_WARNING_RATIO;
@@ -65,9 +73,19 @@ export class PostQuantumTransactions {
    * each signature, to count them.
    * @param {Function} [opts.getRecord] - (address, chainId) => the wallet's
    * record of the account's migration, if any.
+   * @param {number} [opts.recipientLookupTimeoutMs] - How long to wait for the
+   * recipient lookup before reserving its state gas.
    */
-  constructor({ query, isEnabled, getKey, onSignature, getRecord }) {
+  constructor({
+    query,
+    isEnabled,
+    getKey,
+    onSignature,
+    getRecord,
+    recipientLookupTimeoutMs = RECIPIENT_LOOKUP_TIMEOUT_MS,
+  }) {
     this.query = query;
+    this.recipientLookupTimeoutMs = recipientLookupTimeoutMs;
     this.isEnabled = isEnabled;
     this.getKey = getKey;
     this.onSignature = onSignature ?? (() => undefined);
@@ -142,10 +160,19 @@ export class PostQuantumTransactions {
    * @param {object} txParams - The approved params, with nonce and fees.
    * @param {number} chainId - The chain ID.
    * @param {Uint8Array} publicKey - The account's leanSPHINCS public key.
+   * @param {object} [options] - Options.
+   * @param {boolean} [options.recipientExists] - Whether the recipient is
+   * known to exist (see recipientExists); unless it is, a value transfer
+   * reserves the state gas to create it.
    * @returns {{tx: object, maxGas: number, maxFee: bigint}} The transaction,
    * the most gas it can use and its fee budget.
    */
-  buildTransaction(txParams, chainId, publicKey) {
+  buildTransaction(
+    txParams,
+    chainId,
+    publicKey,
+    { recipientExists = false } = {},
+  ) {
     this.assertSupported(txParams);
     const maxFeePerGas = toBigInt(
       txParams.maxFeePerGas ?? txParams.gasPrice,
@@ -159,9 +186,11 @@ export class PostQuantumTransactions {
     // EIP-8037 state gas (new accounts, new storage) is part of a plain
     // transaction's estimate; reserving the same again for the frame's state
     // dimension is an upper bound, and what is unused is refunded. A value
-    // transfer may create its recipient, which a node's estimate can leave out.
+    // transfer may create its recipient, which a node's estimate can leave out,
+    // unless the recipient is known to exist already.
     let callStateGas = callGas;
     if (
+      !recipientExists &&
       BigInt(txParams.value ?? 0) > 0n &&
       callStateGas < NEW_ACCOUNT_STATE_GAS
     ) {
@@ -189,6 +218,58 @@ export class PostQuantumTransactions {
   }
 
   /**
+   * Whether a value transfer's recipient certainly exists already, so the
+   * transfer cannot create it and needs no state gas for that. Only a yes
+   * that is certain counts: the recipient must have a nonce, a balance or
+   * code at the chain's safe block, which a reorg will not undo (and accounts
+   * are never deleted). Anything else - a new or empty account, a lookup that
+   * fails, is slow, or answers oddly - is a no, which reserves the state gas
+   * as before.
+   *
+   * @param {object} txParams - The transaction params.
+   * @returns {Promise<boolean>} Whether the recipient exists.
+   */
+  async recipientExists(txParams) {
+    const { to } = txParams;
+    if (!to || BigInt(txParams.value ?? 0) === 0n) {
+      // No transfer, so nothing to reserve for: no need to ask.
+      return false;
+    }
+    let timer;
+    try {
+      const lookup = Promise.all([
+        this.query('eth_getTransactionCount', [to, 'safe']),
+        this.query('eth_getBalance', [to, 'safe']),
+        this.query('eth_getCode', [to, 'safe']),
+      ]);
+      const timeout = new Promise((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Recipient lookup timed out')),
+          this.recipientLookupTimeoutMs,
+        );
+      });
+      const [nonce, balance, code] = await Promise.race([lookup, timeout]);
+      if (
+        !isHexQuantity(nonce) ||
+        !isHexQuantity(balance) ||
+        typeof code !== 'string' ||
+        !/^0x(?:[0-9a-f]{2})*$/iu.test(code)
+      ) {
+        return false;
+      }
+      return BigInt(nonce) > 0n || BigInt(balance) > 0n || code.length > 2;
+    } catch (error) {
+      log.warn(
+        'Could not look up the recipient; reserving its state gas',
+        error,
+      );
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * The total gas and fee budget of a post-quantum transaction, for display.
    *
    * @param {object} txParams - The transaction params (nonce may be unset).
@@ -196,13 +277,14 @@ export class PostQuantumTransactions {
    * @param {Uint8Array} publicKey - The account's public key.
    * @returns {{maxGas: number, maxFee: string}} The totals.
    */
-  estimate(txParams, chainId, publicKey) {
+  async estimate(txParams, chainId, publicKey) {
     // Before the nonce is known, a 4-byte one: the fee budget grows with the
     // encoded size, so the estimate errs high rather than low.
     const { maxGas, maxFee } = this.buildTransaction(
       { nonce: '0xffffffff', ...txParams },
       chainId,
       publicKey,
+      { recipientExists: await this.recipientExists(txParams) },
     );
     const signatures = this._nextSignatureCount(txParams.from, chainId);
     return {
@@ -246,6 +328,7 @@ export class PostQuantumTransactions {
       txParams,
       chainId,
       pq.key.publicKey,
+      { recipientExists: await this.recipientExists(txParams) },
     );
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     // Check the whole transaction as the protocol will before sending it.
