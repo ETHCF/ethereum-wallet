@@ -362,11 +362,25 @@ export default class PostQuantumMigrationController {
       canary,
       'latest',
     ]);
-    const { tx } = postQuantum.buildTransaction(
-      params(nonce, balance - maxFee),
-      chainId,
-      pq.key.publicKey,
-    );
+    // The canary returns what its fee budget leaves. The budget depends on
+    // the transaction's encoded size, value included (the calldata floor), so
+    // it is recomputed for the value sent; a smaller value never encodes
+    // longer, so this settles within a few rounds.
+    let fee = maxFee;
+    let tx;
+    for (let round = 0; ; round++) {
+      if (balance <= fee || round === 4) {
+        throw new Error('The canary account cannot cover its own fee');
+      }
+      ({ tx, maxFee: fee } = postQuantum.buildTransaction(
+        params(nonce, balance - fee),
+        chainId,
+        pq.key.publicKey,
+      ));
+      if (tx.frames.at(-1).value + fee <= balance) {
+        break;
+      }
+    }
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     if (!verifyLeanSphincsProofs(signed, verify)) {
       throw new Error('The canary transaction does not verify');

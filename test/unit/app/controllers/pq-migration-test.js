@@ -104,15 +104,29 @@ class FakeChain {
       verifyLeanSphincsProofs(tx, verify) &&
       bytesToHex(proof.data.subarray(0, 32)) === this.getStorage(sender);
     const hash = bytesToHex(computeTxHash(tx));
+    // As on the chain: once the account approves payment, its whole fee
+    // budget is charged up front, and the call frame then fails if what is
+    // left cannot cover its value.
+    let callOk = false;
     if (ok) {
       const call = tx.frames.find((frame) => frame.mode === MODE.SENDER);
-      this.balance[sender] -= call.value;
-      this.balance[call.target] =
-        (this.balance[call.target] ?? 0n) + call.value;
+      this.balance[sender] = (this.balance[sender] ?? 0n) - tx.maxFee;
+      callOk = this.balance[sender] >= call.value;
+      if (callOk) {
+        this.balance[sender] -= call.value;
+        this.balance[call.target] =
+          (this.balance[call.target] ?? 0n) + call.value;
+      }
     }
+    const frameStatus = (frame) => {
+      if (!ok) {
+        return '0x0';
+      }
+      return frame.mode !== MODE.SENDER || callOk ? '0x1' : '0x0';
+    };
     this.receipts[hash] = {
       status: ok ? '0x1' : '0x0',
-      frameReceipts: tx.frames.map(() => ({ status: ok ? '0x1' : '0x0' })),
+      frameReceipts: tx.frames.map((frame) => ({ status: frameStatus(frame) })),
     };
     return hash;
   }

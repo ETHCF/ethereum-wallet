@@ -197,8 +197,10 @@ export class PostQuantumTransactions {
    * @returns {{maxGas: number, maxFee: string}} The totals.
    */
   estimate(txParams, chainId, publicKey) {
+    // Before the nonce is known, a 4-byte one: the fee budget grows with the
+    // encoded size, so the estimate errs high rather than low.
     const { maxGas, maxFee } = this.buildTransaction(
-      { nonce: '0x0', ...txParams },
+      { nonce: '0xffffffff', ...txParams },
       chainId,
       publicKey,
     );
