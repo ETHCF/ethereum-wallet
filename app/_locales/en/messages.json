@@ -1874,10 +1874,10 @@
     "message": "Experimental"
   },
   "useHegotaPostQuantum": {
-    "message": "Hegota devnet & post-quantum accounts"
+    "message": "Post-quantum accounts on Hegota Devnet 0"
   },
   "useHegotaPostQuantumDescription": {
-    "message": "Adds the short-lived Hegota Devnet 0 test network, where an account can migrate to a post-quantum (leanSPHINCS) key and then sends frame transactions. For testing only: a migration cannot be undone on that network."
+    "message": "On the short-lived Hegota Devnet 0 test network, lets an account migrate to a post-quantum (leanSPHINCS) key and then send frame transactions. For testing only: a migration cannot be undone on that network."
   },
   "postQuantumMigrate": {
     "message": "Migrate to post-quantum"

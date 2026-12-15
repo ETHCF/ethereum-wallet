@@ -146,7 +146,7 @@ export default class PreferencesController {
       // both are off until the user turns them on.
       useNftDetection: false,
       displayNftMedia: false,
-      // Experimental: shows the hegota-devnet-0 network and lets software
+      // Experimental: on the hegota-devnet-0 network, lets software
       // accounts migrate to post-quantum (leanSPHINCS) accounts there.
       useHegotaPostQuantum: false,
       // Accounts migrated to post-quantum keys, by chain ID then lowercase
@@ -262,8 +262,8 @@ export default class PreferencesController {
   /**
    * Setter for the `useHegotaPostQuantum` property
    *
-   * @param {boolean} val - Whether the experimental hegota-devnet-0 network
-   * and post-quantum accounts are enabled
+   * @param {boolean} val - Whether post-quantum accounts are enabled on
+   * the hegota-devnet-0 network
    */
   setUseHegotaPostQuantum(val) {
     this.store.updateState({ useHegotaPostQuantum: Boolean(val) });

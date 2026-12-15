@@ -18,10 +18,6 @@ export const MAINNET_DISPLAY_NAME = 'Ethereum Mainnet';
 
 export const HEGOTA_DEVNET_0_CHAIN_ID = '0x2a0f1895';
 
-// The preference that turns on the experimental hegota-devnet-0 network and
-// post-quantum accounts.
-export const HEGOTA_POST_QUANTUM_PREFERENCE = 'useHegotaPostQuantum';
-
 /**
  * The networks available out of the box: Ethereum and the major EVM networks,
  * plus current testnets. Each uses a public RPC endpoint that needs no API key.
@@ -92,8 +88,9 @@ export const BUILT_IN_NETWORKS = {
     blockExplorerUrl: 'https://sepolia.etherscan.io',
   },
   // A short-lived ethpandaops devnet for the Hegota upgrade: EIP-8141 frame
-  // transactions with leanSPHINCS post-quantum signatures. Shown only while
-  // the experimental setting is on.
+  // transactions with leanSPHINCS post-quantum signatures. Always listed;
+  // migrating an account needs the experimental setting, but an account that
+  // has migrated always signs post-quantum here.
   [HEGOTA_DEVNET_0]: {
     chainId: HEGOTA_DEVNET_0_CHAIN_ID,
     name: 'Hegota Devnet 0',
@@ -101,7 +98,7 @@ export const BUILT_IN_NETWORKS = {
     color: '#ff9b42',
     testnet: true,
     devnet: true,
-    requiresPreference: HEGOTA_POST_QUANTUM_PREFERENCE,
+    postQuantum: true,
     rpcUrl: 'https://rpc.hegota-devnet-0.ethpandaops.io',
     blockExplorerUrl: 'https://dora.hegota-devnet-0.ethpandaops.io',
     faucetUrl: 'https://faucet.hegota-devnet-0.ethpandaops.io',
@@ -143,21 +140,15 @@ export const REMOVED_NETWORK_TYPES = [
 ];
 
 /**
- * Whether a built-in network is available with these preferences. Most are
- * always available; an experimental one only while its preference is on.
+ * Whether a chain is a built-in post-quantum chain: one where accounts can
+ * migrate to post-quantum keys and then sign frame transactions.
  *
- * @param {string} type - A built-in network type.
- * @param {object} [preferences] - The preferences store's state.
- * @returns {boolean} Whether the network can be shown and selected.
+ * @param {string} chainId - A 0x-prefixed hex chain ID.
+ * @returns {boolean} Whether it is.
  */
-export function isBuiltInNetworkEnabled(type, preferences = {}) {
-  const network = BUILT_IN_NETWORKS[type];
-  if (!network) {
-    return false;
-  }
-  return (
-    !network.requiresPreference ||
-    preferences[network.requiresPreference] === true
+export function isPostQuantumChainId(chainId) {
+  return Object.values(BUILT_IN_NETWORKS).some(
+    (network) => network.postQuantum === true && network.chainId === chainId,
   );
 }
 

@@ -1483,6 +1483,115 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('post-quantum chains', function () {
+    const HEGOTA = '0x2a0f1895';
+
+    function selectChain(chainId) {
+      sandbox
+        .stub(ecfWalletController.networkController, 'getChainId')
+        .returns(chainId);
+    }
+
+    it('signs migrated accounts post-quantum on a post-quantum chain whatever the setting', function () {
+      selectChain(HEGOTA);
+      ecfWalletController.preferencesController.setUseHegotaPostQuantum(false);
+      assert.equal(ecfWalletController.isPostQuantumNetwork(), true);
+      assert.equal(
+        ecfWalletController.postQuantumTransactions.isEnabled(),
+        true,
+      );
+    });
+
+    it('migrates accounts only with the setting on', function () {
+      selectChain(HEGOTA);
+      ecfWalletController.preferencesController.setUseHegotaPostQuantum(false);
+      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), false);
+      assert.equal(
+        ecfWalletController.postQuantumMigrationController.isEnabled(),
+        false,
+      );
+      ecfWalletController.preferencesController.setUseHegotaPostQuantum(true);
+      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), true);
+    });
+
+    it('does not apply on other chains', function () {
+      selectChain('0xaa36a7');
+      ecfWalletController.preferencesController.setUseHegotaPostQuantum(true);
+      assert.equal(ecfWalletController.isPostQuantumNetwork(), false);
+      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), false);
+    });
+
+    it('refuses message signatures from a migrated account with the setting off', async function () {
+      selectChain(HEGOTA);
+      ecfWalletController.preferencesController.setUseHegotaPostQuantum(false);
+      sandbox
+        .stub(ecfWalletController.postQuantumTransactions, 'getStatus')
+        .resolves({ status: 'migrated' });
+      await assert.rejects(
+        ecfWalletController.newUnsignedPersonalMessage(
+          { from: '0x1111111111111111111111111111111111111111', data: '0x00' },
+          { origin: 'https://example.com' },
+        ),
+        /cannot produce ECDSA signatures/u,
+      );
+    });
+
+    it('checks every account for a migration the wallet has no record of', async function () {
+      selectChain(HEGOTA);
+      sandbox.stub(ecfWalletController, 'isUnlocked').returns(true);
+      sandbox
+        .stub(ecfWalletController.keyringController, 'getAccounts')
+        .resolves(['0xa', '0xb', '0xc']);
+      const recordIfMigrated = sandbox.stub(
+        ecfWalletController.postQuantumTransactions,
+        'recordIfMigrated',
+      );
+      // One failing lookup does not stop the others.
+      recordIfMigrated.withArgs('0xb').rejects(new Error('rpc down'));
+      recordIfMigrated.resolves(true);
+      await ecfWalletController.syncPostQuantumAccounts();
+      assert.deepEqual(recordIfMigrated.args, [
+        ['0xa', HEGOTA],
+        ['0xb', HEGOTA],
+        ['0xc', HEGOTA],
+      ]);
+    });
+
+    it('checks nothing off a post-quantum chain or while locked', async function () {
+      const recordIfMigrated = sandbox.stub(
+        ecfWalletController.postQuantumTransactions,
+        'recordIfMigrated',
+      );
+      sandbox
+        .stub(ecfWalletController.keyringController, 'getAccounts')
+        .resolves(['0xa']);
+      const isUnlocked = sandbox
+        .stub(ecfWalletController, 'isUnlocked')
+        .returns(true);
+      const getChainId = sandbox
+        .stub(ecfWalletController.networkController, 'getChainId')
+        .returns('0x1');
+      await ecfWalletController.syncPostQuantumAccounts();
+      getChainId.returns(HEGOTA);
+      isUnlocked.returns(false);
+      await ecfWalletController.syncPostQuantumAccounts();
+      assert.equal(recordIfMigrated.called, false);
+    });
+
+    it('checks again when accounts are added', async function () {
+      const sync = sandbox
+        .stub(ecfWalletController, 'syncPostQuantumAccounts')
+        .resolves();
+      const state = (accounts) => ({ keyrings: [{ accounts }] });
+      await ecfWalletController._onKeyringControllerUpdate(state(['0x1']));
+      await ecfWalletController._onKeyringControllerUpdate(state(['0x1']));
+      await ecfWalletController._onKeyringControllerUpdate(
+        state(['0x1', '0x2']),
+      );
+      assert.equal(sync.callCount, 2);
+    });
+  });
+
   describe('#_onKeyringControllerUpdate', function () {
     it('should do nothing if there are no keyrings in state', async function () {
       const syncAddresses = sinon.fake();

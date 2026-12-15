@@ -3,10 +3,7 @@ import nock from 'nock';
 import sinon from 'sinon';
 
 import NetworkController from '../../../../../app/scripts/controllers/network';
-import {
-  HEGOTA_DEVNET_0,
-  isBuiltInNetworkEnabled,
-} from '../../../../../app/scripts/controllers/network/enums';
+import { HEGOTA_DEVNET_0 } from '../../../../../app/scripts/controllers/network/enums';
 
 describe('NetworkController', function () {
   describe('controller', function () {
@@ -234,49 +231,12 @@ describe('NetworkController', function () {
         }
       });
 
-      it('selects the Hegota devnet only while its setting is on', async function () {
-        const preferences = { useHegotaPostQuantum: false };
-        networkController.setProviderTypeFilter((type) =>
-          isBuiltInNetworkEnabled(type, preferences),
-        );
+      it('selects the Hegota devnet out of the box', async function () {
         networkController.initializeProvider(networkControllerProviderConfig);
-        await assert.rejects(
-          networkController.setProviderType(HEGOTA_DEVNET_0),
-          /is not enabled/u,
-        );
-        preferences.useHegotaPostQuantum = true;
         await networkController.setProviderType(HEGOTA_DEVNET_0);
-        assert.equal(
-          networkController.getProviderConfig().type,
-          HEGOTA_DEVNET_0,
-        );
-        assert.equal(
-          await networkController.enforceProviderTypeFilter(),
-          false,
-        );
-
-        // Turning the setting off moves the wallet to the default network.
-        preferences.useHegotaPostQuantum = false;
-        assert.equal(await networkController.enforceProviderTypeFilter(), true);
-        assert.notEqual(
-          networkController.getProviderConfig().type,
-          HEGOTA_DEVNET_0,
-        );
-      });
-
-      it('does not reconnect to the Hegota devnet after the setting was turned off', function () {
-        networkController.providerStore.putState({
-          type: HEGOTA_DEVNET_0,
-          chainId: '0x2a0f1895',
-        });
-        networkController.setProviderTypeFilter((type) =>
-          isBuiltInNetworkEnabled(type, {}),
-        );
-        networkController.initializeProvider(networkControllerProviderConfig);
-        assert.notEqual(
-          networkController.getProviderConfig().type,
-          HEGOTA_DEVNET_0,
-        );
+        const { type, ticker } = networkController.getProviderConfig();
+        assert.equal(type, HEGOTA_DEVNET_0);
+        assert.equal(ticker, 'ETH');
       });
 
       it('should set the network to loading', function () {

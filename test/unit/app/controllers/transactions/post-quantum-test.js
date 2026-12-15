@@ -41,9 +41,16 @@ describe('PostQuantumTransactions', function () {
     keyHash = bytesToHex(keccak256(key.publicKey));
   });
 
-  function create({ code = '0x', stored, enabled = true, record } = {}) {
+  function create({
+    code = '0x',
+    stored,
+    enabled = true,
+    record,
+    nonce = '0x0',
+  } = {}) {
     const calls = [];
     const signatures = [];
+    const records = [];
     const pq = new PostQuantumTransactions({
       query: async (method, params) => {
         calls.push([method, params]);
@@ -53,14 +60,18 @@ describe('PostQuantumTransactions', function () {
         if (method === 'eth_getStorageAt') {
           return stored ?? keyHash;
         }
+        if (method === 'eth_getTransactionCount') {
+          return nonce;
+        }
         throw new Error(`unexpected ${method}`);
       },
       isEnabled: () => enabled,
-      getKey: async () => ({ key, keyHash }),
+      getKey: async () => ({ key, keyHash, hbkd: { source: 'mnemonic' } }),
       getRecord: () => record,
+      setRecord: (...args) => records.push(args),
       onSignature: (address, chainId) => signatures.push([address, chainId]),
     });
-    return { pq, calls, signatures };
+    return { pq, calls, signatures, records };
   }
 
   const params = (overrides = {}) => ({
@@ -122,6 +133,85 @@ describe('PostQuantumTransactions', function () {
         (await pq.getStatus(ACCOUNT)).status,
         POST_QUANTUM_STATUS.FOREIGN,
       );
+    });
+  });
+
+  describe('recordIfMigrated', function () {
+    it('records an account the chain shows migrated to this wallet’s key, counting its nonce as signatures', async function () {
+      const { pq, records } = create({
+        code: ecdsaDisabledDelegation(),
+        nonce: '0x2a',
+      });
+      assert.equal(await pq.recordIfMigrated(ACCOUNT, '0x2a0f1895'), true);
+      assert.equal(records.length, 1);
+      const [address, chainId, record] = records[0];
+      assert.equal(address, ACCOUNT);
+      assert.equal(chainId, '0x2a0f1895');
+      assert.equal(record.keyHash, keyHash);
+      assert.equal(record.template, ACCOUNT_TEMPLATE_ADDRESS);
+      assert.deepEqual(record.hbkd, { source: 'mnemonic' });
+      assert.equal(record.detected, true);
+      assert.ok(record.migratedAt > 0);
+      assert.equal(record.signatures, 42);
+    });
+
+    it('keeps a larger signature count already recorded', async function () {
+      const { pq, records } = create({
+        code: ecdsaDisabledDelegation(),
+        nonce: '0x2',
+        record: { signatures: 9 },
+      });
+      assert.equal(await pq.recordIfMigrated(ACCOUNT, '0x2a0f1895'), true);
+      assert.equal(records[0][2].signatures, 9);
+    });
+
+    it('leaves new, ECDSA and foreign accounts, and recorded ones, alone', async function () {
+      const cases = [
+        { code: '0x' },
+        { code: `0xef0100${'33'.repeat(20)}` },
+        { code: `0xef0101${'44'.repeat(20)}` },
+        { code: ecdsaDisabledDelegation(), stored: `0x${'99'.repeat(32)}` },
+      ];
+      for (const options of cases) {
+        const { pq, records } = create(options);
+        assert.equal(
+          await pq.recordIfMigrated(ACCOUNT, '0x2a0f1895'),
+          false,
+          JSON.stringify(options),
+        );
+        assert.equal(records.length, 0);
+      }
+      const recorded = create({
+        code: ecdsaDisabledDelegation(),
+        record: { migratedAt: 1, keyHash },
+      });
+      assert.equal(
+        await recorded.pq.recordIfMigrated(ACCOUNT, '0x2a0f1895'),
+        false,
+      );
+      assert.equal(recorded.calls.length, 0);
+    });
+
+    it('does nothing off a post-quantum chain', async function () {
+      const { pq, calls, records } = create({
+        enabled: false,
+        code: ecdsaDisabledDelegation(),
+      });
+      assert.equal(await pq.recordIfMigrated(ACCOUNT, '0x1'), false);
+      assert.equal(calls.length, 0);
+      assert.equal(records.length, 0);
+    });
+
+    it('records nothing when the node returns a malformed nonce', async function () {
+      const { pq, records } = create({
+        code: ecdsaDisabledDelegation(),
+        nonce: 42,
+      });
+      await assert.rejects(
+        pq.recordIfMigrated(ACCOUNT, '0x2a0f1895'),
+        /malformed nonce/u,
+      );
+      assert.equal(records.length, 0);
     });
   });
 

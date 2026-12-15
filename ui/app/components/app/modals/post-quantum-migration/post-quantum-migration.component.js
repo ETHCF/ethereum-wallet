@@ -8,7 +8,7 @@ import {
   getSelectedIdentity,
   getSelectedPostQuantumAccount,
   getSelectedPostQuantumMigration,
-  isPostQuantumNetwork,
+  isPostQuantumMigrationAvailable,
 } from '../../../../selectors';
 import {
   completePostQuantumMigration,
@@ -82,7 +82,7 @@ export default function PostQuantumMigrationModal() {
   const identity = useSelector(getSelectedIdentity);
   const progress = useSelector(getSelectedPostQuantumMigration);
   const record = useSelector(getSelectedPostQuantumAccount);
-  const available = useSelector(isPostQuantumNetwork);
+  const available = useSelector(isPostQuantumMigrationAvailable);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);

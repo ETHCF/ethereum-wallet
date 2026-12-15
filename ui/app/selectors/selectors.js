@@ -4,8 +4,6 @@ import { createSelector } from 'reselect';
 import { getPermissionsRequestCount } from './permissions';
 import {
   BUILT_IN_NETWORKS,
-  HEGOTA_DEVNET_0,
-  HEGOTA_DEVNET_0_CHAIN_ID,
   POLYGON,
 } from '../../../app/scripts/controllers/network/enums';
 import { NETWORK_TYPES } from '../helpers/constants/common';
@@ -307,16 +305,28 @@ export function getNftChainId(state) {
 const POST_QUANTUM_KEYRING_TYPES = ['HD Key Tree', 'Simple Key Pair'];
 
 /**
- * Whether post-quantum accounts apply now: the experimental setting is on and
- * the Hegota devnet is selected.
+ * Whether the selected network is a post-quantum chain (such as the Hegota
+ * devnet), where migrated accounts sign post-quantum whatever the setting.
  *
  * @param {object} state - The Redux state.
- * @returns {boolean} Whether they apply.
+ * @returns {boolean} Whether it is.
  */
 export function isPostQuantumNetwork(state) {
   return (
-    state.ecfWallet.useHegotaPostQuantum === true &&
-    state.ecfWallet.provider?.type === HEGOTA_DEVNET_0
+    BUILT_IN_NETWORKS[state.ecfWallet.provider?.type]?.postQuantum === true
+  );
+}
+
+/**
+ * Whether accounts can be migrated to post-quantum keys now: the
+ * experimental setting is on and a post-quantum chain is selected.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {boolean} Whether they can.
+ */
+export function isPostQuantumMigrationAvailable(state) {
+  return (
+    state.ecfWallet.useHegotaPostQuantum === true && isPostQuantumNetwork(state)
   );
 }
 
@@ -332,9 +342,8 @@ export function getSelectedPostQuantumAccount(state) {
     return undefined;
   }
   const address = state.ecfWallet.selectedAddress?.toLowerCase();
-  return state.ecfWallet.postQuantumAccounts?.[HEGOTA_DEVNET_0_CHAIN_ID]?.[
-    address
-  ];
+  const { chainId } = BUILT_IN_NETWORKS[state.ecfWallet.provider.type];
+  return state.ecfWallet.postQuantumAccounts?.[chainId]?.[address];
 }
 
 /**
@@ -346,7 +355,7 @@ export function getSelectedPostQuantumAccount(state) {
 export function canMigrateSelectedAccountToPostQuantum(state) {
   const keyring = getCurrentKeyring(state);
   return (
-    isPostQuantumNetwork(state) &&
+    isPostQuantumMigrationAvailable(state) &&
     POST_QUANTUM_KEYRING_TYPES.includes(keyring?.type) &&
     !getSelectedPostQuantumAccount(state)?.migratedAt
   );

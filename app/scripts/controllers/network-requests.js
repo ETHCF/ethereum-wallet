@@ -72,7 +72,6 @@ export default class NetworkRequestController extends EventEmitter {
     setBuiltInNetwork,
     showApprovalRequest,
     getRpcChainId = fetchRpcChainId,
-    isBuiltInNetworkEnabled = () => true,
   }) {
     super();
     this.getCurrentChainId = getCurrentChainId;
@@ -82,7 +81,6 @@ export default class NetworkRequestController extends EventEmitter {
     this.setBuiltInNetwork = setBuiltInNetwork;
     this.showApprovalRequest = showApprovalRequest;
     this.getRpcChainId = getRpcChainId;
-    this.isBuiltInNetworkEnabled = isBuiltInNetworkEnabled;
     this.requests = new ApprovalQueue({
       label: 'network request',
       onChange: () => this.update(),
@@ -106,26 +104,9 @@ export default class NetworkRequestController extends EventEmitter {
     });
   }
 
-  /**
-   * The built-in network type of a chain. A built-in network that is turned
-   * off cannot be switched to, nor added as a custom network in its place.
-   *
-   * @param {string} chainId - The chain's ID.
-   * @returns {string | undefined} Its built-in network type, if any.
-   */
-  builtInNetworkType(chainId) {
-    const builtInType = getBuiltInNetworkType(chainId);
-    if (builtInType && !this.isBuiltInNetworkEnabled(builtInType)) {
-      throw unrecognizedChainError(
-        `Chain ${chainId} is turned off in this wallet's settings.`,
-      );
-    }
-    return builtInType;
-  }
-
   async addChain(origin, params) {
     const network = validateAddChainParams(params);
-    const builtInType = this.builtInNetworkType(network.chainId);
+    const builtInType = getBuiltInNetworkType(network.chainId);
     if (builtInType) {
       // Built-in networks always use their own RPC provider.
       return this.requestSwitch(origin, network.chainId);
@@ -197,7 +178,7 @@ export default class NetworkRequestController extends EventEmitter {
     if (this.getCurrentChainId() === chainId) {
       return null;
     }
-    const builtInType = this.builtInNetworkType(chainId);
+    const builtInType = getBuiltInNetworkType(chainId);
     const custom = builtInType ? undefined : this.findCustomNetwork(chainId);
     if (!builtInType && !custom) {
       throw unrecognizedChainError(

@@ -13,6 +13,7 @@ import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import {
   canMigrateSelectedAccountToPostQuantum,
   getSelectedPostQuantumAccount,
+  isPostQuantumMigrationAvailable,
   isPostQuantumNetwork,
 } from '../../../../selectors';
 import * as actions from '../../../../store/actions';
@@ -81,7 +82,7 @@ describe('Post-quantum migration', function () {
       }
     });
 
-    it('finds the record of a migrated account only on the post-quantum network', function () {
+    it('finds the record of a migrated account on the post-quantum network, with or without the setting', function () {
       const record = { migratedAt: 1, keyHash: KEY_HASH };
       const migrated = {
         postQuantumAccounts: { '0x2a0f1895': { [ACCOUNT]: record } },
@@ -90,14 +91,30 @@ describe('Post-quantum migration', function () {
         getSelectedPostQuantumAccount(walletState(migrated)),
         record,
       );
-      assert.equal(
+      assert.deepEqual(
         getSelectedPostQuantumAccount(
           walletState({ ...migrated, useHegotaPostQuantum: false }),
+        ),
+        record,
+      );
+      assert.equal(
+        getSelectedPostQuantumAccount(
+          walletState({ ...migrated, provider: { type: 'sepolia' } }),
         ),
         undefined,
       );
       assert.equal(
         isPostQuantumNetwork(walletState({ provider: { type: 'mainnet' } })),
+        false,
+      );
+      assert.equal(
+        isPostQuantumNetwork(walletState({ useHegotaPostQuantum: false })),
+        true,
+      );
+      assert.equal(
+        isPostQuantumMigrationAvailable(
+          walletState({ useHegotaPostQuantum: false }),
+        ),
         false,
       );
     });

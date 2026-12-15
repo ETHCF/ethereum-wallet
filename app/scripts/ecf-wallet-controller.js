@@ -31,10 +31,7 @@ import DetectTokensController from './controllers/detect-tokens';
 import EnsController from './controllers/ens';
 import NetworkController from './controllers/network';
 import { normalizeChainId } from './controllers/network/chain-utils';
-import {
-  HEGOTA_DEVNET_0_CHAIN_ID,
-  isBuiltInNetworkEnabled,
-} from './controllers/network/enums';
+import { isPostQuantumChainId } from './controllers/network/enums';
 import NetworkRequestController from './controllers/network-requests';
 import NftsController from './controllers/nfts';
 import OnboardingController from './controllers/onboarding';
@@ -180,20 +177,6 @@ export default class EcfWalletController extends EventEmitter {
       getProvider: () => this.provider,
     });
 
-    // Experimental networks are only selectable while their setting is on, and
-    // turning the setting off moves the wallet off such a network.
-    this.networkController.setProviderTypeFilter((type) =>
-      isBuiltInNetworkEnabled(
-        type,
-        this.preferencesController.store.getState(),
-      ),
-    );
-    this.preferencesController.store.subscribe(() => {
-      this.networkController.enforceProviderTypeFilter().catch((error) => {
-        log.error('Could not leave a disabled network', error);
-      });
-    });
-
     this.appStateController = new AppStateController({
       addUnlockListener: this.on.bind(this, 'unlock'),
       isUnlocked: this.isUnlocked.bind(this),
@@ -272,6 +255,7 @@ export default class EcfWalletController extends EventEmitter {
     // ensure accountTracker updates balances after network change
     this.networkController.on('networkDidChange', () => {
       this.accountTracker.refresh();
+      this._syncPostQuantumAccountsInBackground();
     });
 
     const additionalKeyrings = [TrezorKeyring, LedgerBridgeKeyring];
@@ -373,8 +357,6 @@ export default class EcfWalletController extends EventEmitter {
         );
       },
       setBuiltInNetwork: (type) => this.networkController.setProviderType(type),
-      isBuiltInNetworkEnabled: (type) =>
-        this.networkController.isProviderTypeEnabled(type),
       showApprovalRequest: opts.showPermissionRequest,
     });
 
@@ -383,8 +365,9 @@ export default class EcfWalletController extends EventEmitter {
       preferencesStore: this.preferencesController.store,
     });
 
-    // Accounts migrated to post-quantum keys on hegota-devnet-0 sign frame
-    // transactions there, while the experimental setting is on.
+    // Accounts migrated to post-quantum keys on a post-quantum chain sign
+    // frame transactions there, whether or not the setting is on: their
+    // ECDSA key can no longer send.
     const providerRequest = createProviderRequest(this.provider);
     this.postQuantumTransactions = new PostQuantumTransactions({
       query: providerRequest,
@@ -394,6 +377,12 @@ export default class EcfWalletController extends EventEmitter {
         this.preferencesController.getPostQuantumAccount(
           normalizeChainId(chainId),
           address,
+        ),
+      setRecord: (address, chainId, record) =>
+        this.preferencesController.setPostQuantumAccount(
+          normalizeChainId(chainId),
+          address,
+          record,
         ),
       onSignature: (address, chainId) => {
         const chain = normalizeChainId(chainId);
@@ -427,9 +416,10 @@ export default class EcfWalletController extends EventEmitter {
     });
     this.txController.on('newUnapprovedTx', () => opts.showUnapprovedTx());
 
+    // Migrating, unlike signing, needs the experimental setting.
     this.postQuantumMigrationController = new PostQuantumMigrationController({
       query: providerRequest,
-      isEnabled: () => this.isPostQuantumNetwork(),
+      isEnabled: () => this.isPostQuantumMigrationEnabled(),
       getChainId: () => normalizeChainId(this.networkController.getChainId()),
       keyringController: this.keyringController,
       preferencesController: this.preferencesController,
@@ -1575,19 +1565,60 @@ export default class EcfWalletController extends EventEmitter {
    * @returns {Promise<string>} The signature, passed back to the requesting Dapp.
    */
   /**
-   * Whether post-quantum accounts apply on the selected network: the
-   * experimental setting is on and it is hegota-devnet-0.
+   * Whether the selected network is a post-quantum chain, where migrated
+   * accounts sign frame transactions. This does not depend on the setting.
    *
-   * @returns {boolean} Whether they apply.
+   * @returns {boolean} Whether it is.
    */
   isPostQuantumNetwork() {
+    return isPostQuantumChainId(
+      normalizeChainId(this.networkController.getChainId()),
+    );
+  }
+
+  /**
+   * Whether accounts can be migrated to post-quantum keys now: the
+   * experimental setting is on and the selected network is a post-quantum
+   * chain.
+   *
+   * @returns {boolean} Whether they can.
+   */
+  isPostQuantumMigrationEnabled() {
     const { useHegotaPostQuantum } =
       this.preferencesController.store.getState();
-    return (
-      useHegotaPostQuantum === true &&
-      normalizeChainId(this.networkController.getChainId()) ===
-        HEGOTA_DEVNET_0_CHAIN_ID
-    );
+    return useHegotaPostQuantum === true && this.isPostQuantumNetwork();
+  }
+
+  /**
+   * Checks the chain for wallet accounts already migrated to their
+   * post-quantum key that the wallet has no record of, such as a new or
+   * restored account, and records them. Run when the network changes, the
+   * wallet unlocks and accounts are added. Signing does not depend on it: each
+   * transaction checks the chain itself.
+   */
+  async syncPostQuantumAccounts() {
+    if (!this.isPostQuantumNetwork() || !this.isUnlocked()) {
+      return;
+    }
+    const chainId = normalizeChainId(this.networkController.getChainId());
+    const addresses = await this.keyringController.getAccounts();
+    for (const address of addresses) {
+      // Stop if the network changed under the check.
+      if (normalizeChainId(this.networkController.getChainId()) !== chainId) {
+        return;
+      }
+      try {
+        await this.postQuantumTransactions.recordIfMigrated(address, chainId);
+      } catch (error) {
+        log.warn('Could not check whether an account is post-quantum', error);
+      }
+    }
+  }
+
+  _syncPostQuantumAccountsInBackground() {
+    this.syncPostQuantumAccounts().catch((error) => {
+      log.warn('Could not check for post-quantum accounts', error);
+    });
   }
 
   /**
@@ -2319,6 +2350,7 @@ export default class EcfWalletController extends EventEmitter {
     this._forEachEngine((engine, origin) =>
       this._sendProviderState(origin, engine),
     );
+    this._syncPostQuantumAccountsInBackground();
     this.emit('unlock');
   }
 
@@ -2381,6 +2413,13 @@ export default class EcfWalletController extends EventEmitter {
     // Ensure preferences + identities controller know about all addresses
     this.preferencesController.syncAddresses(addresses);
     this._syncTrackedAccounts(addresses);
+
+    // A new account may already be post-quantum on this network.
+    const key = addresses.join();
+    if (key !== this._postQuantumSyncedAddresses) {
+      this._postQuantumSyncedAddresses = key;
+      this._syncPostQuantumAccountsInBackground();
+    }
   }
 
   /**

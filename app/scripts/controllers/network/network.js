@@ -83,11 +83,6 @@ export default class NetworkController extends EventEmitter {
 
   initializeProvider(providerParams) {
     this._baseProviderParams = providerParams;
-    // A network an experimental setting shows is not reconnected to once the
-    // setting is off.
-    if (!this.isProviderTypeEnabled(this.providerStore.getState().type)) {
-      this.providerStore.putState(defaultProviderConfig);
-    }
     const { type, rpcTarget, chainId, ticker, nickname } =
       this.providerStore.getState();
     this._configureProvider({ type, rpcTarget, chainId, ticker, nickname });
@@ -215,10 +210,6 @@ export default class NetworkController extends EventEmitter {
       BUILT_IN_NETWORK_TYPES.includes(type) || (inTest && type === LOCALHOST),
       `NetworkController - Unknown rpc type "${type}"`,
     );
-    assert(
-      this.isProviderTypeEnabled(type),
-      `NetworkController - Network "${type}" is not enabled`,
-    );
     const providerConfig = {
       type,
       rpcTarget,
@@ -226,38 +217,6 @@ export default class NetworkController extends EventEmitter {
       nickname,
     };
     this.providerConfig = providerConfig;
-  }
-
-  /**
-   * Sets which built-in network types may be selected, for networks that only
-   * an experimental setting shows.
-   *
-   * @param {Function} filter - Returns whether a built-in type is enabled.
-   */
-  setProviderTypeFilter(filter) {
-    this._providerTypeFilter = filter;
-  }
-
-  isProviderTypeEnabled(type) {
-    if (!BUILT_IN_NETWORK_TYPES.includes(type) || !this._providerTypeFilter) {
-      return true;
-    }
-    return this._providerTypeFilter(type);
-  }
-
-  /**
-   * Moves off the selected network if it is no longer enabled, to the default
-   * network.
-   *
-   * @returns {Promise<boolean>} Whether the network changed.
-   */
-  async enforceProviderTypeFilter() {
-    const { type } = this.getProviderConfig();
-    if (this.isProviderTypeEnabled(type)) {
-      return false;
-    }
-    await this.setProviderType(defaultProviderConfigType);
-    return true;
   }
 
   set providerConfig(providerConfig) {

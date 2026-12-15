@@ -10,7 +10,10 @@
  */
 import log from 'loglevel';
 
-import { classifyAccountCode } from '../../lib/pq/contracts';
+import {
+  ACCOUNT_TEMPLATE_ADDRESS,
+  classifyAccountCode,
+} from '../../lib/pq/contracts';
 import {
   CPSB,
   STATE_BYTES_PER_NEW_ACCOUNT,
@@ -65,14 +68,16 @@ export class PostQuantumTransactions {
    * @param {object} opts - Options.
    * @param {Function} opts.query - Sends a JSON-RPC request: (method, params)
    * => Promise.
-   * @param {Function} opts.isEnabled - Whether post-quantum signing applies to
-   * the selected chain (the setting is on and the chain is hegota).
+   * @param {Function} opts.isEnabled - Whether post-quantum accounts exist on
+   * the selected chain (a post-quantum chain, such as hegota-devnet-0).
    * @param {Function} opts.getKey - (address) => Promise of the account's
    * post-quantum key (see ModernKeyringController#getPostQuantumKey).
    * @param {Function} [opts.onSignature] - (address, chainId) => called after
    * each signature, to count them.
    * @param {Function} [opts.getRecord] - (address, chainId) => the wallet's
    * record of the account's migration, if any.
+   * @param {Function} [opts.setRecord] - (address, chainId, record) => saves
+   * that record.
    * @param {number} [opts.recipientLookupTimeoutMs] - How long to wait for the
    * recipient lookup before reserving its state gas.
    */
@@ -82,6 +87,7 @@ export class PostQuantumTransactions {
     getKey,
     onSignature,
     getRecord,
+    setRecord,
     recipientLookupTimeoutMs = RECIPIENT_LOOKUP_TIMEOUT_MS,
   }) {
     this.query = query;
@@ -90,6 +96,51 @@ export class PostQuantumTransactions {
     this.getKey = getKey;
     this.onSignature = onSignature ?? (() => undefined);
     this.getRecord = getRecord ?? (() => undefined);
+    this.setRecord = setRecord ?? (() => undefined);
+  }
+
+  /**
+   * Records an account that the chain shows is already migrated to this
+   * wallet's post-quantum key but the wallet has no record of, such as one
+   * restored from its recovery phrase, imported, or migrated by another
+   * install. Its transactions are signed post-quantum either way (see
+   * getStatus); the record shows it as migrated and counts its signatures.
+   *
+   * @param {string} address - The account.
+   * @param {string} chainId - The selected chain's ID.
+   * @returns {Promise<boolean>} Whether a record was added.
+   */
+  async recordIfMigrated(address, chainId) {
+    const existing = this.getRecord(address, chainId);
+    if (!this.isEnabled() || existing?.migratedAt) {
+      return false;
+    }
+    const { status, keyHash } = await this.getStatus(address);
+    if (status !== POST_QUANTUM_STATUS.MIGRATED) {
+      return false;
+    }
+    const pq = await this.getKey(address);
+    // Every signature the key made sent a transaction from the account, so
+    // its nonce (which also counts the ECDSA transactions before migrating)
+    // is at least the number of signatures, give or take the canary's.
+    const nonce = await this.query('eth_getTransactionCount', [
+      address,
+      'latest',
+    ]);
+    if (!isHexQuantity(nonce)) {
+      throw new Error('The node returned a malformed nonce');
+    }
+    this.setRecord(address, chainId, {
+      ...existing,
+      keyHash,
+      template: ACCOUNT_TEMPLATE_ADDRESS,
+      hbkd: pq.hbkd,
+      // When the wallet found it; the migration itself was earlier.
+      migratedAt: Date.now(),
+      detected: true,
+      signatures: Math.max(existing?.signatures ?? 0, Number(BigInt(nonce))),
+    });
+    return true;
   }
 
   /**
