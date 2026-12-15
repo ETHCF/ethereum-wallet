@@ -320,6 +320,41 @@ describe('NetworkRequestController', function () {
       }
     });
 
+    it('switches to the Hegota devnet only while its setting is on', async function () {
+      let enabled = false;
+      controller = new NetworkRequestController({
+        ...deps,
+        isBuiltInNetworkEnabled: () => enabled,
+      });
+      await assert.rejects(
+        controller.switchChain(ORIGIN, [{ chainId: '0x2a0f1895' }]),
+        { code: UNRECOGNIZED_CHAIN_ERROR_CODE },
+      );
+      // Nor can a site add it as a custom network in its place.
+      await assert.rejects(
+        controller.addChain(
+          ORIGIN,
+          addParams({
+            chainId: '0x2a0f1895',
+            chainName: 'Hegota',
+            nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+          }),
+        ),
+        { code: UNRECOGNIZED_CHAIN_ERROR_CODE },
+      );
+      assert.equal(deps.showApprovalRequest.called, false);
+      assert.equal(deps.addCustomNetwork.called, false);
+
+      enabled = true;
+      const result = controller.switchChain(ORIGIN, [
+        { chainId: '0x2a0f1895' },
+      ]);
+      const [request] = await waitForPending();
+      await controller.approve(request.id);
+      assert.equal(await result, null);
+      assert.ok(deps.setBuiltInNetwork.calledWith('hegota-devnet-0'));
+    });
+
     it('switches to a saved network, matching decimal or hex chain IDs, after approval', async function () {
       customNetworks = [
         {

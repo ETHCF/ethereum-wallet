@@ -6,6 +6,7 @@ import { thunk } from 'redux-thunk';
 import {
   BUILT_IN_NETWORKS,
   BUILT_IN_NETWORK_TYPES,
+  HEGOTA_DEVNET_0,
 } from '../../../../../../app/scripts/controllers/network/enums';
 import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
 import { DropdownMenuItem } from '../components/dropdown';
@@ -35,7 +36,11 @@ describe('Network Dropdown', function () {
       wrapper = mountWithRouter(<NetworkDropdown store={store} />);
     });
 
-    const builtInCount = BUILT_IN_NETWORK_TYPES.length;
+    // Experimental networks are listed only while their setting is on.
+    const defaultTypes = BUILT_IN_NETWORK_TYPES.filter(
+      (type) => !BUILT_IN_NETWORKS[type].requiresPreference,
+    );
+    const builtInCount = defaultTypes.length;
 
     it('renders every built-in network, the saved RPC and the custom RPC option', function () {
       assert.equal(wrapper.find(DropdownMenuItem).length, builtInCount + 2);
@@ -45,10 +50,10 @@ describe('Network Dropdown', function () {
       const names = wrapper
         .find('.network-name-item')
         .map((item) => item.text());
-      const mainnets = BUILT_IN_NETWORK_TYPES.filter(
+      const mainnets = defaultTypes.filter(
         (type) => !BUILT_IN_NETWORKS[type].testnet,
       );
-      const testnets = BUILT_IN_NETWORK_TYPES.filter(
+      const testnets = defaultTypes.filter(
         (type) => BUILT_IN_NETWORKS[type].testnet,
       );
       const ordered = [...mainnets, ...testnets];
@@ -63,6 +68,14 @@ describe('Network Dropdown', function () {
           BUILT_IN_NETWORKS[type].color,
         );
       });
+    });
+
+    it('hides the Hegota devnet while its setting is off', function () {
+      assert.equal(
+        wrapper.find(`[data-testid="network-dropdown-${HEGOTA_DEVNET_0}"]`)
+          .length,
+        0,
+      );
     });
 
     it('offers Localhost 8545 only in test builds', function () {
@@ -85,6 +98,29 @@ describe('Network Dropdown', function () {
       assert.equal(
         wrapper.find(NetworkDropdownIcon).at(builtInCount).prop('innerBorder'),
         '1px solid var(--color-border-muted)',
+      );
+    });
+  });
+
+  describe('with the Hegota post-quantum setting on', function () {
+    it('lists the Hegota devnet among the test networks', function () {
+      const store = createMockStore({
+        ecfWallet: {
+          network: '1',
+          provider: { type: 'test' },
+          frequentRpcListDetail: [],
+          useHegotaPostQuantum: true,
+        },
+        appState: { networkDropdownOpen: true },
+      });
+      wrapper = mountWithRouter(<NetworkDropdown store={store} />);
+      const names = wrapper
+        .find('.network-name-item')
+        .map((item) => item.text());
+      assert.ok(names.includes(BUILT_IN_NETWORKS[HEGOTA_DEVNET_0].name));
+      assert.ok(
+        names.indexOf(BUILT_IN_NETWORKS[HEGOTA_DEVNET_0].name) >
+          names.indexOf('Sepolia'),
       );
     });
   });

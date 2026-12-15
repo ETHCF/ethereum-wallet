@@ -1,0 +1,72 @@
+.post-quantum-migration {
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 0.875rem;
+  }
+
+  &__intro,
+  &__loading {
+    margin: 0;
+  }
+
+  &__loading {
+    color: var(--color-text-alternative);
+  }
+
+  &__key {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    margin: 0;
+
+    dt {
+      color: var(--color-text-alternative);
+    }
+
+    dd {
+      margin: 0;
+      font-family: monospace;
+      word-break: break-all;
+    }
+  }
+
+  &__steps {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  &__step {
+    color: var(--color-text-alternative);
+
+    &--done {
+      color: var(--color-success-default);
+    }
+
+    &--current,
+    &--running {
+      color: var(--color-text-default);
+      font-weight: bold;
+    }
+
+    &--failed {
+      color: var(--color-error-default);
+      font-weight: bold;
+    }
+  }
+
+  &__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__input {
+    padding: 8px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 4px;
+    background: var(--color-background-default);
+    color: var(--color-text-default);
+  }
+}

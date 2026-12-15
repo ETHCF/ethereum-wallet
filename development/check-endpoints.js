@@ -55,6 +55,10 @@ async function online() {
 async function main() {
   const targets = [];
   for (const [name, config] of Object.entries(BUILT_IN_NETWORKS)) {
+    // Devnets are short-lived by design; their endpoints are not watched.
+    if (config.devnet) {
+      continue;
+    }
     for (const url of [config.rpcUrl, ...(config.fallbackRpcUrls || [])]) {
       targets.push({ name, url, expected: config.chainId });
     }

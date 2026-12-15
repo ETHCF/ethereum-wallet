@@ -20,6 +20,7 @@ import {
 } from './enums';
 import * as txUtils from './lib/util';
 import PendingTransactionTracker from './pending-tx-tracker';
+import { POST_QUANTUM_STATUS, frameReceiptSucceeded } from './post-quantum';
 import TxGasUtil from './tx-gas-utils';
 import TransactionStateManager from './tx-state-manager';
 import { TRANSACTION_NO_CONTRACT_ERROR_KEY } from '../../../../ui/app/helpers/constants/error-keys';
@@ -102,6 +103,8 @@ function applyFees(txParams, fees) {
  * @param {Function} [opts.getSecurityContext] - Returns the addresses the transaction checks compare against
  * @param {number} [opts.txHistoryLimit] - number *optional* for limiting how many transactions are in state
  * @param {object} opts.preferencesStore - The preferences controller store.
+ * @param {object} [opts.postQuantum] - Signs for accounts migrated to
+ * post-quantum keys (a PostQuantumTransactions).
  */
 
 export default class TransactionController extends EventEmitter {
@@ -115,6 +118,7 @@ export default class TransactionController extends EventEmitter {
     this.getSecurityContext = opts.getSecurityContext;
     this.blockTracker = opts.blockTracker;
     this.signEthTx = opts.signTransaction;
+    this.postQuantum = opts.postQuantum;
     this.inProcessOfSigning = new Set();
     this.networkGeneration = 0;
     // The latest balance-change preview run for each transaction, so that an
@@ -259,9 +263,12 @@ export default class TransactionController extends EventEmitter {
    *
    * @param {object} txParams - The transaction parameters.
    * @param {string} origin - The origin of the request.
+   * @param {object} [options] - Options.
+   * @param {boolean} [options.silent] - Whether to skip opening the
+   * confirmation, for a transaction the wallet approves itself.
    * @returns {Promise<object>} Resolves with the new txMeta.
    */
-  async addUnapprovedTransaction(txParams, origin) {
+  async addUnapprovedTransaction(txParams, origin, { silent = false } = {}) {
     // validate
     const normalizedTxParams = txUtils.normalizeTxParams(txParams);
 
@@ -317,6 +324,16 @@ export default class TransactionController extends EventEmitter {
 
     txMeta.origin = origin;
 
+    // An account migrated to a post-quantum key sends frame transactions,
+    // which carry no access list or authorizations.
+    const postQuantum = await this._getPostQuantumStatus(
+      normalizedTxParams.from,
+    );
+    if (postQuantum.status === POST_QUANTUM_STATUS.MIGRATED) {
+      this.postQuantum.assertSupported(normalizedTxParams);
+      txMeta.postQuantum = { keyHash: postQuantum.keyHash };
+    }
+
     const { transactionCategory, getCodeResponse } =
       await this._determineTransactionCategory(txParams);
     txMeta.transactionCategory = transactionCategory;
@@ -331,7 +348,9 @@ export default class TransactionController extends EventEmitter {
     // origin throttler counts requests, so a request that fails after storing
     // its transaction would leave a prompt behind that no limit sees.
     if (origin === 'ecf-wallet') {
-      txMeta = await this._addWalletTransaction(txMeta, getCodeResponse);
+      txMeta = await this._addWalletTransaction(txMeta, getCodeResponse, {
+        silent,
+      });
     } else {
       txMeta = await this.addTxGasDefaults(txMeta, getCodeResponse);
       txMeta.loadingDefaults = false;
@@ -341,6 +360,22 @@ export default class TransactionController extends EventEmitter {
     this._simulateTransaction(txMeta.id);
 
     return txMeta;
+  }
+
+  /**
+   * Adds and approves a transaction from the selected account that the user
+   * approved in a wallet flow of its own (post-quantum migration), not on the
+   * confirmation page: no confirmation is shown for it.
+   *
+   * @param {object} txParams - The transaction params.
+   * @returns {Promise<object>} The txMeta once submitted.
+   */
+  async sendInternalTransaction(txParams) {
+    const txMeta = await this.addUnapprovedTransaction(txParams, 'ecf-wallet', {
+      silent: true,
+    });
+    await this.approveTransaction(txMeta.id);
+    return this.txStateManager.getTx(txMeta.id);
   }
 
   /**
@@ -368,7 +403,51 @@ export default class TransactionController extends EventEmitter {
     if (defaultGasLimit && !txMeta.txParams.gas) {
       txMeta.txParams.gas = defaultGasLimit;
     }
+    await this._addPostQuantumEstimate(txMeta);
     return txMeta;
+  }
+
+  /**
+   * The post-quantum status of an account on the selected chain; an account
+   * whose ECDSA key is disabled under someone else's key cannot be used.
+   *
+   * @private
+   * @param {string} address - The account.
+   * @returns {Promise<object>} Its status (see PostQuantumTransactions).
+   */
+  async _getPostQuantumStatus(address) {
+    if (!this.postQuantum) {
+      return { status: POST_QUANTUM_STATUS.NONE };
+    }
+    const status = await this.postQuantum.getStatus(address);
+    if (status.status === POST_QUANTUM_STATUS.FOREIGN) {
+      throw new Error(
+        'This account is controlled by a post-quantum key this wallet does not hold on this network',
+      );
+    }
+    return status;
+  }
+
+  /**
+   * Adds the total gas and fee budget of a post-quantum transaction, which
+   * its proof frame makes far larger than the call's own gas.
+   *
+   * @private
+   * @param {object} txMeta - The transaction metadata, modified in place.
+   */
+  async _addPostQuantumEstimate(txMeta) {
+    if (!txMeta.postQuantum || !txMeta.txParams.gas) {
+      return;
+    }
+    const { key } = await this.postQuantum.getKey(txMeta.txParams.from);
+    Object.assign(
+      txMeta.postQuantum,
+      this.postQuantum.estimate(
+        txMeta.txParams,
+        this.getChainId(),
+        key.publicKey,
+      ),
+    );
   }
 
   /**
@@ -379,11 +458,20 @@ export default class TransactionController extends EventEmitter {
    * @private
    * @param {object} txMeta - The transaction metadata.
    * @param {string} [getCodeResponse] - The getCode result for the recipient.
+   * @param {object} [options] - Options.
+   * @param {boolean} [options.silent] - Whether to skip opening the
+   * confirmation.
    * @returns {Promise<object>} Resolves with the stored txMeta.
    */
-  async _addWalletTransaction(txMeta, getCodeResponse) {
+  async _addWalletTransaction(
+    txMeta,
+    getCodeResponse,
+    { silent = false } = {},
+  ) {
     this.addTx(txMeta);
-    this.emit('newUnapprovedTx', txMeta);
+    if (!silent) {
+      this.emit('newUnapprovedTx', txMeta);
+    }
 
     let defaulted;
     try {
@@ -683,6 +771,11 @@ export default class TransactionController extends EventEmitter {
     }
     // The checks are async, so the transaction may have been approved since.
     const edited = this._editedTxMeta(txMeta);
+    if (edited.postQuantum) {
+      edited.postQuantum = { keyHash: edited.postQuantum.keyHash };
+      await this._addPostQuantumEstimate(edited);
+      this._getUnapprovedTx(txMeta.id);
+    }
     this.txStateManager.updateTx(
       { ...edited, securityAlerts },
       'confTx: user updated transaction',
@@ -805,6 +898,8 @@ export default class TransactionController extends EventEmitter {
       securityAlerts: stored.securityAlerts,
       simulation: stored.simulation,
       history: stored.history,
+      // Set by the background only; recomputed below from the edited params.
+      postQuantum: stored.postQuantum,
     };
   }
 
@@ -910,6 +1005,20 @@ export default class TransactionController extends EventEmitter {
     if (Number(txParams.type) === 4 && txMeta.origin !== 'ecf-wallet') {
       throw new Error('External EIP-7702 transactions are not supported');
     }
+    // Whether the account signs with a post-quantum key is read again from
+    // the chain: it may have migrated since the transaction was created.
+    const postQuantum = await this._getPostQuantumStatus(fromAddress);
+    this.assertNetworkGeneration(networkGeneration);
+    if (postQuantum.status === POST_QUANTUM_STATUS.MIGRATED) {
+      return this._signFrameTransaction(txMeta, txParams, chainId, {
+        networkGeneration,
+      });
+    }
+    if (txMeta.postQuantum) {
+      throw new Error(
+        'The account is no longer a post-quantum account on this network. Please submit the transaction again.',
+      );
+    }
     if (Number(txParams.type)) {
       txMeta.txParams.chainId = `0x${chainId.toString(16)}`;
     }
@@ -960,6 +1069,66 @@ export default class TransactionController extends EventEmitter {
     return rawTx;
   }
 
+  /**
+   * Signs a transaction from a post-quantum account as an EIP-8141 frame
+   * transaction and sets its status to signed.
+   *
+   * @private
+   * @param {object} txMeta - The transaction metadata.
+   * @param {object} txParams - The approved params, with chain ID and nonce.
+   * @param {number} chainId - The chain ID.
+   * @param {object} opts - Options.
+   * @param {number} opts.networkGeneration - The network generation at
+   * approval.
+   * @returns {Promise<string>} The raw transaction.
+   */
+  async _signFrameTransaction(
+    txMeta,
+    txParams,
+    chainId,
+    { networkGeneration },
+  ) {
+    // Frame mempools keep one pending transaction per sender. A replacement
+    // (same nonce) may take its place; a new nonce has to wait.
+    const from = txParams.from.toLowerCase();
+    const blocking = this.txStateManager
+      .getPendingTransactions()
+      .find(
+        (other) =>
+          other.id !== txMeta.id &&
+          other.txParams.from?.toLowerCase() === from &&
+          Number(other.txParams.nonce) !== Number(txParams.nonce),
+      );
+    if (blocking) {
+      throw new Error(
+        'A post-quantum account can have one pending transaction at a time. Wait for the pending one to confirm.',
+      );
+    }
+    const signed = await this.postQuantum.sign(txParams, chainId);
+    this.assertNetworkGeneration(networkGeneration);
+    if (this.getChainId() !== chainId) {
+      throw new Error(
+        'Network changed while signing. Please submit the transaction again.',
+      );
+    }
+    txMeta.txParams.chainId = `0x${chainId.toString(16)}`;
+    txMeta.postQuantum = {
+      ...txMeta.postQuantum,
+      keyHash: signed.keyHash,
+      maxGas: signed.maxGas,
+      maxFee: signed.maxFee,
+      hash: signed.hash,
+      signatures: signed.signatures,
+      nearSignatureLimit: signed.nearLimit,
+    };
+    this.txStateManager.updateTx(
+      txMeta,
+      'transactions#signTransaction: post-quantum frame transaction',
+    );
+    this.txStateManager.setTxStatusSigned(txMeta.id);
+    return signed.rawTx;
+  }
+
   assertNetworkGeneration(generation) {
     if (generation !== this.networkGeneration) {
       throw new Error(
@@ -995,16 +1164,30 @@ export default class TransactionController extends EventEmitter {
     txMeta.rawTx = rawTx;
     this.txStateManager.updateTx(txMeta, 'transactions#publishTransaction');
     let txHash;
+    // A frame transaction's hash is not keccak256(rawTx): it binds the
+    // signature hash to the proofs.
+    const expectedHash =
+      txMeta.postQuantum?.hash ??
+      ethUtil.bytesToHex(
+        keccak256(ethUtil.toBytes(ethUtil.addHexPrefix(rawTx))),
+      );
     try {
       txHash = await this.query.sendRawTransaction(rawTx);
     } catch (error) {
       if (error.message.toLowerCase().includes('known transaction')) {
-        txHash = ethUtil.bytesToHex(
-          keccak256(ethUtil.toBytes(ethUtil.addHexPrefix(rawTx))),
-        );
+        txHash = expectedHash;
       } else {
         throw error;
       }
+    }
+    if (
+      txMeta.postQuantum &&
+      String(txHash).toLowerCase() !== expectedHash.toLowerCase()
+    ) {
+      log.warn(
+        `TransactionController - node returned frame transaction hash ${txHash}, expected ${expectedHash}`,
+      );
+      txHash = expectedHash;
     }
     this.setTxHash(txId, txHash);
 
@@ -1030,6 +1213,12 @@ export default class TransactionController extends EventEmitter {
       // store the receipt before marking the transaction confirmed, so the
       // ui has it when it receives the update
       txMeta.txReceipt = { ...txReceipt };
+      // A frame transaction succeeded only if every frame did.
+      if (txMeta.postQuantum && txReceipt) {
+        txMeta.txReceipt.status = frameReceiptSucceeded(txReceipt)
+          ? '0x1'
+          : '0x0';
+      }
 
       this.txStateManager.updateTx(
         txMeta,

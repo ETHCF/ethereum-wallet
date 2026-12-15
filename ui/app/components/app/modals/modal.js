@@ -14,6 +14,7 @@ import FadeModal from './fade-modal';
 import HideTokenConfirmationModal from './hide-token-confirmation-modal';
 import NewAccountModal from './new-account-modal';
 import NotifcationModal from './notification-modal';
+import PostQuantumMigrationModal from './post-quantum-migration';
 import RejectTransactions from './reject-transactions';
 import TransactionConfirmed from './transaction-confirmed';
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
@@ -184,6 +185,21 @@ const MODALS = {
     },
     laptopModalStyle: {
       ...modalContainerLaptopStyle,
+    },
+    contentStyle: {
+      borderRadius: '8px',
+    },
+  },
+
+  POST_QUANTUM_MIGRATION: {
+    contents: <PostQuantumMigrationModal />,
+    mobileModalStyle: {
+      ...modalContainerMobileStyle,
+    },
+    laptopModalStyle: {
+      ...modalContainerLaptopStyle,
+      width: '420px',
+      top: '10%',
     },
     contentStyle: {
       borderRadius: '8px',

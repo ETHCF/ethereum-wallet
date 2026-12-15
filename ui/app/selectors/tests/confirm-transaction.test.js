@@ -4,6 +4,7 @@ import {
   unconfirmedTransactionsCountSelector,
   unconfirmedTransactionsListSelector,
   sendTokenTokenAmountAndToAddressSelector,
+  transactionFeeSelector,
 } from '../confirm-transaction';
 
 describe('Confirm Transaction Selector', function () {
@@ -81,6 +82,35 @@ describe('Confirm Transaction Selector', function () {
         toAddress: '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc',
         tokenAmount: 0.01,
       });
+    });
+  });
+
+  describe('transactionFeeSelector', function () {
+    const state = { ecfWallet: { provider: { type: 'hegota-devnet-0' } } };
+    const txParams = {
+      value: '0x1',
+      gas: '0x5208',
+      maxFeePerGas: '0x2',
+      maxPriorityFeePerGas: '0x1',
+      type: '0x2',
+    };
+
+    it('charges gas times the fee per gas for an ordinary transaction', function () {
+      const { hexTransactionFee, hexTransactionTotal } = transactionFeeSelector(
+        state,
+        { txParams },
+      );
+      assert.equal(hexTransactionFee, '0xa410');
+      assert.equal(hexTransactionTotal, '0xa411');
+    });
+
+    it('charges the whole frame budget for a post-quantum transaction', function () {
+      const { hexTransactionFee, hexTransactionTotal } = transactionFeeSelector(
+        state,
+        { txParams, postQuantum: { keyHash: '0x00', maxFee: '0xbb800' } },
+      );
+      assert.equal(hexTransactionFee, '0xbb800');
+      assert.equal(hexTransactionTotal, '0xbb801');
     });
   });
 });

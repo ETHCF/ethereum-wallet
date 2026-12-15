@@ -2056,6 +2056,54 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
+"@kevaundray/lean-pq-darwin-arm64@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-darwin-arm64/-/lean-pq-darwin-arm64-0.23.0-beta.3.tgz#159f18322f6531588f796dda0ddc072c81acd80c"
+  integrity sha512-Nkv5tlU71xMd8rCF5wC76IWDDoe6wTBUY03nbPjht+XkP1xWBkbY49SLkqxZH3YxGW54GN93heGk1Q1lhVcwaQ==
+
+"@kevaundray/lean-pq-darwin-x64@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-darwin-x64/-/lean-pq-darwin-x64-0.23.0-beta.3.tgz#8717b3efcaa8d444881d0144b951341206d84598"
+  integrity sha512-5TxmVlPhdOa9ZVuUuIne3a77VFIUrzPexylN8uze7pyeWQSDVUueaxTtldU700BN2QX9CWQJWS93OlMNKzIDLg==
+
+"@kevaundray/lean-pq-linux-arm64-gnu@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-linux-arm64-gnu/-/lean-pq-linux-arm64-gnu-0.23.0-beta.3.tgz#66d00e4247534e462627a77bcb08d5bebbf7aae8"
+  integrity sha512-BnbygFrlDcsKGRoX/OEqstUPIXSjhyKrx/mhKNNekG8DyVuVW9VvVToTQ7zi+rFJg+ocPsqO7NzOI3EVAi2m/A==
+
+"@kevaundray/lean-pq-linux-arm64-musl@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-linux-arm64-musl/-/lean-pq-linux-arm64-musl-0.23.0-beta.3.tgz#f8ca93033b3df33f8817c56d83a6f3d92db1c3e2"
+  integrity sha512-5a3AffEH63XHZV0cVZYvc4GlnUxXGW/D4gyjHzij+TEAKJ7EcomcP4QirZ5LdX6M9Vdqz1IbRaP9mtv4x3f3xg==
+
+"@kevaundray/lean-pq-linux-x64-gnu@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-linux-x64-gnu/-/lean-pq-linux-x64-gnu-0.23.0-beta.3.tgz#978f0491caf6011e2960b7a23a2f25c47c4a5153"
+  integrity sha512-M07dhBxZFqA2I6Kp6t1gPBOxUhxeJ7dTGbvapL8nLZ8cUHwyFhu6kwi3LqGqz5uo0TT1dH6X1y7HC6DzC0q4Qw==
+
+"@kevaundray/lean-pq-linux-x64-musl@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-linux-x64-musl/-/lean-pq-linux-x64-musl-0.23.0-beta.3.tgz#72fbd3394af0dcd2b6f9215e9bc190feb71fa4c1"
+  integrity sha512-TL6plw2jW+Zy/5aJDxugTZs6CeLev5BXn0PcAhi2ax9XVAMkqtIOwYYVRjzlQN6bMLU77hyxD85OHlipNFY2mw==
+
+"@kevaundray/lean-pq-win32-x64-msvc@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq-win32-x64-msvc/-/lean-pq-win32-x64-msvc-0.23.0-beta.3.tgz#850fecc5f657be2341d7341185f23a1e2e9d9e7f"
+  integrity sha512-BCPE+ZHN1pyAIcQWP0CCKsw0bWIhsqgIBnX42JcHnhCjMJQOTXuM3Cv+tLJmuRfpZuBveyL0eH7CkOLkY/+R+Q==
+
+"@kevaundray/lean-pq@0.23.0-beta.3":
+  version "0.23.0-beta.3"
+  resolved "https://registry.yarnpkg.com/@kevaundray/lean-pq/-/lean-pq-0.23.0-beta.3.tgz#4950217a78cbee17c40b229ceff1c57461187de2"
+  integrity sha512-6MkS2NVK3wFnbIHide+HXq3RkYWmJdVtnIkqM7GRs/QTu+0egJlPmJ3g5NDyP7j9IFDnLVdViTH4qU+u980IuA==
+  optionalDependencies:
+    "@kevaundray/lean-pq-darwin-arm64" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-darwin-x64" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-linux-arm64-gnu" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-linux-arm64-musl" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-linux-x64-gnu" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-linux-x64-musl" "0.23.0-beta.3"
+    "@kevaundray/lean-pq-win32-x64-msvc" "0.23.0-beta.3"
+
 "@keyv/bigmap@^1.3.1":
   version "1.3.1"
   resolved "https://registry.yarnpkg.com/@keyv/bigmap/-/bigmap-1.3.1.tgz#fc82fa83947e7ff68c6798d08907db842771ef2c"

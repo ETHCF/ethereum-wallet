@@ -3,6 +3,7 @@ import { compose } from 'redux';
 
 import NetworksTab from './networks-tab.component';
 import { defaultNetworksData } from './networks-tab.constants';
+import { isBuiltInNetworkEnabled } from '../../../../../app/scripts/controllers/network/enums';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import {
   setSelectedSettingsRpcUrl,
@@ -34,7 +35,12 @@ const mapStateToProps = (state) => {
   });
 
   const networksToRender = [
-    ...defaultNetworks,
+    // Experimental networks are listed only while their setting is on.
+    ...defaultNetworks.filter(
+      ({ providerType }) =>
+        providerType === 'localhost' ||
+        isBuiltInNetworkEnabled(providerType, state.ecfWallet),
+    ),
     ...frequentRpcNetworkListDetails,
   ];
   let selectedNetwork =

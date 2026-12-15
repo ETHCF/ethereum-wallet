@@ -1869,5 +1869,81 @@
   },
   "donateDescription": {
     "message": "MetaECF is free and open source. Donations to the Ethereum Community Foundation fund its development."
+  },
+  "experimental": {
+    "message": "Experimental"
+  },
+  "useHegotaPostQuantum": {
+    "message": "Hegota devnet & post-quantum accounts"
+  },
+  "useHegotaPostQuantumDescription": {
+    "message": "Adds the short-lived Hegota Devnet 0 test network, where an account can migrate to a post-quantum (leanSPHINCS) key and then sends frame transactions. For testing only: a migration cannot be undone on that network."
+  },
+  "postQuantumMigrate": {
+    "message": "Migrate to post-quantum"
+  },
+  "postQuantumMigrateIntro": {
+    "message": "“$1” will be controlled by a post-quantum leanSPHINCS key derived from its existing key, and will send every transaction on this network as a post-quantum frame transaction.",
+    "description": "$1 is the account's name"
+  },
+  "postQuantumKey": {
+    "message": "Key hash"
+  },
+  "postQuantumDerivation": {
+    "message": "Derived from"
+  },
+  "postQuantumDerivationMnemonic": {
+    "message": "Secret Recovery Phrase, account $1 (ERC-8499, fingerprint $2)",
+    "description": "$1 is the HD account index, $2 an 8-character hex fingerprint"
+  },
+  "postQuantumDerivationPrivateKey": {
+    "message": "Imported private key (ERC-8499, fingerprint $1)",
+    "description": "$1 is an 8-character hex fingerprint"
+  },
+  "postQuantumDerivingKey": {
+    "message": "Deriving the post-quantum key…"
+  },
+  "postQuantumStepPreflight": {
+    "message": "Check the key and the account"
+  },
+  "postQuantumStepContracts": {
+    "message": "Deploy the account and migration contracts"
+  },
+  "postQuantumStepCanary": {
+    "message": "Send a test transaction from a throwaway account with the same key"
+  },
+  "postQuantumStepConfirm": {
+    "message": "Confirm the migration"
+  },
+  "postQuantumStepMigrate": {
+    "message": "Migrate the account"
+  },
+  "postQuantumStepPostflight": {
+    "message": "Check the result and send a first post-quantum transaction"
+  },
+  "postQuantumRunChecks": {
+    "message": "Run safety checks"
+  },
+  "postQuantumMigrateNow": {
+    "message": "Migrate"
+  },
+  "postQuantumIrreversible": {
+    "message": "This cannot be undone. On this network, the account's current key will no longer be able to send transactions, and signatures from it (such as permits) will stop working. Other networks are not affected."
+  },
+  "postQuantumTypeAccountName": {
+    "message": "Type “$1” to confirm",
+    "description": "$1 is the account's name"
+  },
+  "postQuantumMigrated": {
+    "message": "This account now uses its post-quantum key on this network."
+  },
+  "postQuantumBadge": {
+    "message": "Post-quantum (leanSPHINCS)"
+  },
+  "postQuantumFeeNote": {
+    "message": "Sent as a frame transaction. The maximum fee includes the post-quantum signature's proof and verification, which cost more gas than the call itself."
+  },
+  "postQuantumNearSignatureLimit": {
+    "message": "This account's post-quantum key is close to the number of signatures it can safely make."
   }
 }

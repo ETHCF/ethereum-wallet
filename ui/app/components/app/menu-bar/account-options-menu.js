@@ -9,6 +9,7 @@ import getAccountLink from '../../../../lib/account-link';
 import { CONNECTED_ROUTE } from '../../../helpers/constants/routes';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import {
+  canMigrateSelectedAccountToPostQuantum,
   getCurrentKeyring,
   getCurrentNetwork,
   getRpcPrefsForCurrentProvider,
@@ -26,6 +27,7 @@ export default function AccountOptionsMenu({ anchorElement, onClose }) {
   const network = useSelector(getCurrentNetwork);
   const rpcPrefs = useSelector(getRpcPrefsForCurrentProvider);
   const selectedIdentity = useSelector(getSelectedIdentity);
+  const canMigrate = useSelector(canMigrateSelectedAccountToPostQuantum);
 
   const { address } = selectedIdentity;
   const isRemovable = keyring.type !== 'HD Key Tree';
@@ -85,6 +87,18 @@ export default function AccountOptionsMenu({ anchorElement, onClose }) {
       >
         {t('connectedSites')}
       </MenuItem>
+      {canMigrate ? (
+        <MenuItem
+          data-testid="account-options-menu__post-quantum"
+          onClick={() => {
+            dispatch(showModal({ name: 'POST_QUANTUM_MIGRATION' }));
+            onClose();
+          }}
+          iconClassName="fas fa-shield-alt"
+        >
+          {t('postQuantumMigrate')}
+        </MenuItem>
+      ) : null}
       {isRemovable ? (
         <MenuItem
           data-testid="account-options-menu__remove-account"

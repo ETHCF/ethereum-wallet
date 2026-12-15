@@ -144,6 +144,20 @@ export default createConfig([
         'module',
         'setImmediate',
       ],
+      // A native Node addon, used only as a test oracle for the JavaScript
+      // leanSPHINCS port; it cannot run in the extension.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@kevaundray/lean-pq',
+              message:
+                'Native test oracle only; use app/scripts/lib/pq/leansphincs.',
+            },
+          ],
+        },
+      ],
     },
   },
 

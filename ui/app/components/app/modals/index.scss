@@ -8,6 +8,7 @@
 @use 'hide-token-confirmation-modal/index' as *;
 @use 'new-account-modal/index' as *;
 @use 'notification-modal/index' as *;
+@use 'post-quantum-migration/index' as *;
 @use 'transaction-confirmed/index' as *;
 
 .modal {

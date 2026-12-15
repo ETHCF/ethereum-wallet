@@ -162,6 +162,13 @@
     text-transform: capitalize;
   }
 
+  &__section-title {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border-muted);
+    font-size: 16px;
+    font-weight: bold;
+  }
+
   &__content-description {
     font-size: 14px;
     color: var(--color-text-alternative);

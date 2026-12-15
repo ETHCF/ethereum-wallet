@@ -1,10 +1,19 @@
+import { recoverEIP7702Authorization } from '@metamask/eth-sig-util';
 import { ObservableStore } from '@metamask/obs-store';
 import { validateMnemonic } from '@metamask/scure-bip39';
 import { wordlist } from '@metamask/scure-bip39/dist/wordlists/english';
+import { keccak_256 as keccak256 } from '@noble/hashes/sha3.js';
 import { EventEmitter } from 'events';
 import log from 'loglevel';
 
 import { INCORRECT_PASSWORD_MESSAGE } from './enums';
+import {
+  HBKD_VERSION,
+  LEAN_SPHINCS_KEY_TYPE,
+  leanSphincsSeedFromMnemonic,
+  leanSphincsSeedFromPrivateKey,
+} from './pq/hbkd';
+import { LeanSphincsKey } from './pq/leansphincs';
 import SessionEncryptor from './session-encryptor';
 import { assertTypedSignature, signTypedData } from './signing-utils';
 import {
@@ -12,6 +21,7 @@ import {
   SIMPLE_KEY_PAIR,
   createSoftwareKeyring,
   getSoftwareKeyringTypes,
+  mnemonicToString,
   serializeKeyring,
 } from './software-keyrings';
 import { normalizeAddress } from './util';
@@ -105,6 +115,7 @@ export default class ModernKeyringController extends EventEmitter {
   async setLocked() {
     this.vaultGeneration += 1;
     this.password = null;
+    this._clearPostQuantumKeys();
     const { keyrings } = this;
     this.keyrings = [];
     this.memStore.updateState({ isUnlocked: false, keyrings: [] });
@@ -574,5 +585,136 @@ export default class ModernKeyringController extends EventEmitter {
       from: address,
     });
     return signature;
+  }
+
+  _clearPostQuantumKeys() {
+    for (const entry of this._postQuantumKeys?.values() ?? []) {
+      entry.then((pq) => pq.key.destroy()).catch(() => undefined);
+    }
+    this._postQuantumKeys = new Map();
+  }
+
+  /**
+   * The leanSPHINCS key of a software account, derived per ERC-8499 from the
+   * account's recovery phrase (HD accounts, at the account's index) or from
+   * its private key (imported accounts). Building a key takes about two
+   * seconds, so keys are kept in memory until the wallet locks.
+   *
+   * @param {string} address - The account.
+   * @returns {Promise<object>} The key (publicKey, sign), keyHash (0x hex of
+   * keccak256(pk)), fingerprint (of the ERC-8499 slip44:60 sub-root) and
+   * hbkd (how it was derived).
+   */
+  async getPostQuantumKey(address) {
+    const hexed = normalizeAddress(address);
+    if (!this._postQuantumKeys) {
+      this._postQuantumKeys = new Map();
+    }
+    const cached = this._postQuantumKeys.get(hexed);
+    if (cached) {
+      return cached;
+    }
+    const generation = this.vaultGeneration;
+    const pending = this._derivePostQuantumKey(hexed).then((pq) => {
+      this.assertVaultGeneration(generation);
+      return pq;
+    });
+    this._postQuantumKeys.set(hexed, pending);
+    pending.catch(() => {
+      if (this._postQuantumKeys?.get(hexed) === pending) {
+        this._postQuantumKeys.delete(hexed);
+      }
+    });
+    return pending;
+  }
+
+  async _derivePostQuantumKey(address) {
+    const keyring = await this.getKeyringForAccount(address);
+    let derived;
+    let account;
+    if (keyring.type === HD_KEY_TREE) {
+      const accounts = (await keyring.getAccounts()).map(normalizeAddress);
+      account = accounts.indexOf(address);
+      const { mnemonic } = await serializeKeyring(keyring);
+      derived = leanSphincsSeedFromMnemonic(
+        mnemonicToString(mnemonic),
+        account,
+      );
+    } else if (keyring.type === SIMPLE_KEY_PAIR) {
+      account = 0;
+      const privateKey = Buffer.from(
+        await keyring.exportAccount(address),
+        'hex',
+      );
+      try {
+        derived = leanSphincsSeedFromPrivateKey(new Uint8Array(privateKey));
+      } finally {
+        privateKey.fill(0);
+      }
+    } else {
+      throw new Error(
+        'Post-quantum keys are only available for accounts whose keys this wallet holds',
+      );
+    }
+    const key = new LeanSphincsKey(derived.seed);
+    derived.seed.fill(0);
+    return {
+      key,
+      keyHash: `0x${Buffer.from(keccak256(key.publicKey)).toString('hex')}`,
+      fingerprint: derived.fingerprint,
+      hbkd: {
+        version: HBKD_VERSION,
+        keyType: LEAN_SPHINCS_KEY_TYPE,
+        source: keyring.type === HD_KEY_TREE ? 'mnemonic' : 'private-key',
+        account,
+      },
+    };
+  }
+
+  /**
+   * Signs an EIP-7702 authorization with a software account, and checks the
+   * signature recovers to it.
+   *
+   * @param {string} address - The authorizing account.
+   * @param {object} authorization - What it authorizes.
+   * @param {number} authorization.chainId - The chain ID.
+   * @param {string} authorization.address - The contract to delegate to.
+   * @param {number} authorization.nonce - The account nonce it is valid at.
+   * @returns {Promise<object>} The signed authorization list entry, with hex
+   * chainId, address, nonce, yParity, r and s.
+   */
+  async signEip7702Authorization(address, { chainId, address: target, nonce }) {
+    const hexed = normalizeAddress(address);
+    const keyring = await this.getKeyringForAccount(hexed);
+    if (![HD_KEY_TREE, SIMPLE_KEY_PAIR].includes(keyring.type)) {
+      throw new Error(
+        'Only software accounts can sign EIP-7702 authorizations',
+      );
+    }
+    const authorization = [chainId, target, nonce];
+    const signature = await keyring.signEip7702Authorization(
+      hexed,
+      authorization,
+    );
+    if (
+      normalizeAddress(
+        recoverEIP7702Authorization({ signature, authorization }),
+      ) !== hexed
+    ) {
+      throw new Error(
+        'The authorization signature does not recover to the account',
+      );
+    }
+    const bytes = signature.replace(/^0x/u, '');
+    const v = parseInt(bytes.slice(128, 130), 16);
+    return {
+      chainId: `0x${chainId.toString(16)}`,
+      address: target,
+      nonce: `0x${nonce.toString(16)}`,
+      yParity: `0x${(v - 27).toString(16)}`,
+      // Quantities, as RLP encodes them: without leading zeros.
+      r: `0x${BigInt(`0x${bytes.slice(0, 64)}`).toString(16)}`,
+      s: `0x${BigInt(`0x${bytes.slice(64, 128)}`).toString(16)}`,
+    };
   }
 }

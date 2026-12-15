@@ -28,6 +28,8 @@ describe('Security Tab', function () {
     setDisplayNftMedia: sinon.spy(),
     displayNftMedia: false,
     changePassword: sinon.spy(),
+    setUseHegotaPostQuantum: sinon.spy(),
+    useHegotaPostQuantum: false,
   };
 
   beforeEach(function () {
@@ -44,6 +46,13 @@ describe('Security Tab', function () {
     seedWords.simulate('click');
     assert(props.navigate.calledOnce);
     assert.equal(props.navigate.getCall(0).args[0], '/seed');
+  });
+
+  it('turns on the experimental Hegota devnet and post-quantum accounts', function () {
+    wrapper
+      .find('[data-testid="hegota-post-quantum-toggle"] [role="switch"]')
+      .simulate('click');
+    assert(props.setUseHegotaPostQuantum.calledOnceWithExactly(true));
   });
 
   it('toggles phishing detection', function () {

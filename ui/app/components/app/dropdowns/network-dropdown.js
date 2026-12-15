@@ -8,6 +8,7 @@ import NetworkDropdownIcon from './components/network-dropdown-icon';
 import {
   BUILT_IN_NETWORKS,
   BUILT_IN_NETWORK_TYPES,
+  isBuiltInNetworkEnabled,
 } from '../../../../../app/scripts/controllers/network/enums';
 import { NETWORKS_ROUTE } from '../../../helpers/constants/routes';
 import withRouter from '../../../helpers/higher-order-components/with-router';
@@ -40,6 +41,10 @@ function mapStateToProps(state) {
     frequentRpcListDetail: state.ecfWallet.frequentRpcListDetail || [],
     networkDropdownOpen: state.appState.networkDropdownOpen,
     network: state.ecfWallet.network,
+    // Experimental networks are listed only while their setting is on.
+    enabledTestnetTypes: TESTNET_TYPES.filter((type) =>
+      isBuiltInNetworkEnabled(type, state.ecfWallet),
+    ),
   };
 }
 
@@ -78,6 +83,7 @@ class NetworkDropdown extends Component {
     hideNetworkDropdown: PropTypes.func.isRequired,
     setNetworksTabAddMode: PropTypes.func.isRequired,
     frequentRpcListDetail: PropTypes.array.isRequired,
+    enabledTestnetTypes: PropTypes.arrayOf(PropTypes.string),
     networkDropdownOpen: PropTypes.bool.isRequired,
     navigate: PropTypes.func.isRequired,
     delRpcTarget: PropTypes.func.isRequired,
@@ -238,7 +244,9 @@ class NetworkDropdown extends Component {
         <div className="network-dropdown-content network-dropdown-content--section">
           {this.context.t('testNetworks')}
         </div>
-        {TESTNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
+        {(this.props.enabledTestnetTypes ?? TESTNET_TYPES).map((type) =>
+          this.renderBuiltInNetwork(type),
+        )}
         {/* Localhost 8545 exists only in test builds. */}
         {process.env.IN_TEST === 'true' &&
           this.renderItem({

@@ -250,6 +250,20 @@ export default class ConfirmTransactionBase extends Component {
                 }
               />
             )}
+            {this.props.txData?.postQuantum && (
+              <div
+                className="confirm-page-container-content__post-quantum"
+                data-testid="post-quantum-badge"
+              >
+                <strong>{this.context.t('postQuantumBadge')}</strong>
+                <p>{this.context.t('postQuantumFeeNote')}</p>
+                {this.props.txData.postQuantum.nearSignatureLimit ? (
+                  <p role="alert">
+                    {this.context.t('postQuantumNearSignatureLimit')}
+                  </p>
+                ) : null}
+              </div>
+            )}
             {txParams.authorizationList && (
               <div role="alert">
                 <strong>Account delegation (EIP-7702)</strong>

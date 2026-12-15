@@ -9,6 +9,7 @@ import {
   setRejectRequestsOnClose,
   setUse4ByteResolution,
   setUpdatePhishingList,
+  setUseHegotaPostQuantum,
   setUseNftDetection,
   setUsePhishDetect,
 } from '../../../store/actions';
@@ -25,6 +26,7 @@ const mapStateToProps = (state) => {
     rejectRequestsOnClose,
     useNftDetection,
     displayNftMedia,
+    useHegotaPostQuantum,
   } = ecfWallet;
 
   return {
@@ -36,6 +38,7 @@ const mapStateToProps = (state) => {
     // Both contact third parties, so both are off unless turned on.
     useNftDetection: useNftDetection === true,
     displayNftMedia: displayNftMedia === true,
+    useHegotaPostQuantum: useHegotaPostQuantum === true,
   };
 };
 
@@ -47,6 +50,7 @@ const mapDispatchToProps = (dispatch) => {
     setRejectRequestsOnClose: (val) => dispatch(setRejectRequestsOnClose(val)),
     setUseNftDetection: (val) => dispatch(setUseNftDetection(val)),
     setDisplayNftMedia: (val) => dispatch(setDisplayNftMedia(val)),
+    setUseHegotaPostQuantum: (val) => dispatch(setUseHegotaPostQuantum(val)),
     changePassword: (oldPassword, newPassword) =>
       dispatch(changePassword(oldPassword, newPassword)),
   };

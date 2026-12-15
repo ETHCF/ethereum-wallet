@@ -28,6 +28,45 @@ describe('preferences controller', function () {
     assert.equal(preferencesController.store.getState().displayNftMedia, true);
   });
 
+  it('keeps the Hegota devnet and post-quantum accounts off until the user turns them on', function () {
+    assert.equal(
+      preferencesController.store.getState().useHegotaPostQuantum,
+      false,
+    );
+    preferencesController.setUseHegotaPostQuantum(true);
+    assert.equal(
+      preferencesController.store.getState().useHegotaPostQuantum,
+      true,
+    );
+    preferencesController.setUseHegotaPostQuantum(0);
+    assert.equal(
+      preferencesController.store.getState().useHegotaPostQuantum,
+      false,
+    );
+  });
+
+  it('records post-quantum accounts per chain, whatever the address case', function () {
+    const address = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
+    const record = { keyHash: `0x${'11'.repeat(32)}`, signatures: 1 };
+    preferencesController.setPostQuantumAccount('0x2a0f1895', address, record);
+    assert.deepEqual(
+      preferencesController.getPostQuantumAccount(
+        '0x2a0f1895',
+        address.toLowerCase(),
+      ),
+      record,
+    );
+    assert.equal(
+      preferencesController.getPostQuantumAccount('0x1', address),
+      undefined,
+    );
+    preferencesController.setPostQuantumAccount('0x2a0f1895', address, null);
+    assert.equal(
+      preferencesController.getPostQuantumAccount('0x2a0f1895', address),
+      undefined,
+    );
+  });
+
   describe('setAddresses', function () {
     it('should keep a map of addresses to names and addresses in the store', function () {
       preferencesController.setAddresses(['0xda22be', '0x7e57e2']);

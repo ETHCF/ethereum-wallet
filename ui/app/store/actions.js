@@ -1548,6 +1548,62 @@ export function setUseNftDetection(val) {
   };
 }
 
+export function setUseHegotaPostQuantum(val) {
+  return (dispatch) => {
+    dispatch(showLoadingIndication());
+    log.debug(`background.setUseHegotaPostQuantum`);
+    background.setUseHegotaPostQuantum(val, (err) => {
+      dispatch(hideLoadingIndication());
+      if (err) {
+        dispatch(displayWarning(err.message));
+      }
+    });
+  };
+}
+
+/**
+ * Reads what the wallet knows about migrating an account to post-quantum.
+ *
+ * @param {string} address - The account.
+ * @returns {Function} A thunk resolving to the migration info.
+ */
+export function getPostQuantumMigrationInfo(address) {
+  return async () => promisifiedBackground.getPostQuantumMigrationInfo(address);
+}
+
+/**
+ * Runs the post-quantum migration's safety checks: contract deployment and a
+ * canary transaction. Nothing irreversible happens.
+ *
+ * @param {string} address - The account.
+ * @returns {Function} A thunk resolving to the migration info.
+ */
+export function preparePostQuantumMigration(address) {
+  return async (dispatch) => {
+    try {
+      return await promisifiedBackground.preparePostQuantumMigration(address);
+    } finally {
+      await forceUpdateEcfWalletState(dispatch);
+    }
+  };
+}
+
+/**
+ * Migrates an account to its post-quantum key: irreversible on the chain.
+ *
+ * @param {string} address - The account.
+ * @returns {Function} A thunk resolving to the account's migration record.
+ */
+export function completePostQuantumMigration(address) {
+  return async (dispatch) => {
+    try {
+      return await promisifiedBackground.completePostQuantumMigration(address);
+    } finally {
+      await forceUpdateEcfWalletState(dispatch);
+    }
+  };
+}
+
 export function setDisplayNftMedia(val) {
   return (dispatch) => {
     dispatch(showLoadingIndication());

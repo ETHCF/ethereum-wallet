@@ -4,6 +4,8 @@ import { createSelector } from 'reselect';
 import { getPermissionsRequestCount } from './permissions';
 import {
   BUILT_IN_NETWORKS,
+  HEGOTA_DEVNET_0,
+  HEGOTA_DEVNET_0_CHAIN_ID,
   POLYGON,
 } from '../../../app/scripts/controllers/network/enums';
 import { NETWORK_TYPES } from '../helpers/constants/common';
@@ -298,6 +300,67 @@ export const getNfts = createSelector(
 
 export function getNftChainId(state) {
   return BUILT_IN_NETWORKS[state.ecfWallet.provider?.type]?.chainId;
+}
+
+// Keyrings whose keys the wallet holds, and so can derive a post-quantum key
+// from.
+const POST_QUANTUM_KEYRING_TYPES = ['HD Key Tree', 'Simple Key Pair'];
+
+/**
+ * Whether post-quantum accounts apply now: the experimental setting is on and
+ * the Hegota devnet is selected.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {boolean} Whether they apply.
+ */
+export function isPostQuantumNetwork(state) {
+  return (
+    state.ecfWallet.useHegotaPostQuantum === true &&
+    state.ecfWallet.provider?.type === HEGOTA_DEVNET_0
+  );
+}
+
+/**
+ * The wallet's record of the selected account's post-quantum migration on
+ * the selected network, if it has migrated.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {object | undefined} The record.
+ */
+export function getSelectedPostQuantumAccount(state) {
+  if (!isPostQuantumNetwork(state)) {
+    return undefined;
+  }
+  const address = state.ecfWallet.selectedAddress?.toLowerCase();
+  return state.ecfWallet.postQuantumAccounts?.[HEGOTA_DEVNET_0_CHAIN_ID]?.[
+    address
+  ];
+}
+
+/**
+ * Whether the selected account can be offered migration to post-quantum.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {boolean} Whether to offer it.
+ */
+export function canMigrateSelectedAccountToPostQuantum(state) {
+  const keyring = getCurrentKeyring(state);
+  return (
+    isPostQuantumNetwork(state) &&
+    POST_QUANTUM_KEYRING_TYPES.includes(keyring?.type) &&
+    !getSelectedPostQuantumAccount(state)?.migratedAt
+  );
+}
+
+/**
+ * The progress of the selected account's post-quantum migration.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {object | undefined} Its progress.
+ */
+export function getSelectedPostQuantumMigration(state) {
+  const address = state.ecfWallet.selectedAddress?.toLowerCase();
+  return state.ecfWallet.postQuantumMigration?.[address];
 }
 
 export function getRpcPrefsForCurrentProvider(state) {

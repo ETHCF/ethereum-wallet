@@ -1,0 +1,233 @@
+import { fireEvent, waitFor } from '@testing-library/react';
+import assert from 'assert';
+import { mount } from 'enzyme';
+import React, { act } from 'react';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
+import sinon from 'sinon';
+
+import PostQuantumMigrationModal from '.';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
+import {
+  canMigrateSelectedAccountToPostQuantum,
+  getSelectedPostQuantumAccount,
+  isPostQuantumNetwork,
+} from '../../../../selectors';
+import * as actions from '../../../../store/actions';
+import AccountOptionsMenu from '../../menu-bar/account-options-menu';
+
+const ACCOUNT = '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc';
+const KEY_HASH = `0x${'ab'.repeat(32)}`;
+
+function walletState(overrides = {}) {
+  return {
+    ecfWallet: {
+      network: '705632405',
+      provider: { type: 'hegota-devnet-0' },
+      useHegotaPostQuantum: true,
+      selectedAddress: ACCOUNT,
+      identities: { [ACCOUNT]: { address: ACCOUNT, name: 'Account 1' } },
+      keyrings: [{ type: 'HD Key Tree', accounts: [ACCOUNT] }],
+      frequentRpcListDetail: [],
+      postQuantumAccounts: {},
+      postQuantumMigration: {},
+      ...overrides,
+    },
+  };
+}
+
+const info = (progress) => ({
+  address: ACCOUNT,
+  accountCode: 'eoa',
+  keyHash: KEY_HASH,
+  fingerprint: 'aa1ad82d',
+  hbkd: { source: 'mnemonic', account: 0 },
+  progress,
+});
+
+describe('Post-quantum migration', function () {
+  describe('availability', function () {
+    it('is offered for software accounts on the Hegota devnet with the setting on', function () {
+      assert.equal(canMigrateSelectedAccountToPostQuantum(walletState()), true);
+      assert.equal(
+        canMigrateSelectedAccountToPostQuantum(
+          walletState({
+            keyrings: [{ type: 'Simple Key Pair', accounts: [ACCOUNT] }],
+          }),
+        ),
+        true,
+      );
+    });
+
+    it('is not offered with the setting off, on another network, for hardware accounts or once migrated', function () {
+      const cases = [
+        { useHegotaPostQuantum: false },
+        { provider: { type: 'sepolia' } },
+        { keyrings: [{ type: 'Ledger Hardware', accounts: [ACCOUNT] }] },
+        {
+          postQuantumAccounts: {
+            '0x2a0f1895': { [ACCOUNT]: { migratedAt: 1, keyHash: KEY_HASH } },
+          },
+        },
+      ];
+      for (const overrides of cases) {
+        assert.equal(
+          canMigrateSelectedAccountToPostQuantum(walletState(overrides)),
+          false,
+          JSON.stringify(overrides),
+        );
+      }
+    });
+
+    it('finds the record of a migrated account only on the post-quantum network', function () {
+      const record = { migratedAt: 1, keyHash: KEY_HASH };
+      const migrated = {
+        postQuantumAccounts: { '0x2a0f1895': { [ACCOUNT]: record } },
+      };
+      assert.deepEqual(
+        getSelectedPostQuantumAccount(walletState(migrated)),
+        record,
+      );
+      assert.equal(
+        getSelectedPostQuantumAccount(
+          walletState({ ...migrated, useHegotaPostQuantum: false }),
+        ),
+        undefined,
+      );
+      assert.equal(
+        isPostQuantumNetwork(walletState({ provider: { type: 'mainnet' } })),
+        false,
+      );
+    });
+
+    it('adds a menu item that opens the migration', function () {
+      const store = configureMockStore([thunk])(walletState());
+      const { getByTestId } = renderWithProvider(
+        <MemoryRouter>
+          <AccountOptionsMenu
+            anchorElement={document.body}
+            onClose={() => undefined}
+          />
+        </MemoryRouter>,
+        store,
+      );
+      fireEvent.click(getByTestId('account-options-menu__post-quantum'));
+      assert.deepEqual(store.getActions()[0].payload, {
+        name: 'POST_QUANTUM_MIGRATION',
+      });
+    });
+  });
+
+  describe('the modal', function () {
+    let background;
+
+    beforeEach(function () {
+      background = {
+        getPostQuantumMigrationInfo: sinon
+          .stub()
+          .callsFake((_address, cb) => cb(null, info())),
+        preparePostQuantumMigration: sinon
+          .stub()
+          .callsFake((_address, cb) =>
+            cb(null, info({ step: 'confirm', ready: true, keyHash: KEY_HASH })),
+          ),
+        completePostQuantumMigration: sinon
+          .stub()
+          .callsFake((_address, cb) => cb(null, { keyHash: KEY_HASH })),
+        getState: sinon.stub().callsFake((cb) => cb(null, {})),
+      };
+      actions._setBackgroundConnection(background);
+    });
+
+    const render = (overrides) =>
+      renderWithProvider(
+        <PostQuantumMigrationModal />,
+        configureMockStore([thunk])(walletState(overrides)),
+      );
+
+    it('shows the key and runs the safety checks first', async function () {
+      const { findByTestId, getByText } = render();
+      assert.equal(
+        (await findByTestId('post-quantum-key-hash')).getAttribute('title'),
+        KEY_HASH,
+      );
+      fireEvent.click(getByText('[postQuantumRunChecks]'));
+      await waitFor(() =>
+        assert.ok(background.preparePostQuantumMigration.calledOnce),
+      );
+      assert.equal(
+        background.preparePostQuantumMigration.firstCall.args[0],
+        ACCOUNT,
+      );
+      assert.equal(background.completePostQuantumMigration.called, false);
+    });
+
+    it('migrates only after the checks passed and the account name is typed', async function () {
+      const store = configureMockStore([thunk])(
+        walletState({
+          postQuantumMigration: {
+            [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
+          },
+        }),
+      );
+      const wrapper = mount(
+        <Provider store={store}>
+          <PostQuantumMigrationModal />
+        </Provider>,
+      );
+      await act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      wrapper.update();
+      assert.equal(
+        wrapper
+          .find('[data-testid="post-quantum-step-canary"]')
+          .prop('data-state'),
+        'done',
+      );
+      const migrateButton = () =>
+        wrapper.find('button.modal-container__footer-button').last();
+      const type = (value) =>
+        wrapper
+          .find('input[data-testid="post-quantum-confirmation"]')
+          .simulate('change', { target: { value } });
+
+      assert.equal(migrateButton().text(), '[postQuantumMigrateNow]');
+      assert.equal(migrateButton().prop('disabled'), true);
+      type('Account 2');
+      assert.equal(migrateButton().prop('disabled'), true);
+      type('Account 1');
+      assert.equal(migrateButton().prop('disabled'), false);
+
+      await act(async () => {
+        migrateButton().simulate('click');
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      assert.ok(background.completePostQuantumMigration.calledOnce);
+      assert.equal(
+        background.completePostQuantumMigration.firstCall.args[0],
+        ACCOUNT,
+      );
+    });
+
+    it('shows where a failed step stopped', async function () {
+      const { findByTestId, getByTestId, getByText } = render({
+        postQuantumMigration: {
+          [ACCOUNT]: {
+            step: 'canary',
+            error: 'The chain did not accept a transaction',
+          },
+        },
+      });
+      await findByTestId('post-quantum-key-hash');
+      assert.equal(
+        getByTestId('post-quantum-step-canary').getAttribute('data-state'),
+        'failed',
+      );
+      assert.ok(getByText('The chain did not accept a transaction'));
+      assert.ok(getByText('[postQuantumRunChecks]'));
+    });
+  });
+});

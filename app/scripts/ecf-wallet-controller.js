@@ -14,6 +14,7 @@ import {
   createAsyncMiddleware,
 } from '@metamask/json-rpc-engine';
 import { createEngineStream } from '@metamask/json-rpc-middleware-stream';
+import { rpcErrors } from '@metamask/rpc-errors';
 import { Mutex } from 'await-semaphore';
 import eos from 'end-of-stream';
 import EventEmitter from 'events';
@@ -30,14 +31,23 @@ import DetectTokensController from './controllers/detect-tokens';
 import EnsController from './controllers/ens';
 import NetworkController from './controllers/network';
 import { normalizeChainId } from './controllers/network/chain-utils';
+import {
+  HEGOTA_DEVNET_0_CHAIN_ID,
+  isBuiltInNetworkEnabled,
+} from './controllers/network/enums';
 import NetworkRequestController from './controllers/network-requests';
 import NftsController from './controllers/nfts';
 import OnboardingController from './controllers/onboarding';
 import { PermissionsController } from './controllers/permissions';
 import { NOTIFICATION_NAMES } from './controllers/permissions/enums';
 import PhishingController from './controllers/phishing';
+import PostQuantumMigrationController from './controllers/pq-migration';
 import PreferencesController from './controllers/preferences';
 import TransactionController from './controllers/transactions';
+import {
+  POST_QUANTUM_STATUS,
+  PostQuantumTransactions,
+} from './controllers/transactions/post-quantum';
 import AccountTracker from './lib/account-tracker';
 import ComposableObservableStore from './lib/ComposableObservableStore';
 import createDupeReqFilterStream from './lib/createDupeReqFilterStream';
@@ -68,6 +78,7 @@ import seedPhraseVerifier from './lib/seed-phrase-verifier';
 import selectChainId from './lib/select-chain-id';
 import { mnemonicToString } from './lib/software-keyrings';
 import { isPrematureClose, setupMultiplex } from './lib/stream-utils';
+import { createProviderRequest } from './lib/transaction-simulation';
 import TypedMessageManager, {
   canonicalizeTypedMessage,
 } from './lib/typed-message-manager';
@@ -167,6 +178,20 @@ export default class EcfWalletController extends EventEmitter {
       network: this.networkController,
       // The provider is created below, so it is read when needed.
       getProvider: () => this.provider,
+    });
+
+    // Experimental networks are only selectable while their setting is on, and
+    // turning the setting off moves the wallet off such a network.
+    this.networkController.setProviderTypeFilter((type) =>
+      isBuiltInNetworkEnabled(
+        type,
+        this.preferencesController.store.getState(),
+      ),
+    );
+    this.preferencesController.store.subscribe(() => {
+      this.networkController.enforceProviderTypeFilter().catch((error) => {
+        log.error('Could not leave a disabled network', error);
+      });
     });
 
     this.appStateController = new AppStateController({
@@ -348,12 +373,39 @@ export default class EcfWalletController extends EventEmitter {
         );
       },
       setBuiltInNetwork: (type) => this.networkController.setProviderType(type),
+      isBuiltInNetworkEnabled: (type) =>
+        this.networkController.isProviderTypeEnabled(type),
       showApprovalRequest: opts.showPermissionRequest,
     });
 
     this.alertController = new AlertController({
       initState: initState.AlertController,
       preferencesStore: this.preferencesController.store,
+    });
+
+    // Accounts migrated to post-quantum keys on hegota-devnet-0 sign frame
+    // transactions there, while the experimental setting is on.
+    const providerRequest = createProviderRequest(this.provider);
+    this.postQuantumTransactions = new PostQuantumTransactions({
+      query: providerRequest,
+      isEnabled: () => this.isPostQuantumNetwork(),
+      getKey: (address) => this.keyringController.getPostQuantumKey(address),
+      getRecord: (address, chainId) =>
+        this.preferencesController.getPostQuantumAccount(
+          normalizeChainId(chainId),
+          address,
+        ),
+      onSignature: (address, chainId) => {
+        const chain = normalizeChainId(chainId);
+        const record = this.preferencesController.getPostQuantumAccount(
+          chain,
+          address,
+        );
+        this.preferencesController.setPostQuantumAccount(chain, address, {
+          ...record,
+          signatures: (record?.signatures ?? 0) + 1,
+        });
+      },
     });
 
     this.txController = new TransactionController({
@@ -371,8 +423,18 @@ export default class EcfWalletController extends EventEmitter {
       provider: this.provider,
       blockTracker: this.blockTracker,
       getSecurityContext: () => this.getSecurityContext(),
+      postQuantum: this.postQuantumTransactions,
     });
     this.txController.on('newUnapprovedTx', () => opts.showUnapprovedTx());
+
+    this.postQuantumMigrationController = new PostQuantumMigrationController({
+      query: providerRequest,
+      isEnabled: () => this.isPostQuantumNetwork(),
+      getChainId: () => normalizeChainId(this.networkController.getChainId()),
+      keyringController: this.keyringController,
+      preferencesController: this.preferencesController,
+      txController: this.txController,
+    });
 
     this.txController.on(`tx:status-update`, async (txId, status) => {
       if (status === 'confirmed' || status === 'failed') {
@@ -432,6 +494,7 @@ export default class EcfWalletController extends EventEmitter {
       PermissionsMetadata: this.permissionsController.store,
       PermissionsRequests: this.permissionsController.approvals.store,
       NetworkRequestController: this.networkRequestController.memStore,
+      PostQuantumMigration: this.postQuantumMigrationController.store,
       // ENS Controller
       EnsController: this.ensController.store,
     });
@@ -618,6 +681,22 @@ export default class EcfWalletController extends EventEmitter {
       setDisplayNftMedia: nodeify(
         preferencesController.setDisplayNftMedia,
         preferencesController,
+      ),
+      setUseHegotaPostQuantum: nodeify(
+        preferencesController.setUseHegotaPostQuantum,
+        preferencesController,
+      ),
+      getPostQuantumMigrationInfo: nodeify(
+        this.postQuantumMigrationController.getInfo,
+        this.postQuantumMigrationController,
+      ),
+      preparePostQuantumMigration: nodeify(
+        this.postQuantumMigrationController.prepare,
+        this.postQuantumMigrationController,
+      ),
+      completePostQuantumMigration: nodeify(
+        this.postQuantumMigrationController.complete,
+        this.postQuantumMigrationController,
       ),
       detectNfts: nodeify(this.nftsController.detectNfts, this.nftsController),
       getNftImages: nodeify(
@@ -1495,7 +1574,48 @@ export default class EcfWalletController extends EventEmitter {
    * @param {object} req - (optional) the original request, containing the origin
    * @returns {Promise<string>} The signature, passed back to the requesting Dapp.
    */
+  /**
+   * Whether post-quantum accounts apply on the selected network: the
+   * experimental setting is on and it is hegota-devnet-0.
+   *
+   * @returns {boolean} Whether they apply.
+   */
+  isPostQuantumNetwork() {
+    const { useHegotaPostQuantum } =
+      this.preferencesController.store.getState();
+    return (
+      useHegotaPostQuantum === true &&
+      normalizeChainId(this.networkController.getChainId()) ===
+        HEGOTA_DEVNET_0_CHAIN_ID
+    );
+  }
+
+  /**
+   * Refuses ECDSA message signatures from an account whose ECDSA key is
+   * disabled on the selected network: EIP-8151 stops ecrecover accepting
+   * them for the account, and its code has no ERC-1271, so a signature
+   * would be useless to the site and misleading to the user.
+   *
+   * @param {string} address - The signing account.
+   */
+  async _assertCanSignMessages(address) {
+    if (!address) {
+      return;
+    }
+    const { status } = await this.postQuantumTransactions.getStatus(address);
+    if (status !== POST_QUANTUM_STATUS.NONE) {
+      throw rpcErrors.invalidRequest(
+        'Post-quantum accounts cannot produce ECDSA signatures on this network',
+      );
+    }
+  }
+
   async newUnsignedPersonalMessage(msgParams, req) {
+    // Only checked where post-quantum accounts exist, so elsewhere the
+    // message is queued at once, as before.
+    if (this.isPostQuantumNetwork()) {
+      await this._assertCanSignMessages(msgParams?.from);
+    }
     return this._addUnapprovedMessage(
       this.personalMessageManager,
       msgParams,
@@ -1661,6 +1781,9 @@ export default class EcfWalletController extends EventEmitter {
    * @returns {Promise<string>} The signature, passed back to the requesting Dapp.
    */
   async newUnsignedTypedMessage(msgParams, req, version) {
+    if (this.isPostQuantumNetwork()) {
+      await this._assertCanSignMessages(msgParams?.from);
+    }
     // Check the values that will be signed, such as a bool sent as "true".
     const securityAlerts = ['V3', 'V4'].includes(version)
       ? await this.getTypedDataAlerts({

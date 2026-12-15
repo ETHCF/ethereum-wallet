@@ -183,7 +183,10 @@ export const transactionFeeSelector = function (state, txData) {
     numberOfDecimals: 6,
   });
 
-  const hexTransactionFee = getHexGasTotal({ gasLimit, gasPrice });
+  // A post-quantum frame transaction pays for its proof and verification
+  // frames as well as the call, so its fee budget is the background's total.
+  const hexTransactionFee =
+    txData.postQuantum?.maxFee ?? getHexGasTotal({ gasLimit, gasPrice });
 
   const ethTransactionFee = getTransactionFee({
     value: hexTransactionFee,

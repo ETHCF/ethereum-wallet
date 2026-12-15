@@ -60,6 +60,18 @@
     }
   }
 
+  &__post-quantum {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--color-primary-default);
+    background: var(--color-background-alternative);
+    font-size: 0.875rem;
+
+    p {
+      margin: 4px 0 0;
+    }
+  }
+
   &__function-type {
     font-size: 0.875rem;
     font-weight: 500;

@@ -146,6 +146,12 @@ export default class PreferencesController {
       // both are off until the user turns them on.
       useNftDetection: false,
       displayNftMedia: false,
+      // Experimental: shows the hegota-devnet-0 network and lets software
+      // accounts migrate to post-quantum (leanSPHINCS) accounts there.
+      useHegotaPostQuantum: false,
+      // Accounts migrated to post-quantum keys, by chain ID then lowercase
+      // address. Migration is per chain, and cannot be undone there.
+      postQuantumAccounts: {},
 
       // WARNING: Do not use feature flags for security-sensitive things.
       // Feature flag toggling is available in the global namespace
@@ -251,6 +257,49 @@ export default class PreferencesController {
    */
   setUseNftDetection(val) {
     this.store.updateState({ useNftDetection: Boolean(val) });
+  }
+
+  /**
+   * Setter for the `useHegotaPostQuantum` property
+   *
+   * @param {boolean} val - Whether the experimental hegota-devnet-0 network
+   * and post-quantum accounts are enabled
+   */
+  setUseHegotaPostQuantum(val) {
+    this.store.updateState({ useHegotaPostQuantum: Boolean(val) });
+  }
+
+  /**
+   * Records an account migrated to a post-quantum key on a chain.
+   *
+   * @param {string} chainId - The chain's ID, 0x-prefixed hex.
+   * @param {string} address - The account.
+   * @param {object} record - What the wallet keeps about it: keyHash,
+   * template, migratedAt, hbkd and signatures (the signature count).
+   */
+  setPostQuantumAccount(chainId, address, record) {
+    const { postQuantumAccounts = {} } = this.store.getState();
+    const chainAccounts = { ...(postQuantumAccounts[chainId] || {}) };
+    if (record) {
+      chainAccounts[address.toLowerCase()] = record;
+    } else {
+      delete chainAccounts[address.toLowerCase()];
+    }
+    this.store.updateState({
+      postQuantumAccounts: { ...postQuantumAccounts, [chainId]: chainAccounts },
+    });
+  }
+
+  /**
+   * The record of a post-quantum account, if it has migrated on a chain.
+   *
+   * @param {string} chainId - The chain's ID, 0x-prefixed hex.
+   * @param {string} address - The account.
+   * @returns {object | undefined} Its record.
+   */
+  getPostQuantumAccount(chainId, address) {
+    const { postQuantumAccounts = {} } = this.store.getState();
+    return postQuantumAccounts[chainId]?.[address?.toLowerCase()];
   }
 
   /**
