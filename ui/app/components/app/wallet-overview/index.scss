@@ -65,6 +65,28 @@
     margin-left: 4px;
   }
 
+  // The icon stays centered; the post-quantum tag sits at the left of its row.
+  &__icon-row {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+  }
+
+  &__post-quantum-tag {
+    position: absolute;
+    left: 16px;
+    padding: 2px 8px;
+    border: 1px solid var(--color-success-default);
+    border-radius: 4px;
+    color: var(--color-success-default);
+    font-size: 0.75rem;
+    font-weight: bold;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
   &__cached-balance,
   &__cached-star {
     color: var(--color-warning-default);

@@ -159,6 +159,16 @@
       color: var(--color-text-default);
       font-weight: normal;
       letter-spacing: 0.5px;
+
+      &--post-quantum {
+        border: 1px solid var(--color-success-default);
+        border-radius: 2px;
+        padding: 3px 4px;
+        background-color: transparent;
+        color: var(--color-success-default);
+        font-weight: bold;
+        white-space: nowrap;
+      }
     }
   }
 

@@ -96,6 +96,39 @@ describe('Account Menu', function () {
     });
   });
 
+  describe('post-quantum accounts', function () {
+    it('labels each post-quantum account, beside any keyring label', function () {
+      const pqWrapper = mountWithRouter(
+        <Provider store={store}>
+          <AccountMenu.WrappedComponent
+            {...props}
+            postQuantumAddresses={['0xaddress', '0ximportedaddress']}
+          />
+        </Provider>,
+        store,
+      );
+      const labels = pqWrapper.find(
+        '[data-testid="account-menu__post-quantum"]',
+      );
+      assert.equal(labels.hostNodes().length, 2);
+      assert.equal(labels.hostNodes().first().text(), 'postQuantumTag');
+      // The imported account keeps its own label too.
+      assert.ok(
+        pqWrapper
+          .find('.keyring-label.allcaps')
+          .map((label) => label.text())
+          .includes('imported'),
+      );
+    });
+
+    it('labels nothing without post-quantum accounts', function () {
+      assert.equal(
+        wrapper.find('[data-testid="account-menu__post-quantum"]').length,
+        0,
+      );
+    });
+  });
+
   describe('Log Out', function () {
     it('simulate click', function () {
       wrapper.find('.account-menu__lock-button').simulate('click');

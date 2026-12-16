@@ -9,9 +9,11 @@ import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
 import PostQuantumMigrationModal from '.';
+import { displayedProgress } from './post-quantum-migration.component';
 import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import {
   canMigrateSelectedAccountToPostQuantum,
+  getPostQuantumAddresses,
   getSelectedPostQuantumAccount,
   isPostQuantumMigrationAvailable,
   isPostQuantumNetwork,
@@ -116,6 +118,27 @@ describe('Post-quantum migration', function () {
           walletState({ useHegotaPostQuantum: false }),
         ),
         false,
+      );
+    });
+
+    it('lists the migrated accounts on the post-quantum network only', function () {
+      const other = '0x2222222222222222222222222222222222222222';
+      const accounts = {
+        postQuantumAccounts: {
+          '0x2a0f1895': {
+            [ACCOUNT]: { migratedAt: 1, keyHash: KEY_HASH },
+            [other]: { signatures: 3 },
+          },
+        },
+      };
+      assert.deepEqual(getPostQuantumAddresses(walletState(accounts)), [
+        ACCOUNT,
+      ]);
+      assert.deepEqual(
+        getPostQuantumAddresses(
+          walletState({ ...accounts, provider: { type: 'sepolia' } }),
+        ),
+        [],
       );
     });
 
@@ -227,6 +250,102 @@ describe('Post-quantum migration', function () {
         background.completePostQuantumMigration.firstCall.args[0],
         ACCOUNT,
       );
+    });
+
+    it('shows the checks running, with a status line, as soon as they are started', async function () {
+      // The background answers only when the checks end.
+      background.preparePostQuantumMigration = sinon.stub();
+      const { findByTestId, getByText, getByTestId } = render();
+      await findByTestId('post-quantum-key-hash');
+      fireEvent.click(getByText('[postQuantumRunChecks]'));
+      await findByTestId('post-quantum-status');
+      assert.equal(
+        getByTestId('post-quantum-step-preflight').getAttribute('data-state'),
+        'running',
+      );
+      assert.ok(getByText('[postQuantumDetailCheckingKey]'));
+      assert.ok(getByText('[postQuantumTakesTime]'));
+      const button = getByText('[postQuantumRunningChecks]').closest('button');
+      assert.equal(button.disabled, true);
+    });
+
+    it('shows what the background is doing within a step', async function () {
+      const { findByTestId, getByTestId, getByText } = render({
+        postQuantumMigration: {
+          [ACCOUNT]: {
+            step: 'canary',
+            running: true,
+            detail: 'confirmingCanary',
+          },
+        },
+      });
+      await findByTestId('post-quantum-key-hash');
+      assert.equal(
+        getByTestId('post-quantum-step-preflight').getAttribute('data-state'),
+        'done',
+      );
+      assert.equal(
+        getByTestId('post-quantum-step-canary').getAttribute('data-state'),
+        'running',
+      );
+      assert.ok(
+        getByTestId('post-quantum-step-canary').querySelector('.spinner'),
+      );
+      assert.ok(getByText('[postQuantumDetailConfirmingCanary]'));
+    });
+
+    it('shows the migration running, not the safety checks again, after Migrate is clicked', async function () {
+      // The background answers only when the migration ends.
+      background.completePostQuantumMigration = sinon.stub();
+      const store = configureMockStore([thunk])(
+        walletState({
+          postQuantumMigration: {
+            [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
+          },
+        }),
+      );
+      const wrapper = mount(
+        <Provider store={store}>
+          <PostQuantumMigrationModal />
+        </Provider>,
+      );
+      await act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      wrapper.update();
+      wrapper
+        .find('input[data-testid="post-quantum-confirmation"]')
+        .simulate('change', { target: { value: 'Account 1' } });
+      const button = () =>
+        wrapper.find('button.modal-container__footer-button').last();
+      await act(async () => {
+        button().simulate('click');
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      wrapper.update();
+      assert.equal(button().text(), '[postQuantumMigrating]');
+      assert.equal(button().prop('disabled'), true);
+      assert.equal(
+        wrapper.find('[data-testid="post-quantum-status"]').exists(),
+        true,
+      );
+      assert.equal(wrapper.text().includes('[postQuantumRunChecks]'), false);
+      assert.equal(
+        wrapper.find('input[data-testid="post-quantum-confirmation"]').exists(),
+        false,
+      );
+
+      // As the background reports the migration step, it stays "Migrating".
+      const progress = displayedProgress(
+        {
+          step: 'migrate',
+          running: true,
+          detail: 'sendingMigration',
+        },
+        'complete',
+      );
+      assert.equal(progress.step, 'migrate');
+      assert.equal(progress.detail, 'sendingMigration');
     });
 
     it('shows where a failed step stopped', async function () {

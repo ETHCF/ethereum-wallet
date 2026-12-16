@@ -172,6 +172,44 @@ function doesAmountErrorRequireUpdate({
   return amountErrorRequiresUpdate;
 }
 
+/**
+ * The gas of a plain ETH send to an account without code. That is 21000 on
+ * most chains, but more where creating a new recipient costs state gas
+ * (EIP-8037, as on hegota-devnet-0), so the node is asked. Exactly 21000 is
+ * kept unbuffered; a larger estimate gets the usual buffer, and if the node
+ * cannot estimate, 21000 is used as before.
+ *
+ * The estimate sends 1 wei, whatever the amount: the send page estimates when
+ * the recipient is picked, before an amount is typed, and does not estimate
+ * again for an ETH amount. Any non-zero amount creates the recipient alike,
+ * and 1 wei cannot fail for want of balance while an amount, or the maximum,
+ * is being entered. No gas price is sent, so the gas cap is not checked
+ * against the balance either.
+ *
+ * @param {object} options - Options.
+ * @param {Function} options.estimateGasMethod - Calls eth_estimateGas.
+ * @param {object} options.params - from and to.
+ * @param {string} options.blockGasLimit - The block gas limit, hex.
+ * @returns {Promise<string>} The gas limit, 0x-prefixed hex.
+ */
+async function estimatePlainSendGas({
+  estimateGasMethod,
+  params,
+  blockGasLimit,
+}) {
+  let estimated;
+  try {
+    estimated = (await estimateGasMethod(params)).toString(16);
+  } catch {
+    return SIMPLE_GAS_COST;
+  }
+  const gas = parseInt(ethUtil.stripHexPrefix(estimated), 16);
+  if (!Number.isSafeInteger(gas) || gas <= parseInt(SIMPLE_GAS_COST, 16)) {
+    return SIMPLE_GAS_COST;
+  }
+  return ethUtil.addHexPrefix(addGasBuffer(estimated, blockGasLimit, 1.5));
+}
+
 async function estimateGas({
   selectedAddress,
   sendToken,
@@ -184,13 +222,18 @@ async function estimateGas({
 }) {
   const paramsForGasEstimate = { from: selectedAddress, value, gasPrice };
 
-  // if recipient has no code, gas is 21k max:
   if (!sendToken && !data) {
     const code = Boolean(to) && (await pify(global.ethQuery).getCode(to));
     // Geth will return '0x', and ganache-core v2.2.1 will return '0x0'
     const codeIsEmpty = !code || code === '0x' || code === '0x0';
     if (codeIsEmpty) {
-      return SIMPLE_GAS_COST;
+      return to
+        ? await estimatePlainSendGas({
+            estimateGasMethod,
+            params: { from: selectedAddress, to, value: '0x1' },
+            blockGasLimit: blockGasLimit || MIN_GAS_LIMIT_HEX,
+          })
+        : SIMPLE_GAS_COST;
     }
   } else if (sendToken && !to) {
     return BASE_TOKEN_GAS_COST;

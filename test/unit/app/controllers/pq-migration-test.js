@@ -379,6 +379,42 @@ describe('PostQuantumMigrationController', function () {
   });
 
   describe('complete', function () {
+    it('reports each step, and what it is doing within it, as it goes', async function () {
+      const { controller } = createHarness();
+      const seen = [];
+      controller.store.subscribe(({ postQuantumMigration }) => {
+        const { step, detail, running } =
+          postQuantumMigration[ACCOUNT.toLowerCase()] ?? {};
+        const last = seen.at(-1);
+        if (
+          running &&
+          detail &&
+          (last?.step !== step || last?.detail !== detail)
+        ) {
+          seen.push({ step, detail });
+        }
+      });
+      await controller.prepare(ACCOUNT);
+      await controller.complete(ACCOUNT);
+      assert.deepEqual(seen, [
+        { step: 'preflight', detail: 'checkingKey' },
+        { step: 'contracts', detail: 'checkingContracts' },
+        { step: 'contracts', detail: 'deployingContract' },
+        { step: 'canary', detail: 'checkingCanary' },
+        { step: 'canary', detail: 'deployingCanary' },
+        { step: 'canary', detail: 'fundingCanary' },
+        { step: 'canary', detail: 'signingCanary' },
+        { step: 'canary', detail: 'confirmingCanary' },
+        { step: 'confirm', detail: 'checkingKey' },
+        { step: 'migrate', detail: 'sendingMigration' },
+        { step: 'postflight', detail: 'checkingMigration' },
+        { step: 'postflight', detail: 'sendingFirstTransaction' },
+      ]);
+      const done = (await controller.getInfo(ACCOUNT)).progress;
+      assert.equal(done.running, false);
+      assert.equal(done.detail, undefined);
+    });
+
     it('migrates with one EIP-7702 transaction, checks the result, then sends post-quantum', async function () {
       const { controller, chain, records, authorizations } = createHarness();
       await controller.prepare(ACCOUNT);

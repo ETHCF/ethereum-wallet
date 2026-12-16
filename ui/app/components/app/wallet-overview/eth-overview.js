@@ -10,6 +10,7 @@ import { SEND_ROUTE } from '../../../helpers/constants/routes';
 import {
   isBalanceCached,
   getSelectedAccount,
+  getSelectedPostQuantumAccount,
 } from '../../../selectors/selectors';
 import { showModal } from '../../../store/actions';
 import Button from '../../ui/button';
@@ -24,6 +25,9 @@ const EthOverview = ({ className }) => {
   const balanceIsCached = useSelector(isBalanceCached);
   const selectedAccount = useSelector(getSelectedAccount);
   const { balance } = selectedAccount;
+  const postQuantum = Boolean(
+    useSelector(getSelectedPostQuantumAccount)?.migratedAt,
+  );
 
   return (
     <WalletOverview
@@ -75,7 +79,19 @@ const EthOverview = ({ className }) => {
         </>
       }
       className={className}
-      icon={<Identicon diameter={32} />}
+      icon={
+        <div className="eth-overview__icon-row">
+          {postQuantum ? (
+            <span
+              className="eth-overview__post-quantum-tag"
+              data-testid="eth-overview__post-quantum-tag"
+            >
+              {t('postQuantumTag')}
+            </span>
+          ) : null}
+          <Identicon diameter={32} />
+        </div>
+      }
     />
   );
 };

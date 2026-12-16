@@ -61,6 +61,7 @@ export default class AccountMenu extends Component {
     navigate: PropTypes.func,
     isAccountMenuOpen: PropTypes.bool,
     keyrings: PropTypes.array,
+    postQuantumAddresses: PropTypes.arrayOf(PropTypes.string),
     lockEcfWallet: PropTypes.func,
     selectedAddress: PropTypes.string,
     showAccountDetail: PropTypes.func,
@@ -192,6 +193,7 @@ export default class AccountMenu extends Component {
             />
           </div>
           {this.renderKeyringType(keyring)}
+          {this.renderPostQuantum(identity.address)}
           {iconAndNameForOpenDomain ? (
             <div className="account-menu__icon-list">
               <SiteIcon
@@ -230,6 +232,21 @@ export default class AccountMenu extends Component {
     }
 
     return <div className="keyring-label allcaps">{label}</div>;
+  }
+
+  renderPostQuantum(address) {
+    const { postQuantumAddresses = [] } = this.props;
+    if (!postQuantumAddresses.includes(address?.toLowerCase())) {
+      return null;
+    }
+    return (
+      <div
+        className="keyring-label keyring-label--post-quantum allcaps"
+        data-testid="account-menu__post-quantum"
+      >
+        {this.context.t('postQuantumTag')}
+      </div>
+    );
   }
 
   resetSearchQuery() {

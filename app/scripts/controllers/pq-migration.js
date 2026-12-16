@@ -198,28 +198,40 @@ export default class PostQuantumMigrationController {
       this._setProgress(address, {
         running: true,
         step: 'preflight',
+        detail: 'checkingKey',
         error: undefined,
         ready: false,
       });
       const pq = await this._preflight(address);
 
-      this._setProgress(address, { step: 'contracts' });
+      this._setProgress(address, {
+        step: 'contracts',
+        detail: 'checkingContracts',
+      });
       await this._deployContract(
         address,
         ACCOUNT_TEMPLATE_INITCODE,
         ACCOUNT_RUNTIME_HEX,
+        undefined,
+        'deployingContract',
       );
       await this._deployContract(
         address,
         MIGRATOR_INITCODE,
         MIGRATOR_RUNTIME_HEX,
+        undefined,
+        'deployingContract',
       );
 
-      this._setProgress(address, { step: 'canary' });
+      this._setProgress(address, {
+        step: 'canary',
+        detail: 'checkingCanary',
+      });
       const canaryHash = await this._runCanary(address, pq);
 
       this._setProgress(address, {
         step: 'confirm',
+        detail: undefined,
         ready: true,
         keyHash: pq.keyHash,
         canaryTransaction: canaryHash,
@@ -271,9 +283,10 @@ export default class PostQuantumMigrationController {
    * @param {string} initcode - The initcode.
    * @param {string} runtime - The code it must leave.
    * @param {string} [salt] - The CREATE2 salt.
+   * @param {string} [detail] - The progress detail to show while deploying.
    * @returns {Promise<string>} The contract's address.
    */
-  async _deployContract(from, initcode, runtime, salt) {
+  async _deployContract(from, initcode, runtime, salt, detail) {
     const address = create2Address(initcode, salt);
     const code = await this.query('eth_getCode', [address, 'latest']);
     if (sameHex(code, runtime)) {
@@ -281,6 +294,9 @@ export default class PostQuantumMigrationController {
     }
     if (code && code !== '0x') {
       throw new Error(`Unexpected code at ${address}`);
+    }
+    if (detail) {
+      this._setProgress(from, { detail });
     }
     await this._sendAndConfirm({
       from,
@@ -303,6 +319,7 @@ export default class PostQuantumMigrationController {
       accountInitcode(pq.keyHash),
       ACCOUNT_RUNTIME_HEX,
       salt,
+      'deployingCanary',
     );
     const stored = await this.query('eth_getStorageAt', [
       canary,
@@ -345,6 +362,7 @@ export default class PostQuantumMigrationController {
     );
     if (balance <= maxFee) {
       // Twice the budget, so a base fee rise before inclusion is covered.
+      this._setProgress(address, { detail: 'fundingCanary' });
       await this._sendAndConfirm({
         from: address,
         to: canary,
@@ -381,6 +399,7 @@ export default class PostQuantumMigrationController {
         break;
       }
     }
+    this._setProgress(address, { detail: 'signingCanary' });
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     if (!verifyLeanSphincsProofs(signed, verify)) {
       throw new Error('The canary transaction does not verify');
@@ -390,6 +409,7 @@ export default class PostQuantumMigrationController {
     await this.query('eth_sendRawTransaction', [
       bytesToHex(serializeFrameTransaction(signed)),
     ]);
+    this._setProgress(address, { detail: 'confirmingCanary' });
     const receipt = await this._waitForReceipt(hash);
     if (!frameReceiptSucceeded(receipt)) {
       throw new Error(
@@ -414,7 +434,11 @@ export default class PostQuantumMigrationController {
       if (!progress?.ready) {
         throw new Error('Run the safety checks first');
       }
-      this._setProgress(address, { running: true, error: undefined });
+      this._setProgress(address, {
+        running: true,
+        detail: 'checkingKey',
+        error: undefined,
+      });
       const pq = await this._preflight(address);
       if (!sameHex(progress.keyHash, pq.keyHash)) {
         throw new Error(
@@ -434,7 +458,11 @@ export default class PostQuantumMigrationController {
         );
       }
 
-      this._setProgress(address, { step: 'migrate', ready: false });
+      this._setProgress(address, {
+        step: 'migrate',
+        detail: 'sendingMigration',
+        ready: false,
+      });
       const chainId = Number(this.getChainId());
       // The account is both sender and authority, so the authorization is
       // valid at the nonce after the transaction's own.
@@ -458,7 +486,10 @@ export default class PostQuantumMigrationController {
         authorizationList: [authorization],
       });
 
-      this._setProgress(address, { step: 'postflight' });
+      this._setProgress(address, {
+        step: 'postflight',
+        detail: 'checkingMigration',
+      });
       await this._waitForState(async () => {
         const [code, stored] = await Promise.all([
           this.query('eth_getCode', [address, 'latest']),
@@ -491,6 +522,7 @@ export default class PostQuantumMigrationController {
 
       // The first frame transaction from the account itself, through the
       // wallet's normal signing path.
+      this._setProgress(address, { detail: 'sendingFirstTransaction' });
       const first = await this._sendAndConfirm({
         from: address,
         to: address,
@@ -503,6 +535,7 @@ export default class PostQuantumMigrationController {
       }
       this._setProgress(address, {
         step: 'done',
+        detail: undefined,
         firstTransaction: first.hash,
       });
       return this.preferencesController.getPostQuantumAccount(

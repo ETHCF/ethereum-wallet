@@ -651,8 +651,29 @@ export default class TransactionController extends EventEmitter {
         throw err;
       }
 
-      // This is a standard ether simple send, gas requirement is exactly 21k
-      return { gasLimit: SIMPLE_GAS_COST };
+      // A plain ETH send costs 21000 gas on most chains, but more where
+      // creating a new recipient costs state gas (EIP-8037, as on
+      // hegota-devnet-0), so ask the node. Exactly 21000 is kept unbuffered;
+      // if the node cannot estimate, 21000 is used as before.
+      const { blockGasLimit, estimatedGasHex, simulationFails } =
+        await this.txGasUtil.analyzeGasUsage(txMeta);
+      const estimated = parseInt(
+        ethUtil.stripHexPrefix(String(estimatedGasHex)),
+        16,
+      );
+      if (
+        simulationFails ||
+        !Number.isSafeInteger(estimated) ||
+        estimated <= parseInt(SIMPLE_GAS_COST, 16)
+      ) {
+        return { gasLimit: SIMPLE_GAS_COST };
+      }
+      return {
+        gasLimit: this.txGasUtil.addGasBuffer(
+          ethUtil.addHexPrefix(estimatedGasHex),
+          blockGasLimit,
+        ),
+      };
     }
 
     const { blockGasLimit, estimatedGasHex, simulationFails } =

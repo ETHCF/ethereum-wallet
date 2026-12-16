@@ -37,7 +37,15 @@
     padding-left: 20px;
   }
 
+  &__steps {
+    list-style: none;
+    padding-left: 0;
+  }
+
   &__step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     color: var(--color-text-alternative);
 
     &--done {
@@ -68,5 +76,38 @@
     border-radius: 4px;
     background: var(--color-background-default);
     color: var(--color-text-default);
+  }
+
+  &__step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  &__spinner {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  &__status {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--color-background-alternative);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__hint {
+    color: var(--color-text-alternative);
+    font-size: 0.75rem;
   }
 }

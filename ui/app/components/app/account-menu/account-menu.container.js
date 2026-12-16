@@ -8,6 +8,7 @@ import {
   getEcfWalletAccountsOrdered,
   getEcfWalletKeyrings,
   getOriginOfCurrentTab,
+  getPostQuantumAddresses,
   getSelectedAddress,
 } from '../../../selectors';
 import {
@@ -37,6 +38,7 @@ function mapStateToProps(state) {
     originOfCurrentTab: origin,
     selectedAddress,
     keyrings: getEcfWalletKeyrings(state),
+    postQuantumAddresses: getPostQuantumAddresses(state),
     accounts,
     shouldShowAccountsSearch: accounts.length >= SHOW_SEARCH_ACCOUNTS_MIN_COUNT,
   };

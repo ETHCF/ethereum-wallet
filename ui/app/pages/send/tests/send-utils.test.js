@@ -8,6 +8,8 @@ import {
   INSUFFICIENT_FUNDS_ERROR,
   INSUFFICIENT_TOKENS_ERROR,
 } from '../send.constants';
+// With the real currency arithmetic, which the stubs below replace.
+import { estimateGas as estimateGasUnstubbed } from '../send.utils';
 
 const stubs = {
   addCurrencies: sinon.stub().callsFake((a, b) => {
@@ -356,10 +358,55 @@ describe('send utils', function () {
       assert.equal(result, '0xabc16');
     });
 
-    it(`should return ${SIMPLE_GAS_COST} if ethQuery.getCode does not return '0x'`, async function () {
-      assert.equal(baseMockParams.estimateGasMethod.callCount, 0);
-      const result = await estimateGas({ ...baseMockParams, to: '0x123' });
-      assert.equal(result, SIMPLE_GAS_COST);
+    describe('a plain send to an account without code', function () {
+      const plainSend = (estimate) => ({
+        ...baseMockParams,
+        blockGasLimit: '0x1c9c380',
+        to: '0x123',
+        value: '0xde0b6b3a7640000',
+        gasPrice: '0x1',
+        estimateGasMethod: sinon.stub().callsFake(async () => estimate()),
+      });
+
+      it(`keeps exactly ${SIMPLE_GAS_COST} when that is all the node needs`, async function () {
+        const params = plainSend(() => '0x5208');
+        assert.equal(await estimateGasUnstubbed(params), SIMPLE_GAS_COST);
+      });
+
+      it('estimates a 1 wei send whatever the amount, as the recipient is picked before the amount is typed', async function () {
+        for (const value of [undefined, '0', '0x0', '0xde0b6b3a7640000']) {
+          const params = { ...plainSend(() => '0x31f38'), value };
+          assert.equal(await estimateGasUnstubbed(params), '0x4aed4');
+          assert.deepEqual(params.estimateGasMethod.getCall(0).args[0], {
+            from: 'mockAddress',
+            to: '0x123',
+            value: '0x1',
+          });
+        }
+      });
+
+      it('uses the node’s larger estimate, buffered, when creating the recipient costs state gas', async function () {
+        // hegota-devnet-0 (EIP-8037): 21000 + 183600 to create the recipient.
+        const result = await estimateGasUnstubbed(plainSend(() => '0x31f38'));
+        assert.equal(result, '0x4aed4');
+        assert.ok(parseInt(result, 16) >= 204600);
+      });
+
+      it('accepts a numeric estimate', async function () {
+        const result = await estimateGasUnstubbed(plainSend(() => 204600));
+        assert.equal(parseInt(result, 16), 306900);
+      });
+
+      it(`falls back to ${SIMPLE_GAS_COST} when the node cannot estimate`, async function () {
+        const failing = plainSend(() => {
+          throw new Error('insufficient funds for gas * price + value');
+        });
+        assert.equal(await estimateGasUnstubbed(failing), SIMPLE_GAS_COST);
+        assert.equal(
+          await estimateGasUnstubbed(plainSend(() => '0xnothex')),
+          SIMPLE_GAS_COST,
+        );
+      });
     });
 
     it(`should return ${SIMPLE_GAS_COST} if not passed a sendToken or truthy to address`, async function () {

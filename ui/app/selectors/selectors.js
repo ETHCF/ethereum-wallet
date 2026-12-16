@@ -347,6 +347,23 @@ export function getSelectedPostQuantumAccount(state) {
 }
 
 /**
+ * The wallet's accounts that have migrated to post-quantum keys on the
+ * selected network, lowercase.
+ *
+ * @param {object} state - The Redux state.
+ * @returns {string[]} Their addresses.
+ */
+export function getPostQuantumAddresses(state) {
+  if (!isPostQuantumNetwork(state)) {
+    return [];
+  }
+  const { chainId } = BUILT_IN_NETWORKS[state.ecfWallet.provider.type];
+  return Object.entries(state.ecfWallet.postQuantumAccounts?.[chainId] ?? {})
+    .filter(([, record]) => record?.migratedAt)
+    .map(([address]) => address.toLowerCase());
+}
+
+/**
  * Whether the selected account can be offered migration to post-quantum.
  *
  * @param {object} state - The Redux state.

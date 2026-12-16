@@ -639,6 +639,61 @@ describe('Transaction Controller', function () {
     });
   });
 
+  describe('#_getDefaultGasLimit for a plain ETH send', function () {
+    const plainSend = () => ({
+      transactionCategory: SEND_ETHER_ACTION_KEY,
+      txParams: {
+        from: '0xc684832530fcbddae4b4230a47e991ddcec2831d',
+        to: '0x0d1d4e623d10f9fba5db95830f7d3839406c6af2',
+        value: '0xde0b6b3a7640000',
+      },
+    });
+    const analyze = (result) =>
+      sinon
+        .stub(txController.txGasUtil, 'analyzeGasUsage')
+        .resolves({ blockGasLimit: '0x1c9c380', ...result });
+
+    afterEach(function () {
+      sinon.restore();
+    });
+
+    it('keeps exactly 21000 when that is all the node needs', async function () {
+      analyze({ estimatedGasHex: '5208' });
+      assert.deepEqual(await txController._getDefaultGasLimit(plainSend()), {
+        gasLimit: '0x5208',
+      });
+    });
+
+    it('uses the node’s larger estimate, buffered, when creating the recipient costs state gas', async function () {
+      // hegota-devnet-0 (EIP-8037): 21000 + 183600 to create the recipient.
+      const stub = analyze({ estimatedGasHex: '0x31f38' });
+      const { gasLimit } = await txController._getDefaultGasLimit(plainSend());
+      assert.equal(parseInt(gasLimit, 16), 306900);
+      assert.equal(stub.callCount, 1);
+    });
+
+    it('falls back to 21000 when the node cannot estimate', async function () {
+      analyze({
+        estimatedGasHex: '0x1b4f6b8',
+        simulationFails: { reason: 'insufficient funds' },
+      });
+      assert.deepEqual(await txController._getDefaultGasLimit(plainSend()), {
+        gasLimit: '0x5208',
+      });
+    });
+
+    it('still refuses data sent to an account without code', async function () {
+      const stub = analyze({ estimatedGasHex: '0x5208' });
+      const txMeta = plainSend();
+      txMeta.txParams.data = '0x1234';
+      await assert.rejects(
+        txController._getDefaultGasLimit(txMeta, '0x'),
+        /non-contract address/u,
+      );
+      assert.equal(stub.called, false);
+    });
+  });
+
   describe('#addTx', function () {
     it('should emit updates', async function () {
       const txMeta = {

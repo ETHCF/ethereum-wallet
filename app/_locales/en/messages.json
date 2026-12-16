@@ -1924,6 +1924,51 @@
   "postQuantumRunChecks": {
     "message": "Run safety checks"
   },
+  "postQuantumDetailCheckingKey": {
+    "message": "Checking that your post-quantum key signs and verifies. This takes a few seconds."
+  },
+  "postQuantumDetailCheckingContracts": {
+    "message": "Checking the migration contracts on the network…"
+  },
+  "postQuantumDetailDeployingContract": {
+    "message": "Deploying a migration contract and waiting for it to confirm…"
+  },
+  "postQuantumDetailCheckingCanary": {
+    "message": "Setting up a test account that uses your post-quantum key…"
+  },
+  "postQuantumDetailDeployingCanary": {
+    "message": "Deploying the test account and waiting for it to confirm…"
+  },
+  "postQuantumDetailFundingCanary": {
+    "message": "Sending the test account a little ETH for its fee and waiting for it to confirm…"
+  },
+  "postQuantumDetailSigningCanary": {
+    "message": "Signing a test transaction with your post-quantum key…"
+  },
+  "postQuantumDetailConfirmingCanary": {
+    "message": "Waiting for the network to confirm the test transaction…"
+  },
+  "postQuantumDetailSendingMigration": {
+    "message": "Sending the migration transaction and waiting for it to confirm…"
+  },
+  "postQuantumDetailCheckingMigration": {
+    "message": "Checking that the account migrated as expected…"
+  },
+  "postQuantumDetailSendingFirstTransaction": {
+    "message": "Sending a first post-quantum transaction and waiting for it to confirm…"
+  },
+  "postQuantumTag": {
+    "message": "Post Quantum"
+  },
+  "postQuantumTakesTime": {
+    "message": "This can take a minute or two; each confirmation takes about 12 seconds."
+  },
+  "postQuantumRunningChecks": {
+    "message": "Running checks…"
+  },
+  "postQuantumMigrating": {
+    "message": "Migrating…"
+  },
   "postQuantumMigrateNow": {
     "message": "Migrate"
   },

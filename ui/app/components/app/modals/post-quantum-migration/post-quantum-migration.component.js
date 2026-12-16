@@ -17,6 +17,7 @@ import {
   preparePostQuantumMigration,
 } from '../../../../store/actions';
 import Dialog from '../../../ui/dialog';
+import Spinner from '../../../ui/spinner';
 import Modal from '../../modal';
 
 const shorten = (hex) => (hex ? `${hex.slice(0, 10)}…${hex.slice(-8)}` : '');
@@ -42,6 +43,44 @@ function stepState(step, progress) {
   return 'todo';
 }
 
+// What the background is doing within a step (progress.detail).
+const DETAIL_LABELS = {
+  checkingKey: 'postQuantumDetailCheckingKey',
+  checkingContracts: 'postQuantumDetailCheckingContracts',
+  deployingContract: 'postQuantumDetailDeployingContract',
+  checkingCanary: 'postQuantumDetailCheckingCanary',
+  deployingCanary: 'postQuantumDetailDeployingCanary',
+  fundingCanary: 'postQuantumDetailFundingCanary',
+  signingCanary: 'postQuantumDetailSigningCanary',
+  confirmingCanary: 'postQuantumDetailConfirmingCanary',
+  sendingMigration: 'postQuantumDetailSendingMigration',
+  checkingMigration: 'postQuantumDetailCheckingMigration',
+  sendingFirstTransaction: 'postQuantumDetailSendingFirstTransaction',
+};
+
+/**
+ * The progress to show. Until the background reports a run the user just
+ * started (its first update can wait behind the key check, which keeps the
+ * background busy for a few seconds), the run's first step is shown running.
+ *
+ * @param {object} [progress] - The background's progress.
+ * @param {string} [starting] - 'prepare' or 'complete' while the UI waits for
+ * a run it started.
+ * @returns {object | undefined} The progress to show.
+ */
+export function displayedProgress(progress, starting) {
+  if (!starting || progress?.running) {
+    return progress;
+  }
+  return {
+    ...progress,
+    step: starting === 'complete' ? 'confirm' : 'preflight',
+    running: true,
+    detail: 'checkingKey',
+    error: undefined,
+  };
+}
+
 const STEP_LABELS = {
   preflight: 'postQuantumStepPreflight',
   contracts: 'postQuantumStepContracts',
@@ -49,6 +88,13 @@ const STEP_LABELS = {
   confirm: 'postQuantumStepConfirm',
   migrate: 'postQuantumStepMigrate',
   postflight: 'postQuantumStepPostflight',
+};
+
+const STEP_ICONS = {
+  done: '✓',
+  failed: '✕',
+  current: '›',
+  todo: '·',
 };
 
 export function PostQuantumMigrationSteps({ progress }) {
@@ -64,13 +110,47 @@ export function PostQuantumMigrationSteps({ progress }) {
             data-state={state}
             className={`post-quantum-migration__step post-quantum-migration__step--${state}`}
           >
-            {t(STEP_LABELS[step])}
+            <span className="post-quantum-migration__step-icon" aria-hidden>
+              {state === 'running' ? (
+                <Spinner className="post-quantum-migration__spinner" />
+              ) : (
+                STEP_ICONS[state]
+              )}
+            </span>
+            <span>{t(STEP_LABELS[step])}</span>
           </li>
         );
       })}
     </ol>
   );
 }
+
+export function PostQuantumMigrationStatus({ progress }) {
+  const t = useI18nContext();
+  if (!progress?.running) {
+    return null;
+  }
+  return (
+    <div
+      className="post-quantum-migration__status"
+      data-testid="post-quantum-status"
+      role="status"
+      aria-live="polite"
+    >
+      <Spinner className="post-quantum-migration__spinner" />
+      <div>
+        <p>{t(DETAIL_LABELS[progress.detail] ?? 'postQuantumRunningChecks')}</p>
+        <p className="post-quantum-migration__hint">
+          {t('postQuantumTakesTime')}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+PostQuantumMigrationStatus.propTypes = {
+  progress: PropTypes.object,
+};
 
 PostQuantumMigrationSteps.propTypes = {
   progress: PropTypes.object,
@@ -80,7 +160,9 @@ export default function PostQuantumMigrationModal() {
   const t = useI18nContext();
   const dispatch = useDispatch();
   const identity = useSelector(getSelectedIdentity);
-  const progress = useSelector(getSelectedPostQuantumMigration);
+  const reported = useSelector(getSelectedPostQuantumMigration);
+  const [starting, setStarting] = useState(null);
+  const progress = displayedProgress(reported, starting);
   const record = useSelector(getSelectedPostQuantumAccount);
   const available = useSelector(isPostQuantumMigrationAvailable);
   const [info, setInfo] = useState(null);
@@ -105,8 +187,9 @@ export default function PostQuantumMigrationModal() {
   }, [address, available, dispatch]);
 
   const run = useCallback(
-    async (action) => {
+    async (action, kind) => {
       setBusy(true);
+      setStarting(kind);
       setError(null);
       try {
         const result = await dispatch(action(address));
@@ -117,6 +200,7 @@ export default function PostQuantumMigrationModal() {
         setError(err.message);
       } finally {
         setBusy(false);
+        setStarting(null);
       }
     },
     [address, dispatch],
@@ -124,8 +208,8 @@ export default function PostQuantumMigrationModal() {
 
   const close = () => dispatch(hideModal());
   const migrated = Boolean(record?.migratedAt) || progress?.step === 'done';
-  const ready = Boolean(progress?.ready) && !migrated;
   const running = busy || Boolean(progress?.running);
+  const ready = Boolean(progress?.ready) && !migrated && !running;
   const confirmed = confirmation.trim() === name;
 
   let submitText;
@@ -137,11 +221,21 @@ export default function PostQuantumMigrationModal() {
     submitDisabled = false;
   } else if (ready) {
     submitText = t('postQuantumMigrateNow');
-    onSubmit = () => run(completePostQuantumMigration);
+    onSubmit = () => run(completePostQuantumMigration, 'complete');
     submitDisabled = submitDisabled || !confirmed;
+  } else if (running) {
+    // The safety checks run from preflight to canary; a migration re-checks
+    // from the confirm step on.
+    submitText = t(
+      MIGRATION_STEPS.indexOf(progress?.step) >=
+        MIGRATION_STEPS.indexOf('confirm')
+        ? 'postQuantumMigrating'
+        : 'postQuantumRunningChecks',
+    );
+    onSubmit = () => undefined;
   } else {
     submitText = t('postQuantumRunChecks');
-    onSubmit = () => run(preparePostQuantumMigration);
+    onSubmit = () => run(preparePostQuantumMigration, 'prepare');
   }
 
   return (
@@ -186,6 +280,7 @@ export default function PostQuantumMigrationModal() {
         )}
 
         <PostQuantumMigrationSteps progress={progress} />
+        <PostQuantumMigrationStatus progress={progress} />
 
         {error || progress?.error ? (
           <Dialog type="error" className="post-quantum-migration__error">
