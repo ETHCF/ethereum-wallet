@@ -39,6 +39,7 @@ describe('PostQuantumPrompt', function () {
     const cases = [
       { useHegotaPostQuantum: false },
       { provider: { type: 'sepolia' } },
+      { keyrings: [{ type: 'Simple Key Pair', accounts: [ACCOUNT] }] },
       { keyrings: [{ type: 'Ledger Hardware', accounts: [ACCOUNT] }] },
       {
         postQuantumAccounts: {

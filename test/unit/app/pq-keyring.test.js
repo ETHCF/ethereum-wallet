@@ -77,17 +77,84 @@ describe('Post-quantum keys in the keyring controller', function () {
     );
   });
 
-  it('derives an imported account’s key from its private key', async function () {
+  it('only permits imported keys for recovery, including on a cache hit', async function () {
     await controller.addNewKeyring('Simple Key Pair', [
       IMPORTED.toString('hex'),
     ]);
-    const pq = await controller.getPostQuantumKey(IMPORTED_ADDRESS);
+    await assert.rejects(
+      controller.getPostQuantumKey(IMPORTED_ADDRESS),
+      /recovery phrase/u,
+    );
+    const pq = await controller.getPostQuantumKey(IMPORTED_ADDRESS, {
+      allowImported: true,
+    });
+    await assert.rejects(
+      controller.getPostQuantumKey(IMPORTED_ADDRESS),
+      /recovery phrase/u,
+    );
+    await assert.rejects(
+      controller.signEip7702Authorization(IMPORTED_ADDRESS, {
+        chainId: 1,
+        address: MIGRATOR,
+        nonce: 1,
+      }),
+      /recovery phrase/u,
+    );
     const expected = new LeanSphincsKey(
       leanSphincsSeedFromPrivateKey(new Uint8Array(IMPORTED)).seed,
     );
     assert.equal(hex(pq.key.publicKey), hex(expected.publicKey));
     assert.equal(pq.hbkd.source, 'private-key');
     assert.equal(pq.hbkd.account, 0);
+  });
+
+  it('destroys the signing key on account removal', async function () {
+    await controller.addNewKeyring('Simple Key Pair', [
+      IMPORTED.toString('hex'),
+    ]);
+    const pq = await controller.getPostQuantumKey(IMPORTED_ADDRESS, {
+      allowImported: true,
+    });
+    await controller.removeAccount(IMPORTED_ADDRESS);
+    assert.throws(() => pq.key.sign(new Uint8Array(36)));
+    await assert.rejects(
+      controller.getPostQuantumKey(IMPORTED_ADDRESS, { allowImported: true }),
+    );
+  });
+
+  it('destroys cached keys when replacing an unlocked vault', async function () {
+    const pq = await controller.getPostQuantumKey(hdAccounts[0]);
+    await controller.createNewVaultAndRestore(PASSWORD, MNEMONIC);
+    assert.throws(() => pq.key.sign(new Uint8Array(36)));
+  });
+
+  it('rejects and destroys a derivation finishing after removal', async function () {
+    await controller.addNewKeyring('Simple Key Pair', [
+      IMPORTED.toString('hex'),
+    ]);
+    let finish;
+    let destroyed = false;
+    const started = new Promise((resolve) => {
+      controller._derivePostQuantumKey = () =>
+        new Promise((resolveKey) => {
+          finish = resolveKey;
+          resolve();
+        });
+    });
+    const pending = controller.getPostQuantumKey(IMPORTED_ADDRESS, {
+      allowImported: true,
+    });
+    await started;
+    await controller.removeAccount(IMPORTED_ADDRESS);
+    finish({
+      key: {
+        destroy: () => {
+          destroyed = true;
+        },
+      },
+    });
+    await assert.rejects(pending, /changed/u);
+    assert.equal(destroyed, true);
   });
 
   it('refuses accounts whose keys it does not hold', async function () {
@@ -106,7 +173,7 @@ describe('Post-quantum keys in the keyring controller', function () {
         address: MIGRATOR,
         nonce: 0,
       }),
-      /Only software accounts/u,
+      /recovery phrase/u,
     );
   });
 

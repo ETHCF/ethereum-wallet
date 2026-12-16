@@ -372,7 +372,11 @@ export default class EcfWalletController extends EventEmitter {
     this.postQuantumTransactions = new PostQuantumTransactions({
       query: providerRequest,
       isEnabled: () => this.isPostQuantumNetwork(),
-      getKey: (address) => this.keyringController.getPostQuantumKey(address),
+      // An imported account already migrated on-chain must remain usable.
+      getKey: (address) =>
+        this.keyringController.getPostQuantumKey(address, {
+          allowImported: true,
+        }),
       getRecord: (address, chainId) =>
         this.preferencesController.getPostQuantumAccount(
           normalizeChainId(chainId),
@@ -2363,6 +2367,7 @@ export default class EcfWalletController extends EventEmitter {
    * unlike notifications sent while unlocked.
    */
   _onLock() {
+    this.txController.checkWalletRequests();
     this._forEachEngine((engine) =>
       this._notify(engine, NOTIFICATION_NAMES.accountsChanged, []),
     );

@@ -614,6 +614,7 @@ export function signTokenTx(tokenAddress, toAddress, amount, txData) {
  * @param {object} [options] - Optional settings.
  * @param {boolean} [options.clearSendForm] - Whether to also clear the send
  * form once the background has answered.
+ * @returns {Promise<boolean>} Whether this edit is current.
  */
 async function submitEditedTx(
   dispatch,
@@ -623,11 +624,18 @@ async function submitEditedTx(
 ) {
   let error;
   try {
-    await promisifiedBackground[backgroundMethod](txData);
+    const saved = await promisifiedBackground[backgroundMethod](txData);
+    if (saved === false) {
+      return false;
+    }
   } catch (err) {
     error = err;
   }
 
+  // A rejected frame edit must not replace the last quoted parameters.
+  if (error && txData.postQuantum) {
+    throw error;
+  }
   dispatch(updateTransactionParams(txData.id, txData.txParams));
   if (clearSendForm) {
     dispatch(clearSend());
@@ -638,12 +646,17 @@ async function submitEditedTx(
     log.error(error.message);
     throw error;
   }
+  return true;
 }
 
 export function updateTransaction(txData) {
   return (dispatch) =>
     withLoading(dispatch, async () => {
-      await submitEditedTx(dispatch, 'updateTransaction', txData);
+      if (
+        (await submitEditedTx(dispatch, 'updateTransaction', txData)) === false
+      ) {
+        return undefined;
+      }
       await forceUpdateEcfWalletState(dispatch);
       dispatch(showConfTxPage({ id: txData.id }));
       return txData;
@@ -1014,7 +1027,12 @@ async function createReplacementTx(dispatch, backgroundMethod, ...args) {
   }
 
   const { currentNetworkTxList } = newState;
-  const newTx = currentNetworkTxList[currentNetworkTxList.length - 1];
+  // A pending frame replacement has its own confirmation. Another request
+  // can arrive while its fee is being calculated.
+  const newTx =
+    Object.values(newState.unapprovedTxs ?? {}).find(
+      (tx) => tx.frameReplacement?.originalId === args[0],
+    ) ?? currentNetworkTxList[currentNetworkTxList.length - 1];
   dispatch(updateEcfWalletState(newState));
   return newTx;
 }

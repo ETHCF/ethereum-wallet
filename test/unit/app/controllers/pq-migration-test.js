@@ -227,7 +227,10 @@ describe('PostQuantumMigrationController', function () {
         getTx: () => undefined,
       },
       // The user approves or rejects each proposed transaction.
-      requestWalletTransaction: async (txParams, { purpose } = {}) => {
+      requestWalletTransaction: async (
+        txParams,
+        { purpose, delegation, assertCurrent } = {},
+      ) => {
         const id = proposals.length + 1;
         proposals.push({ id, purpose, txParams });
         const finished = (async () => {
@@ -240,7 +243,18 @@ describe('PostQuantumMigrationController', function () {
           }
           const migrated =
             chain.getCode(txParams.from) === ecdsaDisabledDelegation();
-          const hash = chain.apply(txParams);
+          assertCurrent();
+          let approved = txParams;
+          if (delegation) {
+            const nonce = chain.nonce[txParams.from];
+            approved = {
+              ...txParams,
+              type: '0x4',
+              nonce: `0x${nonce.toString(16)}`,
+              authorizationList: [await delegation.sign(nonce + 1)],
+            };
+          }
+          const hash = chain.apply(approved);
           return {
             id,
             status: 'submitted',
@@ -298,6 +312,52 @@ describe('PostQuantumMigrationController', function () {
       });
       await assert.rejects(controller.getInfo(ACCOUNT), /Select the account/u);
     });
+  });
+
+  it('refuses imported keys before any safety check or migration proposal', async function () {
+    const { controller, proposals } = createHarness();
+    controller.keyringController.getPostQuantumKey = async () => ({
+      key,
+      keyHash,
+      hbkd: { source: 'private-key' },
+    });
+    await assert.rejects(controller.getInfo(ACCOUNT), /recovery phrase/u);
+    await assert.rejects(controller.prepare(ACCOUNT), /recovery phrase/u);
+    assert.equal(proposals.length, 0);
+  });
+
+  it('aborts even a switch away and back during final contract validation', async function () {
+    const { controller, authorizations, proposals } = createHarness();
+    await controller.prepare(ACCOUNT);
+    const { query } = controller;
+    controller.query = async (method, params) => {
+      if (params[0] === MIGRATOR_ADDRESS) {
+        controller.txController.networkGeneration = 2;
+      }
+      return query(method, params);
+    };
+    await assert.rejects(
+      controller.complete(ACCOUNT),
+      /changed during migration/u,
+    );
+    assert.equal(authorizations.length, 0);
+    assert.equal(proposals.length, 4);
+  });
+
+  it('stops before broadcasting a canary on a different network', async function () {
+    const { controller, chain } = createHarness();
+    const { query } = controller;
+    controller.query = async (method, params) => {
+      if (method === 'eth_getTransactionCount') {
+        controller.getChainId = () => '0x1';
+      }
+      return query(method, params);
+    };
+    await assert.rejects(
+      controller.prepare(ACCOUNT),
+      /changed during migration/u,
+    );
+    assert.equal(chain.rawFrameTransactions.length, 0);
   });
 
   describe('prepare', function () {
@@ -479,13 +539,15 @@ describe('PostQuantumMigrationController', function () {
 
     it('keeps the checks passed when the user rejects the migration, so it can be started again', async function () {
       let rejectMigration = true;
-      const { controller, chain } = createHarness({
+      const { controller, chain, authorizations, proposals } = createHarness({
         approve: (_txParams, purpose) =>
           !(rejectMigration && purpose === 'postQuantumPurposeMigrate'),
       });
       await controller.prepare(ACCOUNT);
       await assert.rejects(controller.complete(ACCOUNT), /You rejected/u);
       assert.equal(chain.getCode(ACCOUNT), '0x');
+      assert.deepEqual(authorizations, []);
+      assert.equal(proposals.at(-1).txParams.authorizationList, undefined);
       let { progress } = await controller.getInfo(ACCOUNT);
       assert.equal(progress.ready, true);
       assert.equal(progress.step, 'migrate');

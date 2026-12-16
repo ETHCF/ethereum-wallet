@@ -1,5 +1,5 @@
 /**
- * Migrates a software account to a post-quantum (leanSPHINCS) account on
+ * Migrates a mnemonic-backed account to a post-quantum (leanSPHINCS) account on
  * hegota-devnet-0, by spamoor's tested route: an EIP-7702 transaction
  * delegates the account to the migrator and calls it, and the migrator stores
  * keccak256(pk) and calls SETSELFDELEGATE (EIP-7851), leaving the account
@@ -138,6 +138,45 @@ export default class PostQuantumMigrationController {
     }
   }
 
+  // RPC requests use a swappable provider. Bind a whole operation, including
+  // time spent on the confirmation page, to the account and network it began on.
+  _context(address) {
+    this._assertAvailable(address);
+    const chainId = this.getChainId();
+    const { networkGeneration } = this.txController;
+    const { vaultGeneration } = this.keyringController;
+    const assertCurrent = () => {
+      if (
+        this.getChainId() !== chainId ||
+        this.txController.networkGeneration !== networkGeneration ||
+        this.keyringController.vaultGeneration !== vaultGeneration
+      ) {
+        throw new Error(
+          'Network or wallet changed during migration. Start again.',
+        );
+      }
+      this._assertAvailable(address);
+    };
+    const query = async (...args) => {
+      assertCurrent();
+      const result = await this.query(...args);
+      assertCurrent();
+      return result;
+    };
+    return { chainId, assertCurrent, query };
+  }
+
+  async _migrationKey(address, context) {
+    const pq = await this.keyringController.getPostQuantumKey(address);
+    context.assertCurrent();
+    if (pq.hbkd.source !== 'mnemonic') {
+      throw new Error(
+        'Migration requires an account backed by a recovery phrase',
+      );
+    }
+    return pq;
+  }
+
   async _run(address, fn) {
     const key = address.toLowerCase();
     if (this._running.has(key)) {
@@ -163,12 +202,12 @@ export default class PostQuantumMigrationController {
    * @returns {Promise<object>} The account's migration info.
    */
   async getInfo(address) {
-    this._assertAvailable(address);
-    const pq = await this.keyringController.getPostQuantumKey(address);
+    const context = this._context(address);
+    const pq = await this._migrationKey(address, context);
     const [code, template, migrator] = await Promise.all([
-      this.query('eth_getCode', [address, 'latest']),
-      this.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
-      this.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
+      context.query('eth_getCode', [address, 'latest']),
+      context.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
+      context.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
     ]);
     const canary = this.canaryAddress(pq.keyHash);
     const accountCode = classifyAccountCode(code);
@@ -183,9 +222,12 @@ export default class PostQuantumMigrationController {
       contractsDeployed &&
       (accountCode === 'eoa' || accountCode === 'delegated')
     ) {
-      const canaryTransaction = await this._passedCanary(address, pq).catch(
-        () => undefined,
-      );
+      const canaryTransaction = await this._passedCanary(
+        address,
+        pq,
+        context,
+      ).catch(() => undefined);
+      context.assertCurrent();
       if (canaryTransaction && !this._getProgress(address)) {
         this._setProgress(address, {
           step: 'confirm',
@@ -195,6 +237,7 @@ export default class PostQuantumMigrationController {
         });
       }
     }
+    context.assertCurrent();
     return {
       address,
       accountCode,
@@ -222,17 +265,18 @@ export default class PostQuantumMigrationController {
    * @private
    * @param {string} address - The account.
    * @param {object} pq - Its post-quantum key.
+   * @param {object} context - Pinned migration context.
    * @returns {Promise<string | undefined>} The transaction's hash.
    */
-  async _passedCanary(address, pq) {
+  async _passedCanary(address, pq, context) {
     const canary = this.preferencesController.getPostQuantumAccount(
-      this.getChainId(),
+      context.chainId,
       address,
     )?.canary;
     if (!canary?.transaction || !sameHex(canary.keyHash, pq.keyHash)) {
       return undefined;
     }
-    const receipt = await this.query('eth_getTransactionReceipt', [
+    const receipt = await context.query('eth_getTransactionReceipt', [
       canary.transaction,
     ]);
     return receipt && frameReceiptSucceeded(receipt)
@@ -240,8 +284,9 @@ export default class PostQuantumMigrationController {
       : undefined;
   }
 
-  _rememberCanary(address, keyHash, transaction) {
-    const chainId = this.getChainId();
+  _rememberCanary(address, keyHash, transaction, context) {
+    context.assertCurrent();
+    const { chainId } = context;
     const record = this.preferencesController.getPostQuantumAccount(
       chainId,
       address,
@@ -266,7 +311,7 @@ export default class PostQuantumMigrationController {
    * @returns {Promise<object>} The account's migration info.
    */
   async prepare(address) {
-    this._assertAvailable(address);
+    const context = this._context(address);
     return this._run(address, async () => {
       this._setProgress(address, {
         running: true,
@@ -275,13 +320,14 @@ export default class PostQuantumMigrationController {
         error: undefined,
         ready: false,
       });
-      const pq = await this._preflight(address);
+      const pq = await this._preflight(address, context);
 
       this._setProgress(address, {
         step: 'contracts',
         detail: 'checkingContracts',
       });
       await this._deployContract(
+        context,
         address,
         ACCOUNT_TEMPLATE_INITCODE,
         ACCOUNT_RUNTIME_HEX,
@@ -289,6 +335,7 @@ export default class PostQuantumMigrationController {
         'deployingContract',
       );
       await this._deployContract(
+        context,
         address,
         MIGRATOR_INITCODE,
         MIGRATOR_RUNTIME_HEX,
@@ -302,12 +349,13 @@ export default class PostQuantumMigrationController {
       });
       // A test transaction this key already sent successfully on this chain
       // need not be sent again.
-      let canaryHash = await this._passedCanary(address, pq);
+      let canaryHash = await this._passedCanary(address, pq, context);
       if (!canaryHash) {
-        canaryHash = await this._runCanary(address, pq);
-        this._rememberCanary(address, pq.keyHash, canaryHash);
+        canaryHash = await this._runCanary(address, pq, context);
+        this._rememberCanary(address, pq.keyHash, canaryHash, context);
       }
 
+      context.assertCurrent();
       this._setProgress(address, {
         step: 'confirm',
         detail: undefined,
@@ -319,8 +367,8 @@ export default class PostQuantumMigrationController {
     });
   }
 
-  async _preflight(address) {
-    const pq = await this.keyringController.getPostQuantumKey(address);
+  async _preflight(address, context) {
+    const pq = await this._migrationKey(address, context);
     // The key must verify its own signature before anything depends on it.
     // Signing is deterministic, so a fixed probe uses up no more of the key's
     // signature budget however often it is signed.
@@ -328,7 +376,7 @@ export default class PostQuantumMigrationController {
     if (!verify(pq.key.publicKey, probe, pq.key.sign(probe))) {
       throw new Error('The post-quantum key failed its self-check');
     }
-    const code = await this.query('eth_getCode', [address, 'latest']);
+    const code = await context.query('eth_getCode', [address, 'latest']);
     const kind = classifyAccountCode(code);
     if (kind === 'migrated') {
       throw new Error('This account has already migrated on this network');
@@ -358,6 +406,7 @@ export default class PostQuantumMigrationController {
    * Deploys a contract through the deterministic deployer unless it is
    * already there, and checks its code.
    *
+   * @param {object} context - Pinned migration context.
    * @param {string} from - The account paying for it.
    * @param {string} initcode - The initcode.
    * @param {string} runtime - The code it must leave.
@@ -365,9 +414,9 @@ export default class PostQuantumMigrationController {
    * @param {string} [detail] - The progress detail to show while deploying.
    * @returns {Promise<string>} The contract's address.
    */
-  async _deployContract(from, initcode, runtime, salt, detail) {
+  async _deployContract(context, from, initcode, runtime, salt, detail) {
     const address = create2Address(initcode, salt);
-    const code = await this.query('eth_getCode', [address, 'latest']);
+    const code = await context.query('eth_getCode', [address, 'latest']);
     if (sameHex(code, runtime)) {
       return address;
     }
@@ -378,6 +427,7 @@ export default class PostQuantumMigrationController {
       this._setProgress(from, { detail });
     }
     await this._sendAndConfirm(
+      context,
       {
         from,
         to: DETERMINISTIC_DEPLOYER,
@@ -388,22 +438,26 @@ export default class PostQuantumMigrationController {
     );
     await this._waitForState(
       async () =>
-        sameHex(await this.query('eth_getCode', [address, 'latest']), runtime),
+        sameHex(
+          await context.query('eth_getCode', [address, 'latest']),
+          runtime,
+        ),
       `Contract ${address} was not deployed with the expected code`,
     );
     return address;
   }
 
-  async _runCanary(address, pq) {
+  async _runCanary(address, pq, context) {
     const salt = canarySalt(pq.keyHash);
     const canary = await this._deployContract(
+      context,
       address,
       accountInitcode(pq.keyHash),
       ACCOUNT_RUNTIME_HEX,
       salt,
       'deployingCanary',
     );
-    const stored = await this.query('eth_getStorageAt', [
+    const stored = await context.query('eth_getStorageAt', [
       canary,
       '0x0',
       'latest',
@@ -413,13 +467,16 @@ export default class PostQuantumMigrationController {
     }
 
     // The canary pays for its own frame transaction, then returns the rest.
-    const chainId = Number(this.getChainId());
-    const block = await this.query('eth_getBlockByNumber', ['latest', false]);
+    const chainId = Number(context.chainId);
+    const block = await context.query('eth_getBlockByNumber', [
+      'latest',
+      false,
+    ]);
     const baseFee = BigInt(block.baseFeePerGas);
     const tip = BigInt(
-      await this.query('eth_maxPriorityFeePerGas', []).catch(
-        () => '0x3b9aca00',
-      ),
+      await context
+        .query('eth_maxPriorityFeePerGas', [])
+        .catch(() => '0x3b9aca00'),
     );
     const maxFeePerGas = baseFee * 2n + tip;
     const params = (nonce, value) => ({
@@ -440,12 +497,13 @@ export default class PostQuantumMigrationController {
     );
 
     let balance = BigInt(
-      await this.query('eth_getBalance', [canary, 'latest']),
+      await context.query('eth_getBalance', [canary, 'latest']),
     );
     if (balance <= maxFee) {
       // Twice the budget, so a base fee rise before inclusion is covered.
       this._setProgress(address, { detail: 'fundingCanary' });
       await this._sendAndConfirm(
+        context,
         {
           from: address,
           to: canary,
@@ -455,13 +513,13 @@ export default class PostQuantumMigrationController {
       );
       await this._waitForState(async () => {
         balance = BigInt(
-          await this.query('eth_getBalance', [canary, 'latest']),
+          await context.query('eth_getBalance', [canary, 'latest']),
         );
         return balance > maxFee;
       }, 'The canary account was not funded');
     }
 
-    const nonce = await this.query('eth_getTransactionCount', [
+    const nonce = await context.query('eth_getTransactionCount', [
       canary,
       'latest',
     ]);
@@ -484,6 +542,7 @@ export default class PostQuantumMigrationController {
         break;
       }
     }
+    context.assertCurrent();
     this._setProgress(address, { detail: 'signingCanary' });
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     if (!verifyLeanSphincsProofs(signed, verify)) {
@@ -491,11 +550,11 @@ export default class PostQuantumMigrationController {
     }
     this._recordSignature(address, chainId);
     const hash = bytesToHex(computeTxHash(signed));
-    await this.query('eth_sendRawTransaction', [
+    await context.query('eth_sendRawTransaction', [
       bytesToHex(serializeFrameTransaction(signed)),
     ]);
     this._setProgress(address, { detail: 'confirmingCanary' });
-    const receipt = await this._waitForReceipt(hash);
+    const receipt = await this._waitForReceipt(hash, context);
     if (!frameReceiptSucceeded(receipt)) {
       throw new Error(
         `The chain did not accept a transaction signed with this post-quantum key (${hash}). Nothing was migrated.`,
@@ -513,7 +572,7 @@ export default class PostQuantumMigrationController {
    * @returns {Promise<object>} The account's migration record.
    */
   async complete(address) {
-    this._assertAvailable(address);
+    const context = this._context(address);
     return this._run(address, async () => {
       const progress = this._getProgress(address);
       if (!progress?.ready) {
@@ -524,15 +583,15 @@ export default class PostQuantumMigrationController {
         detail: 'checkingKey',
         error: undefined,
       });
-      const pq = await this._preflight(address);
+      const pq = await this._preflight(address, context);
       if (!sameHex(progress.keyHash, pq.keyHash)) {
         throw new Error(
           'The key changed since the safety checks. Run them again.',
         );
       }
       const [template, migrator] = await Promise.all([
-        this.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
-        this.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
+        context.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
+        context.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
       ]);
       if (
         !sameHex(template, ACCOUNT_RUNTIME_HEX) ||
@@ -547,33 +606,40 @@ export default class PostQuantumMigrationController {
         step: 'migrate',
         detail: 'sendingMigration',
       });
-      const chainId = Number(this.getChainId());
-      // The account is both sender and authority, so the authorization is
-      // valid at the nonce after the transaction's own.
-      const nonce = Number(
-        await this.query('eth_getTransactionCount', [address, 'pending']),
-      );
-      const authorization =
-        await this.keyringController.signEip7702Authorization(address, {
-          chainId,
-          address: MIGRATOR_ADDRESS,
-          nonce: nonce + 1,
-        });
-      // Until it is approved, rejecting it leaves the checks passed, so the
-      // migration can be started again without them.
+      // The proposal carries only the intended delegation. The transaction
+      // controller supplies the actual locked nonce after final approval.
       const migration = await this._sendAndConfirm(
+        context,
         {
           from: address,
           to: address,
           value: '0x0',
           data: migrateCalldata(pq.keyHash),
           gas: `0x${MIGRATION_GAS.toString(16)}`,
-          nonce: `0x${nonce.toString(16)}`,
-          type: '0x4',
-          authorizationList: [authorization],
+          type: '0x2',
         },
         PURPOSES.sendingMigration,
-        () => this._setProgress(address, { ready: false }),
+        {
+          onSubmitted: () => this._setProgress(address, { ready: false }),
+          delegation: {
+            address: MIGRATOR_ADDRESS,
+            sign: async (nonce) => {
+              context.assertCurrent();
+              const authorization =
+                await this.keyringController.signEip7702Authorization(
+                  address,
+                  {
+                    chainId: Number(context.chainId),
+                    address: MIGRATOR_ADDRESS,
+                    nonce,
+                  },
+                  context.assertCurrent,
+                );
+              context.assertCurrent();
+              return authorization;
+            },
+          },
+        },
       );
 
       this._setProgress(address, {
@@ -582,8 +648,8 @@ export default class PostQuantumMigrationController {
       });
       await this._waitForState(async () => {
         const [code, stored] = await Promise.all([
-          this.query('eth_getCode', [address, 'latest']),
-          this.query('eth_getStorageAt', [address, '0x0', 'latest']),
+          context.query('eth_getCode', [address, 'latest']),
+          context.query('eth_getStorageAt', [address, '0x0', 'latest']),
         ]);
         return (
           sameHex(code, ecdsaDisabledDelegation()) &&
@@ -591,6 +657,7 @@ export default class PostQuantumMigrationController {
         );
       }, 'The account did not migrate as expected. Check it on the explorer before sending anything.');
 
+      context.assertCurrent();
       const record = {
         keyHash: pq.keyHash,
         template: ACCOUNT_TEMPLATE_ADDRESS,
@@ -600,12 +667,12 @@ export default class PostQuantumMigrationController {
         canaryTransaction: progress.canaryTransaction,
         signatures:
           this.preferencesController.getPostQuantumAccount(
-            this.getChainId(),
+            context.chainId,
             address,
           )?.signatures ?? 0,
       };
       this.preferencesController.setPostQuantumAccount(
-        this.getChainId(),
+        context.chainId,
         address,
         record,
       );
@@ -616,6 +683,7 @@ export default class PostQuantumMigrationController {
       let first;
       try {
         first = await this._sendAndConfirm(
+          context,
           { from: address, to: address, value: '0x0' },
           PURPOSES.sendingFirstTransaction,
         );
@@ -638,7 +706,7 @@ export default class PostQuantumMigrationController {
         firstTransaction: first?.hash,
       });
       return this.preferencesController.getPostQuantumAccount(
-        this.getChainId(),
+        context.chainId,
         address,
       );
     });
@@ -661,14 +729,26 @@ export default class PostQuantumMigrationController {
    * waits for it, then for its receipt.
    *
    * @private
+   * @param {object} context - Pinned migration context.
    * @param {object} txParams - The transaction params.
    * @param {string} purpose - Why: a message key the confirmation page shows.
-   * @param {Function} [onSubmitted] - Called once it is approved and sent.
+   * @param {object} [options] - Submission options.
+   * @param {Function} [options.onSubmitted] - Called once approved and sent.
+   * @param {object} [options.delegation] - Deferred migration authorization.
    * @returns {Promise<object>} The txMeta.
    */
-  async _sendAndConfirm(txParams, purpose, onSubmitted) {
+  async _sendAndConfirm(
+    context,
+    txParams,
+    purpose,
+    { onSubmitted, delegation } = {},
+  ) {
+    context.assertCurrent();
     const { txMeta: proposed, finished } =
-      await this.txController.requestWalletTransaction(txParams, { purpose });
+      await this.txController.requestWalletTransaction(
+        { ...txParams, chainId: context.chainId },
+        { purpose, assertCurrent: context.assertCurrent, delegation },
+      );
     this._setProgress(txParams.from, {
       awaitingApproval: { id: proposed.id, purpose },
     });
@@ -687,23 +767,24 @@ export default class PostQuantumMigrationController {
     } finally {
       this._setProgress(txParams.from, { awaitingApproval: undefined });
     }
+    context.assertCurrent();
     onSubmitted?.();
     if (txMeta.status !== 'submitted' || !txMeta.hash) {
       throw new Error(
         txMeta.err?.message ?? 'The transaction was not submitted',
       );
     }
-    const receipt = await this._waitForReceipt(txMeta.hash);
+    const receipt = await this._waitForReceipt(txMeta.hash, context);
     if (!frameReceiptSucceeded(receipt)) {
       throw new Error(`Transaction ${txMeta.hash} failed`);
     }
     return this.txController.txStateManager.getTx(txMeta.id) ?? txMeta;
   }
 
-  async _waitForReceipt(hash) {
+  async _waitForReceipt(hash, context) {
     const deadline = Date.now() + RECEIPT_TIMEOUT_MS;
     while (Date.now() < deadline) {
-      const receipt = await this.query('eth_getTransactionReceipt', [hash]);
+      const receipt = await context.query('eth_getTransactionReceipt', [hash]);
       if (receipt) {
         return receipt;
       }

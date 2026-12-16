@@ -1,5 +1,6 @@
 import { strict as assert } from 'assert';
 import { EventEmitter } from 'events';
+import sinon from 'sinon';
 
 import WalletController from '../../../app/scripts/ecf-wallet-controller';
 
@@ -16,6 +17,7 @@ function createController({
   controller.isUnlocked = () => controller.unlocked;
   controller.getState = () => ({ network, provider: { type: 'rpc' } });
   controller.networkController = { getChainId: () => chainId };
+  controller.txController = { checkWalletRequests: sinon.spy() };
   controller.permissionsController = { getAccounts: async () => [account] };
   controller.connections = {};
   return controller;
@@ -64,6 +66,7 @@ describe('Provider state', function () {
       const first = connect(controller, 'https://a.test');
       const second = connect(controller, 'https://b.test');
       controller._onLock();
+      sinon.assert.calledOnce(controller.txController.checkWalletRequests);
       for (const notifications of [first, second]) {
         assert.deepEqual(notifications, [
           { jsonrpc: '2.0', method: 'metamask_accountsChanged', params: [] },

@@ -28,7 +28,9 @@ export default function FeeMarketInputs({
   onChange,
   onValidityChange,
   priorityReadOnly = false,
+  gasLimitReadOnly = false,
   minimumMaxFeePerGas,
+  minimumPriorityFeePerGas,
 }) {
   const [values, setValues] = useState({
     maxFeePerGas: bigNumberInBase(params.maxFeePerGas, 16).div(1e9).toFixed(),
@@ -54,12 +56,14 @@ export default function FeeMarketInputs({
       [cap, tip, gas].every((number) => number?.isInteger()) &&
       cap.gte(tip) &&
       gas.gte(21000) &&
+      (!minimumPriorityFeePerGas ||
+        tip.gte(bigNumberInBase(minimumPriorityFeePerGas, 16))) &&
       (!minimumMaxFeePerGas ||
         cap.gte(bigNumberInBase(minimumMaxFeePerGas, 16)));
     setError(
       valid
         ? ''
-        : 'Enter valid fees and a gas limit of at least 21000. The maximum fee must cover the priority fee and any replacement fee increase.',
+        : 'Enter valid fees and a gas limit of at least 21000. The maximum fee must cover the priority fee. Replacement transactions must also increase both fees.',
     );
     if (valid) {
       // eslint-disable-next-line promise/catch-or-return -- rejections are handled by the second argument to then()
@@ -103,7 +107,10 @@ export default function FeeMarketInputs({
           label={label}
           name={field}
           value={values[field]}
-          disabled={priorityReadOnly && field === 'maxPriorityFeePerGas'}
+          disabled={
+            (priorityReadOnly && field === 'maxPriorityFeePerGas') ||
+            (gasLimitReadOnly && field === 'gasLimit')
+          }
           onChange={(event) => edit(field, event.target.value)}
           fullWidth
         />
@@ -116,7 +123,9 @@ export default function FeeMarketInputs({
 FeeMarketInputs.propTypes = {
   params: PropTypes.object.isRequired,
   priorityReadOnly: PropTypes.bool,
+  gasLimitReadOnly: PropTypes.bool,
   minimumMaxFeePerGas: PropTypes.string,
+  minimumPriorityFeePerGas: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   onValidityChange: PropTypes.func.isRequired,
 };

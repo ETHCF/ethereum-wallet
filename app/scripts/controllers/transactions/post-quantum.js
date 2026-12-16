@@ -331,14 +331,16 @@ export class PostQuantumTransactions {
   async estimate(txParams, chainId, publicKey) {
     // Before the nonce is known, a 4-byte one: the fee budget grows with the
     // encoded size, so the estimate errs high rather than low.
+    const exists = await this.recipientExists(txParams);
     const { maxGas, maxFee } = this.buildTransaction(
       { nonce: '0xffffffff', ...txParams },
       chainId,
       publicKey,
-      { recipientExists: await this.recipientExists(txParams) },
+      { recipientExists: exists },
     );
     const signatures = this._nextSignatureCount(txParams.from, chainId);
     return {
+      recipientExists: exists,
       maxGas,
       maxFee: `0x${maxFee.toString(16)}`,
       nearSignatureLimit: isNearSignatureLimit(signatures),
@@ -368,19 +370,30 @@ export class PostQuantumTransactions {
    *
    * @param {object} txParams - The approved params, with nonce and fees.
    * @param {number} chainId - The chain ID.
+   * @param {object} approval - Background estimate the user approved.
    * @returns {Promise<object>} rawTx, hash, maxGas, maxFee (hex),
    * keyHash and signatures (the count after this one).
    */
-  async sign(txParams, chainId) {
+  async sign(txParams, chainId, approval) {
     // Checked before signing: a signature past the limit weakens the key.
     const signatures = this._nextSignatureCount(txParams.from, chainId);
     const pq = await this.getKey(txParams.from);
+    if (!approval?.maxFee || approval.keyHash !== pq.keyHash) {
+      throw new Error('Missing post-quantum fee or key approval');
+    }
+    // Keep the state-gas reservation shown to the user. Repeating the RPC
+    // lookup here could increase the signed budget after approval.
     const { tx, maxGas, maxFee } = this.buildTransaction(
       txParams,
       chainId,
       pq.key.publicKey,
-      { recipientExists: await this.recipientExists(txParams) },
+      { recipientExists: approval.recipientExists },
     );
+    if (maxFee > BigInt(approval.maxFee)) {
+      throw new Error(
+        'The post-quantum fee exceeds the approved maximum. Submit the transaction again.',
+      );
+    }
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     // Check the whole transaction as the protocol will before sending it.
     if (!verifyLeanSphincsProofs(signed, verify)) {

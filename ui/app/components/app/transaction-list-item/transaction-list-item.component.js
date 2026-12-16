@@ -1,6 +1,7 @@
 import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { useMemo, useState, useCallback } from 'react';
+import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
 import { CONFIRM_TRANSACTION_ROUTE } from '../../../helpers/constants/routes';
@@ -17,6 +18,10 @@ import { useI18nContext } from '../../../hooks/useI18nContext';
 import { useRetryTransaction } from '../../../hooks/useRetryTransaction';
 import { useShouldShowSpeedUp } from '../../../hooks/useShouldShowSpeedUp';
 import { useTransactionDisplayData } from '../../../hooks/useTransactionDisplayData';
+import {
+  createCancelTransaction,
+  createSpeedUpTransaction,
+} from '../../../store/actions';
 import Button from '../../ui/button';
 import Preloader from '../../ui/icon/preloader';
 import IconWithLabel from '../../ui/icon-with-label';
@@ -37,12 +42,34 @@ export default function TransactionListItem({
 
   const {
     initialTransaction: { id },
-    primaryTransaction: { err },
+    primaryTransaction,
   } = transactionGroup;
-  const [cancelEnabled, cancelTransaction] =
-    useCancelTransaction(transactionGroup);
-  const retryTransaction = useRetryTransaction(transactionGroup);
-  const shouldShowSpeedUp = useShouldShowSpeedUp(
+  const dispatch = useDispatch();
+  const { err, postQuantum, walletPurpose } = primaryTransaction;
+  const reviewReplacement = useCallback(
+    async (kind) => {
+      try {
+        const replacementId =
+          kind === 'cancel'
+            ? await dispatch(createCancelTransaction(primaryTransaction.id))
+            : (await dispatch(createSpeedUpTransaction(primaryTransaction.id)))
+                .id;
+        navigate(`${CONFIRM_TRANSACTION_ROUTE}/${replacementId}`);
+      } catch {
+        // The replacement action displays the background error.
+      }
+    },
+    [dispatch, navigate, primaryTransaction.id],
+  );
+  const [cancelEnabled, cancelTransaction] = useCancelTransaction(
+    transactionGroup,
+    reviewReplacement,
+  );
+  const retryTransaction = useRetryTransaction(
+    transactionGroup,
+    reviewReplacement,
+  );
+  const speedUpEligible = useShouldShowSpeedUp(
     transactionGroup,
     isEarliestNonce,
   );
@@ -60,6 +87,10 @@ export default function TransactionListItem({
     senderAddress,
   } = useTransactionDisplayData(transactionGroup);
 
+  const canReplace =
+    !walletPurpose &&
+    (!postQuantum || primaryTransaction.status === 'submitted');
+  const shouldShowSpeedUp = canReplace && speedUpEligible;
   const isSignatureReq = category === TRANSACTION_CATEGORY_SIGNATURE_REQUEST;
   const isApproval = category === TRANSACTION_CATEGORY_APPROVAL;
   const isUnapproved = status === UNAPPROVED_STATUS;
@@ -89,7 +120,7 @@ export default function TransactionListItem({
         {t('cancel')}
       </Button>
     );
-    if (hasCancelled || !isPending || isUnapproved) {
+    if (!canReplace || hasCancelled || !isPending || isUnapproved) {
       return null;
     }
 
@@ -107,6 +138,7 @@ export default function TransactionListItem({
     cancelEnabled,
     cancelTransaction,
     hasCancelled,
+    canReplace,
   ]);
 
   const speedUpButton = useMemo(() => {
@@ -184,11 +216,11 @@ export default function TransactionListItem({
           senderAddress={senderAddress}
           recipientAddress={recipientAddress}
           onRetry={retryTransaction}
-          showRetry={status === FAILED_STATUS}
+          showRetry={canReplace && status === FAILED_STATUS}
           showSpeedUp={shouldShowSpeedUp}
           isEarliestNonce={isEarliestNonce}
           onCancel={cancelTransaction}
-          showCancel={isPending && !hasCancelled}
+          showCancel={canReplace && isPending && !hasCancelled}
           cancelDisabled={!cancelEnabled}
         />
       )}

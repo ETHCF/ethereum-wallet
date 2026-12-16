@@ -130,6 +130,8 @@ export default class ConfirmTransactionBase extends Component {
       !setPostQuantumSendMax ||
       !txData?.postQuantum?.maxFee ||
       txData.postQuantum.sendMax ||
+      txData.walletPurpose ||
+      txData.frameReplacement ||
       txData.origin !== 'ecf-wallet' ||
       txData.txParams?.data ||
       this.fittedSendMaxId === txData.id
@@ -178,7 +180,13 @@ export default class ConfirmTransactionBase extends Component {
   }
 
   getErrorKey() {
-    if (this.state.feeInputInvalid || this.props.transactionMissing) {
+    const { txData } = this.props;
+    if (
+      this.state.feeInputInvalid ||
+      this.props.transactionMissing ||
+      (txData?.postQuantum &&
+        (txData.loadingDefaults || !txData.postQuantum.maxFee))
+    ) {
       return { valid: false };
     }
     const {
@@ -270,6 +278,16 @@ export default class ConfirmTransactionBase extends Component {
             {feeMarket && (
               <FeeMarketInputs
                 key={this.props.txData.id}
+                gasLimitReadOnly={Boolean(
+                  this.props.txData.walletPurpose ||
+                  this.props.txData.frameReplacement,
+                )}
+                minimumMaxFeePerGas={
+                  this.props.txData.frameReplacement?.minPrice
+                }
+                minimumPriorityFeePerGas={
+                  this.props.txData.frameReplacement?.minTip
+                }
                 params={txParams}
                 onChange={updateGasAndCalculate}
                 onValidityChange={(valid) =>
@@ -295,12 +313,32 @@ export default class ConfirmTransactionBase extends Component {
                 data-testid="post-quantum-badge"
               >
                 <strong>{this.context.t('postQuantumBadge')}</strong>
+                {this.props.txData.frameReplacement && (
+                  <p>
+                    {this.context.t(
+                      this.props.txData.type === 'cancel'
+                        ? 'postQuantumCancel'
+                        : 'postQuantumSpeedUp',
+                    )}
+                  </p>
+                )}
                 <p>{this.context.t('postQuantumFeeNote')}</p>
                 {this.props.txData.postQuantum.nearSignatureLimit ? (
                   <p role="alert">
                     {this.context.t('postQuantumNearSignatureLimit')}
                   </p>
                 ) : null}
+              </div>
+            )}
+            {this.props.txData?.delegation && (
+              <div role="alert">
+                <strong>Account delegation (EIP-7702)</strong>
+                <p>
+                  This transaction authorizes the migration contract on chain{' '}
+                  {this.props.txData.delegation.chainId}. Migration cannot be
+                  undone.
+                </p>
+                <p>{this.props.txData.delegation.address}</p>
               </div>
             )}
             {txParams.authorizationList && (
@@ -634,7 +672,12 @@ export default class ConfirmTransactionBase extends Component {
         toAddress={toAddress}
         toEns={toEns}
         toNickname={toNickname}
-        showEdit={onEdit && !isTxReprice}
+        showEdit={
+          onEdit &&
+          !isTxReprice &&
+          !this.props.txData?.walletPurpose &&
+          !this.props.txData?.frameReplacement
+        }
         action={functionType}
         title={title}
         titleComponent={this.renderTitleComponent()}

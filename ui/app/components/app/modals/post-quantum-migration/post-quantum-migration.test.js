@@ -52,7 +52,7 @@ const info = (progress) => ({
 
 describe('Post-quantum migration', function () {
   describe('availability', function () {
-    it('is offered for software accounts on the Hegota devnet with the setting on', function () {
+    it('is offered only for mnemonic-backed accounts on the Hegota devnet with the setting on', function () {
       assert.equal(canMigrateSelectedAccountToPostQuantum(walletState()), true);
       assert.equal(
         canMigrateSelectedAccountToPostQuantum(
@@ -60,7 +60,7 @@ describe('Post-quantum migration', function () {
             keyrings: [{ type: 'Simple Key Pair', accounts: [ACCOUNT] }],
           }),
         ),
-        true,
+        false,
       );
     });
 

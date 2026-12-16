@@ -19,18 +19,22 @@ import { showModal } from '../store/actions';
  * fee, and a method for beginning the cancellation process
  *
  * @param {object} transactionGroup - The transaction group to cancel.
+ * @param {Function} [reviewReplacement] - Opens the full frame confirmation.
  * @returns {[boolean, Function]} Whether the account can pay the cancellation
  * fee, and a function that starts the cancellation
  */
-export function useCancelTransaction(transactionGroup) {
+export function useCancelTransaction(transactionGroup, reviewReplacement) {
   const { primaryTransaction } = transactionGroup;
   const gasPrice = gasPriceForTransaction(primaryTransaction.txParams);
-  const { id } = primaryTransaction;
+  const { id, postQuantum } = primaryTransaction;
   const dispatch = useDispatch();
   const selectedAccount = useSelector(getSelectedAccount);
   const cancelTransaction = useCallback(
     (event) => {
       event.stopPropagation();
+      if (postQuantum) {
+        return reviewReplacement('cancel');
+      }
 
       return dispatch(
         showModal({
@@ -40,9 +44,13 @@ export function useCancelTransaction(transactionGroup) {
         }),
       );
     },
-    [dispatch, id, gasPrice],
+    [dispatch, id, gasPrice, postQuantum, reviewReplacement],
   );
 
+  // The full frame budget and balance check are on the confirmation page.
+  if (postQuantum) {
+    return [true, cancelTransaction];
+  }
   const hasEnoughCancelGas =
     primaryTransaction.txParams &&
     isBalanceSufficient({

@@ -86,6 +86,7 @@ export default class ModernKeyringController extends EventEmitter {
     this.encryptor = encryptor || new SessionEncryptor(memoryStorage());
     this.keyrings = [];
     this.vaultGeneration = 0;
+    this._postQuantumKeys = new Map();
     this.vaultWrites = Promise.resolve();
     this.keyringDisplayRequest = 0;
   }
@@ -114,8 +115,8 @@ export default class ModernKeyringController extends EventEmitter {
 
   async setLocked() {
     this.vaultGeneration += 1;
-    this.password = null;
     this._clearPostQuantumKeys();
+    this.password = null;
     const { keyrings } = this;
     this.keyrings = [];
     this.memStore.updateState({ isUnlocked: false, keyrings: [] });
@@ -303,6 +304,7 @@ export default class ModernKeyringController extends EventEmitter {
 
   async submitPassword(password) {
     this.vaultGeneration += 1;
+    this._clearPostQuantumKeys();
     const generation = this.vaultGeneration;
     await this.unlockKeyrings(password);
     this.assertVaultGeneration(generation);
@@ -351,6 +353,7 @@ export default class ModernKeyringController extends EventEmitter {
     );
     this.assertVaultGeneration(generation);
     this.password = password;
+    this._clearPostQuantumKeys();
     this.keyrings = keyrings;
     await this._updateMemStoreKeyrings();
     this.assertVaultGeneration(generation);
@@ -458,7 +461,10 @@ export default class ModernKeyringController extends EventEmitter {
         `Keyring ${keyring.type} doesn't support account removal operations`,
       );
     }
-    await keyring.removeAccount(normalizeAddress(address));
+    const hexed = normalizeAddress(address);
+    this._forgetPostQuantumKey(hexed);
+    await keyring.removeAccount(hexed);
+    this._forgetPostQuantumKey(hexed);
     this.assertVaultGeneration(generation);
     this.emit('removedAccount', address);
     await this.removeEmptyKeyrings();
@@ -516,6 +522,7 @@ export default class ModernKeyringController extends EventEmitter {
   async createVault(password, mnemonic, notify = false) {
     assertNewPassword(password);
     this.vaultGeneration += 1;
+    this._clearPostQuantumKeys();
     const generation = this.vaultGeneration;
     await this.encryptor.clear?.();
     await this.vaultWrites;
@@ -533,6 +540,7 @@ export default class ModernKeyringController extends EventEmitter {
     if (!address) {
       throw new Error('KeyringController - No account found on keychain.');
     }
+    this._clearPostQuantumKeys();
     this.keyrings = [keyring];
     await this._saveKeyrings(generation, password);
     if (notify) {
@@ -587,49 +595,67 @@ export default class ModernKeyringController extends EventEmitter {
     return signature;
   }
 
+  _forgetPostQuantumKey(address) {
+    const entry = this._postQuantumKeys.get(address);
+    this._postQuantumKeys.delete(address);
+    entry?.key?.destroy();
+  }
+
   _clearPostQuantumKeys() {
-    for (const entry of this._postQuantumKeys?.values() ?? []) {
-      entry.then((pq) => pq.key.destroy()).catch(() => undefined);
+    for (const address of this._postQuantumKeys.keys()) {
+      this._forgetPostQuantumKey(address);
     }
-    this._postQuantumKeys = new Map();
   }
 
   /**
-   * The leanSPHINCS key of a software account, derived per ERC-8499 from the
-   * account's recovery phrase (HD accounts, at the account's index) or from
-   * its private key (imported accounts). Building a key takes about two
-   * seconds, so keys are kept in memory until the wallet locks.
+   * Derive a mnemonic-backed key. Only recovery of an already migrated
+   * account can opt into the old imported-private-key derivation.
    *
-   * @param {string} address - The account.
-   * @returns {Promise<object>} The key (publicKey, sign), keyHash (0x hex of
-   * keccak256(pk)), fingerprint (of the ERC-8499 slip44:60 sub-root) and
-   * hbkd (how it was derived).
+   * @param {string} address - Account to look up.
+   * @param {object} [options] - Lookup options.
+   * @param {boolean} [options.allowImported] - Allow legacy recovery.
+   * @returns {Promise<object>} The key and its public derivation metadata.
    */
-  async getPostQuantumKey(address) {
+  async getPostQuantumKey(address, { allowImported = false } = {}) {
     const hexed = normalizeAddress(address);
-    if (!this._postQuantumKeys) {
-      this._postQuantumKeys = new Map();
+    const generation = this.vaultGeneration;
+    const keyring = await this.getKeyringForAccount(hexed);
+    this.assertVaultGeneration(generation);
+    if (keyring.type === SIMPLE_KEY_PAIR && !allowImported) {
+      throw new Error(
+        'Migration requires an account backed by a recovery phrase',
+      );
     }
     const cached = this._postQuantumKeys.get(hexed);
-    if (cached) {
-      return cached;
+    if (cached?.keyring === keyring) {
+      return cached.pending;
     }
-    const generation = this.vaultGeneration;
-    const pending = this._derivePostQuantumKey(hexed).then((pq) => {
-      this.assertVaultGeneration(generation);
+    this._forgetPostQuantumKey(hexed);
+    const entry = { keyring };
+    this._postQuantumKeys.set(hexed, entry);
+    entry.pending = this._derivePostQuantumKey(hexed, keyring).then((pq) => {
+      // Removal also invalidates a derivation that is still in flight.
+      if (
+        this._postQuantumKeys.get(hexed) !== entry ||
+        generation !== this.vaultGeneration
+      ) {
+        pq.key.destroy();
+        throw new Error('Account changed while deriving its post-quantum key');
+      }
+      entry.key = pq.key;
       return pq;
     });
-    this._postQuantumKeys.set(hexed, pending);
-    pending.catch(() => {
-      if (this._postQuantumKeys?.get(hexed) === pending) {
-        this._postQuantumKeys.delete(hexed);
+    try {
+      return await entry.pending;
+    } catch (error) {
+      if (this._postQuantumKeys.get(hexed) === entry) {
+        this._forgetPostQuantumKey(hexed);
       }
-    });
-    return pending;
+      throw error;
+    }
   }
 
-  async _derivePostQuantumKey(address) {
-    const keyring = await this.getKeyringForAccount(address);
+  async _derivePostQuantumKey(address, keyring) {
     let derived;
     let account;
     if (keyring.type === HD_KEY_TREE) {
@@ -672,7 +698,7 @@ export default class ModernKeyringController extends EventEmitter {
   }
 
   /**
-   * Signs an EIP-7702 authorization with a software account, and checks the
+   * Signs an EIP-7702 migration authorization with an HD account, and checks the
    * signature recovers to it.
    *
    * @param {string} address - The authorizing account.
@@ -680,17 +706,23 @@ export default class ModernKeyringController extends EventEmitter {
    * @param {number} authorization.chainId - The chain ID.
    * @param {string} authorization.address - The contract to delegate to.
    * @param {number} authorization.nonce - The account nonce it is valid at.
+   * @param {Function} [assertCurrent] - Check the original migration context.
    * @returns {Promise<object>} The signed authorization list entry, with hex
    * chainId, address, nonce, yParity, r and s.
    */
-  async signEip7702Authorization(address, { chainId, address: target, nonce }) {
+  async signEip7702Authorization(
+    address,
+    { chainId, address: target, nonce },
+    assertCurrent,
+  ) {
     const hexed = normalizeAddress(address);
     const keyring = await this.getKeyringForAccount(hexed);
-    if (![HD_KEY_TREE, SIMPLE_KEY_PAIR].includes(keyring.type)) {
+    if (keyring.type !== HD_KEY_TREE) {
       throw new Error(
-        'Only software accounts can sign EIP-7702 authorizations',
+        'Only accounts backed by a recovery phrase can authorize migration',
       );
     }
+    assertCurrent?.();
     const authorization = [chainId, target, nonce];
     const signature = await keyring.signEip7702Authorization(
       hexed,

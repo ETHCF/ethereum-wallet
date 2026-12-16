@@ -33,6 +33,26 @@ describe('useCancelTransaction', function () {
         return undefined;
       });
     });
+
+    it('opens frame confirmation instead of the 21000 gas cancellation dialog', function () {
+      const review = sinon.spy();
+      const { result } = renderHook(() =>
+        useCancelTransaction(
+          {
+            primaryTransaction: {
+              ...transactions[0].primaryTransaction,
+              postQuantum: { maxFee: '0x20' },
+            },
+          },
+          review,
+        ),
+      );
+      assert.equal(result.current[0], true);
+      result.current[1]({ stopPropagation: sinon.spy() });
+      assert.ok(review.calledOnceWith('cancel'));
+      assert.equal(dispatch.callCount, 0);
+    });
+
     transactions.forEach((transactionGroup) => {
       const originalGasPrice =
         transactionGroup.primaryTransaction.txParams?.gasPrice;

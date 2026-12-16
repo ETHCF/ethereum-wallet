@@ -22,6 +22,23 @@ describe('ConfirmTransactionBase', function () {
     assert.equal(getErrorKey({ transactionMissing: false }).valid, true);
   });
 
+  it('requires a complete post-quantum quote before confirmation', function () {
+    assert.equal(
+      getErrorKey({ txData: { postQuantum: { keyHash: '0xab' } } }).valid,
+      false,
+    );
+    assert.equal(
+      getErrorKey({
+        txData: { postQuantum: { maxFee: '0x10' }, loadingDefaults: true },
+      }).valid,
+      false,
+    );
+    assert.equal(
+      getErrorKey({ txData: { postQuantum: { maxFee: '0x10' } } }).valid,
+      true,
+    );
+  });
+
   describe('the send form’s Max on a post-quantum account', function () {
     const txData = (overrides = {}) => ({
       id: 7,
@@ -55,6 +72,12 @@ describe('ConfirmTransactionBase', function () {
     it('leaves other transactions alone', function () {
       const cases = [
         { sendMaxModeOn: false },
+        {
+          txData: txData({
+            walletPurpose: 'postQuantumPurposeFirstTransaction',
+          }),
+        },
+        { txData: txData({ frameReplacement: { originalId: 1 } }) },
         { txData: txData({ postQuantum: undefined }) },
         { txData: txData({ postQuantum: { keyHash: '0xab' } }) },
         {

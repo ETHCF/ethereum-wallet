@@ -1877,13 +1877,13 @@
     "message": "Post-quantum accounts on Hegota Devnet 0"
   },
   "useHegotaPostQuantumDescription": {
-    "message": "On the short-lived Hegota Devnet 0 test network, lets an account migrate to a post-quantum (leanSPHINCS) key and then send frame transactions. For testing only: a migration cannot be undone on that network."
+    "message": "On the short-lived Hegota Devnet 0 test network, lets an account backed by a Secret Recovery Phrase migrate to a post-quantum (leanSPHINCS) key and then send frame transactions. For testing only: a migration cannot be undone on that network."
   },
   "postQuantumMigrate": {
     "message": "Migrate to post-quantum"
   },
   "postQuantumMigrateIntro": {
-    "message": "“$1” will be controlled by a post-quantum leanSPHINCS key derived from its existing key, and will send every transaction on this network as a post-quantum frame transaction.",
+    "message": "“$1” will be controlled by a post-quantum leanSPHINCS key derived from its Secret Recovery Phrase, and will send every transaction on this network as a post-quantum frame transaction.",
     "description": "$1 is the account's name"
   },
   "postQuantumKey": {
@@ -1895,10 +1895,6 @@
   "postQuantumDerivationMnemonic": {
     "message": "Secret Recovery Phrase, account $1 (ERC-8499, fingerprint $2)",
     "description": "$1 is the HD account index, $2 an 8-character hex fingerprint"
-  },
-  "postQuantumDerivationPrivateKey": {
-    "message": "Imported private key (ERC-8499, fingerprint $1)",
-    "description": "$1 is an 8-character hex fingerprint"
   },
   "postQuantumDerivingKey": {
     "message": "Deriving the post-quantum key…"
@@ -2008,6 +2004,12 @@
   },
   "postQuantumBadge": {
     "message": "Post-quantum (leanSPHINCS)"
+  },
+  "postQuantumCancel": {
+    "message": "Cancel the pending transaction by replacing it with a zero-value transfer to yourself."
+  },
+  "postQuantumSpeedUp": {
+    "message": "Speed up the pending transaction by replacing it with the same call at a higher fee."
   },
   "postQuantumFeeNote": {
     "message": "Sent as a frame transaction. The maximum fee includes the post-quantum signature's proof and verification, which cost more gas than the call itself."

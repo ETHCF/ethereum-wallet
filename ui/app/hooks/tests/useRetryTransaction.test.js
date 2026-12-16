@@ -25,6 +25,30 @@ describe('useRetryTransaction', function () {
       hasRetried: false,
     };
 
+    it('opens frame confirmation without applying legacy gas controls', async function () {
+      const review = sinon.stub().resolves();
+      const action = sinon.spy();
+      sinon.stub(reactRedux, 'useDispatch').returns(action);
+      try {
+        const { result } = renderHook(() =>
+          useRetryTransaction(
+            {
+              primaryTransaction: {
+                ...transactions[0].primaryTransaction,
+                postQuantum: { maxFee: '0x20' },
+              },
+            },
+            review,
+          ),
+        );
+        await result.current(event);
+        assert.ok(review.calledOnceWith('retry'));
+        assert.equal(action.callCount, 0);
+      } finally {
+        sinon.restore();
+      }
+    });
+
     it('retryTransaction function should show retry sidebar', async function () {
       sinon.stub(reactRedux, 'useDispatch').returns(dispatch);
       try {

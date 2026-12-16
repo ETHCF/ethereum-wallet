@@ -6,7 +6,11 @@ import sinon from 'sinon';
 
 import TransactionController from '../../../../../app/scripts/controllers/transactions';
 import { PostQuantumTransactions } from '../../../../../app/scripts/controllers/transactions/post-quantum';
-import { ecdsaDisabledDelegation } from '../../../../../app/scripts/lib/pq/contracts';
+import {
+  ecdsaDisabledDelegation,
+  MIGRATOR_ADDRESS,
+  migrateCalldata,
+} from '../../../../../app/scripts/lib/pq/contracts';
 import {
   bytesToHex,
   computeTxHash,
@@ -99,6 +103,23 @@ describe('Transaction Controller with post-quantum accounts', function () {
       history: [{}],
       ...overrides,
     };
+    if (
+      !Object.hasOwn(overrides, 'postQuantum') &&
+      chain.code === ecdsaDisabledDelegation() &&
+      txMeta.txParams.gas
+    ) {
+      const { maxFee, maxGas } = txController.postQuantum.buildTransaction(
+        txMeta.txParams,
+        Number(CHAIN_ID),
+        key.publicKey,
+      );
+      txMeta.postQuantum = {
+        keyHash,
+        maxFee: `0x${maxFee.toString(16)}`,
+        maxGas,
+        recipientExists: false,
+      };
+    }
     txController.txStateManager.addTx(txMeta);
     return txMeta;
   }
@@ -235,6 +256,151 @@ describe('Transaction Controller with post-quantum accounts', function () {
     assert.ok(stored.postQuantum.maxGas > 0x6000);
   });
 
+  it('rejects a change of signing mode or an unquoted frame before signing', async function () {
+    addTx(1, { postQuantum: undefined });
+    addTx(2, { postQuantum: { keyHash } });
+    const sign = sinon.spy(txController.postQuantum, 'sign');
+    await assert.rejects(txController.signTransaction(1), /fee approval/u);
+    await assert.rejects(
+      txController.updateAndApproveTransaction(
+        txController.txStateManager.getTx(2),
+      ),
+      /maximum fee/u,
+    );
+    assert.equal(sign.callCount, 0);
+  });
+
+  it('discards stale estimates and refuses approval of stale or pending edits', async function () {
+    const initial = addTx(1);
+    const estimate = txController.postQuantum.estimate.bind(
+      txController.postQuantum,
+    );
+    let release;
+    const blocked = new Promise((resolve) => {
+      release = resolve;
+    });
+    txController.postQuantum.estimate = async (params, ...args) => {
+      if (params.maxFeePerGas === '0x500000000') {
+        await blocked;
+      }
+      return estimate(params, ...args);
+    };
+    const edit = (price) =>
+      txController.updateTransaction({
+        ...initial,
+        txParams: { ...initial.txParams, maxFeePerGas: price },
+      });
+    const earlier = edit('0x500000000');
+    await assert.rejects(
+      txController.updateAndApproveTransaction(initial),
+      /latest fee edit/u,
+    );
+    await edit('0x40000000');
+    release();
+    assert.equal(await earlier, false);
+    const latest = txController.txStateManager.getTx(1);
+    assert.equal(latest.txParams.maxFeePerGas, '0x40000000');
+    await assert.rejects(
+      txController.updateAndApproveTransaction(initial),
+      /maximum fee/u,
+    );
+    assert.equal(latest.status, 'unapproved');
+  });
+
+  describe('frame replacements', function () {
+    beforeEach(function () {
+      sinon.stub(txController.pendingTxTracker, 'updatePendingTxs').resolves();
+      sinon
+        .stub(txController.pendingTxTracker, 'resubmitPendingTxs')
+        .resolves();
+      txController.getSelectedAddress = () => account.address.toLowerCase();
+      txController.nonceTracker.getNonceLock = async () => ({
+        nextNonce: 4,
+        nonceDetails: {},
+        releaseLock: noop,
+      });
+      providerResultStub.eth_sendRawTransaction = '0x00';
+      addTx(1, {
+        status: 'submitted',
+        hash: `0x${'44'.repeat(32)}`,
+        rawTx: '0x06c0',
+      });
+    });
+
+    ['createCancelTransaction', 'createSpeedUpTransaction'].forEach(
+      (method) => {
+        it(`quotes the complete budget before ${method} and signs only after approval`, async function () {
+          const original = txController.txStateManager.getTx(1);
+          const sign = sinon.spy(txController.postQuantum, 'sign');
+          const proposed = await txController[method](1);
+          assert.equal(proposed.status, 'unapproved');
+          assert.equal(sign.callCount, 0);
+          assert.ok(
+            BigInt(proposed.postQuantum.maxFee) * 10n >=
+              BigInt(original.postQuantum.maxFee) * 11n,
+          );
+          assert.ok(
+            BigInt(proposed.txParams.maxPriorityFeePerGas) * 10n >=
+              BigInt(original.txParams.maxPriorityFeePerGas) * 11n,
+          );
+          assert.ok(proposed.postQuantum.maxGas > 21000);
+          assert.equal(proposed.txParams.nonce, original.txParams.nonce);
+          assert.equal(
+            proposed.txParams.to,
+            method === 'createCancelTransaction'
+              ? account.address.toLowerCase()
+              : RECIPIENT,
+          );
+          await assert.rejects(
+            txController.updateTransaction({
+              ...proposed,
+              txParams: { ...proposed.txParams, maxPriorityFeePerGas: '0x1' },
+            }),
+            /priority fee/u,
+          );
+          await txController.updateAndApproveTransaction(proposed);
+          const submitted = txController.txStateManager.getTx(proposed.id);
+          assert.equal(submitted.status, 'submitted');
+          assert.equal(
+            parseFrameTransaction(submitted.rawTx).maxFee,
+            BigInt(proposed.postQuantum.maxFee),
+          );
+          assert.equal(sign.callCount, 1);
+        });
+      },
+    );
+
+    it('quotes a frame cancellation even for an original legacy gas price', async function () {
+      const original = txController.txStateManager.getTx(1);
+      original.txParams.gasPrice = original.txParams.maxFeePerGas;
+      delete original.txParams.maxFeePerGas;
+      delete original.txParams.maxPriorityFeePerGas;
+      original.txParams.type = '0x0';
+      txController.txStateManager.updateTx(original, 'legacy price');
+      const proposed = await txController.createCancelTransaction(1);
+      assert.equal(proposed.txParams.gasPrice, undefined);
+      assert.ok(
+        BigInt(proposed.txParams.maxPriorityFeePerGas) >
+          BigInt(original.txParams.gasPrice),
+      );
+      assert.ok(
+        BigInt(proposed.postQuantum.maxFee) >
+          BigInt(original.postQuantum.maxFee),
+      );
+      await txController.cancelTransaction(proposed.id);
+      assert.equal(txController.txStateManager.getTx(1).status, 'submitted');
+    });
+
+    it('refuses a replacement when the original confirms during review', async function () {
+      const proposed = await txController.createCancelTransaction(1);
+      txController.txStateManager.setTxStatusConfirmed(1);
+      await assert.rejects(
+        txController.updateAndApproveTransaction(proposed),
+        /no longer pending/u,
+      );
+    });
+  });
+
   describe('sending the whole balance (the send form’s Max)', function () {
     const BALANCE = 10n ** 18n;
 
@@ -280,6 +446,39 @@ describe('Transaction Controller with post-quantum accounts', function () {
       assert.ok(BigInt(after.txParams.value) < BigInt(before.txParams.value));
     });
 
+    [true, false].forEach((firstFinishesFirst) => {
+      it(`keeps Max when a fee edit overlaps the initial fit (original finishes ${firstFinishesFirst ? 'first' : 'last'})`, async function () {
+        const initial = addTx(1);
+        const release = [];
+        txController.query = {
+          getBalance: () =>
+            new Promise((resolve) => {
+              release.push(() => resolve(`0x${BALANCE.toString(16)}`));
+            }),
+        };
+        const fitting = txController.setPostQuantumSendMax(1);
+        const editing = txController.updateTransaction({
+          ...initial,
+          txParams: { ...initial.txParams, maxFeePerGas: '0xee6b2800' },
+        });
+        if (firstFinishesFirst) {
+          release[0]();
+          await fitting;
+          release[1]();
+        } else {
+          release[1]();
+          await editing;
+          release[0]();
+        }
+        await Promise.all([fitting, editing]);
+        const latest = txController.txStateManager.getTx(1);
+        assert.equal(latest.txParams.maxFeePerGas, '0xee6b2800');
+        assert.equal(latest.postQuantum.sendMax, true);
+        assert.ok(fits(latest));
+        assert.ok(BigInt(latest.txParams.value) > BALANCE / 2n);
+      });
+    });
+
     it('ends when the amount is edited', async function () {
       addTx(1, { postQuantum: { keyHash } });
       await txController.setPostQuantumSendMax(1);
@@ -294,7 +493,7 @@ describe('Transaction Controller with post-quantum accounts', function () {
     });
 
     it('applies only to the wallet’s own post-quantum ETH sends', async function () {
-      addTx(1);
+      addTx(1, { postQuantum: undefined });
       addTx(2, { postQuantum: { keyHash }, origin: 'https://dapp.example' });
       addTx(3, { postQuantum: { keyHash } });
       txController.txStateManager.updateTx(
@@ -359,6 +558,180 @@ describe('Transaction Controller with post-quantum accounts', function () {
       from: account.address.toLowerCase(),
       to: RECIPIENT,
       value: '0x0',
+    });
+
+    it('does not expose an unlabelled proposal while defaults load, even on failure', async function () {
+      stubDefaults();
+      const shown = sinon.spy();
+      txController.on('newUnapprovedTx', shown);
+      txController.addTxGasDefaults.callsFake(async () => {
+        assert.equal(shown.callCount, 0);
+        assert.equal(txController.getUnapprovedTxCount(), 0);
+        throw new Error('fee RPC offline');
+      });
+      await assert.rejects(
+        txController.requestWalletTransaction(params(), {
+          purpose: 'migration',
+        }),
+        /offline/u,
+      );
+      assert.equal(txController.getUnapprovedTxCount(), 0);
+      assert.equal(txController.walletRequests.size, 0);
+    });
+
+    it('settles an immediate rejection and cleans up the completion listener', async function () {
+      stubDefaults();
+      txController.once('newUnapprovedTx', (tx) => {
+        assert.equal(tx.walletPurpose, 'migration');
+        assert.equal(tx.loadingDefaults, false);
+        txController.cancelTransaction(tx.id);
+      });
+      const { txMeta, finished } = await txController.requestWalletTransaction(
+        params(),
+        { purpose: 'migration' },
+      );
+      await assert.rejects(finished, { code: 4001 });
+      assert.equal(
+        txController.txStateManager.listenerCount(`${txMeta.id}:finished`),
+        0,
+      );
+      assert.equal(txController.walletRequests.size, 0);
+    });
+
+    it('aborts a pending wallet request on network change', async function () {
+      stubDefaults();
+      const { txMeta, finished } = await txController.requestWalletTransaction(
+        params(),
+        { purpose: 'migration' },
+      );
+      txController.networkStore.putState('loading');
+      await assert.rejects(finished, /Network changed/u);
+      assert.equal(txController.walletRequests.size, 0);
+      txController.networkStore.putState('705632405');
+      assert.equal(
+        txController.txStateManager.getTx(txMeta.id).status,
+        'failed',
+      );
+    });
+
+    it('invalidates a waiting migration when the selected account changes', async function () {
+      stubDefaults();
+      const assertCurrent = () => {
+        if (
+          txController.preferencesStore.getState().selectedAddress === RECIPIENT
+        ) {
+          throw new Error('Select the account to migrate first');
+        }
+      };
+      const { finished } = await txController.requestWalletTransaction(
+        params(),
+        { purpose: 'migration', assertCurrent },
+      );
+      txController.preferencesStore.putState({ selectedAddress: RECIPIENT });
+      await assert.rejects(finished, /Select the account/u);
+      assert.equal(txController.getUnapprovedTxCount(), 0);
+      assert.equal(txController.walletRequests.size, 0);
+    });
+
+    it('locks every migration field except prices during editing and approval', async function () {
+      stubDefaults();
+      chain.code = '0x';
+      const { txMeta } = await txController.requestWalletTransaction(
+        { ...params(), data: '0xaabb' },
+        { purpose: 'migration' },
+      );
+      for (const changes of [
+        { to: account.address },
+        { from: RECIPIENT },
+        { nonce: '0x7' },
+        { data: '0xccdd' },
+        { gas: '0x6000' },
+        { value: '0x1' },
+        { chainId: '0x1' },
+      ]) {
+        const edited = {
+          ...txMeta,
+          txParams: { ...txMeta.txParams, ...changes },
+        };
+        await assert.rejects(txController.updateTransaction(edited));
+        await assert.rejects(txController.updateAndApproveTransaction(edited));
+      }
+      await txController.updateTransaction({
+        ...txMeta,
+        txParams: { ...txMeta.txParams, maxFeePerGas: '0x90000000' },
+      });
+      assert.equal(
+        txController.txStateManager.getTx(txMeta.id).txParams.maxFeePerGas,
+        '0x90000000',
+      );
+      await txController.cancelTransaction(txMeta.id);
+    });
+
+    it('defers authorization until final approval under the nonce lock and never simulates it', async function () {
+      chain.code = '0x';
+      txController.getSelectedAddress = () => account.address.toLowerCase();
+      providerResultStub.eth_getBlockByNumber = {
+        baseFeePerGas: '0x1',
+        requestsHash: '0x01',
+      };
+      providerResultStub.eth_sendRawTransaction = '0x00';
+      sinon.stub(txController, '_getSuggestedPriorityFee').resolves('0x1');
+      const simulation = sinon.spy(txController, '_simulateTransaction');
+      let locked = false;
+      txController.nonceTracker.getNonceLock = async () => {
+        locked = true;
+        return {
+          nextNonce: 7,
+          nonceDetails: {},
+          releaseLock: () => {
+            locked = false;
+          },
+        };
+      };
+      signEthTx.callsFake(async (tx) => tx.sign(account.key));
+      const delegation = {
+        address: MIGRATOR_ADDRESS,
+        sign: sinon.spy(async (nonce) => {
+          assert.equal(locked, true);
+          assert.equal(nonce, 8);
+          return {
+            address: MIGRATOR_ADDRESS,
+            chainId: CHAIN_ID,
+            nonce: '0x8',
+            r: '0x1',
+            s: '0x1',
+            yParity: '0x0',
+          };
+        }),
+      };
+      const propose = () =>
+        txController.requestWalletTransaction(
+          {
+            ...params(),
+            to: account.address,
+            type: '0x2',
+            gas: '0xf4240',
+            chainId: CHAIN_ID,
+            data: migrateCalldata(keyHash),
+          },
+          { purpose: 'postQuantumPurposeMigrate', delegation },
+        );
+      const rejected = await propose();
+      await txController.cancelTransaction(rejected.txMeta.id);
+      await assert.rejects(rejected.finished, { code: 4001 });
+      const { txMeta, finished } = await propose();
+      assert.equal(txMeta.txParams.authorizationList, undefined);
+      assert.equal(txMeta.txParams.nonce, undefined);
+      assert.equal(txMeta.delegation.address, MIGRATOR_ADDRESS);
+      assert.equal(delegation.sign.callCount, 0);
+      await txController.updateAndApproveTransaction(txMeta);
+      const submitted = await finished;
+      assert.equal(submitted.txParams.nonce, '0x7');
+      assert.equal(submitted.txParams.authorizationList[0].nonce, '0x8');
+      assert.ok(submitted.rawTx.startsWith('0x04'));
+      assert.equal(simulation.callCount, 0);
+      assert.equal(delegation.sign.callCount, 1);
+      assert.equal(locked, false);
     });
 
     it('waits for the user to approve it on the confirmation page, saying why', async function () {

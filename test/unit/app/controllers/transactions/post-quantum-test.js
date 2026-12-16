@@ -41,6 +41,10 @@ describe('PostQuantumTransactions', function () {
     keyHash = bytesToHex(keccak256(key.publicKey));
   });
 
+  async function quote(pq, tx) {
+    return { keyHash, ...(await pq.estimate(tx, CHAIN_ID, key.publicKey)) };
+  }
+
   function create({
     code = '0x',
     stored,
@@ -428,6 +432,21 @@ describe('PostQuantumTransactions', function () {
       assert.equal(calls.length, 0);
     });
 
+    it('keeps the approved state gas even when the RPC goes offline', async function () {
+      const { pq } = withRecipient({
+        eth_getTransactionCount: '0x1',
+        eth_getBalance: ZERO,
+        eth_getCode: '0x',
+      });
+      const approval = await quote(pq, transfer);
+      pq.query = async () => {
+        throw new Error('offline');
+      };
+      const signed = await pq.sign(transfer, CHAIN_ID, approval);
+      assert.equal(stateGasOf(parseFrameTransaction(signed.rawTx)), 0x5208n);
+      assert.ok(BigInt(signed.maxFee) <= BigInt(approval.maxFee));
+    });
+
     it('decides what the signed transaction reserves', async function () {
       const exists = withRecipient({
         eth_getTransactionCount: '0x1',
@@ -442,7 +461,10 @@ describe('PostQuantumTransactions', function () {
       const failing = withRecipient(() => new Error('offline'));
       const signedState = async ({ pq }) =>
         stateGasOf(
-          parseFrameTransaction((await pq.sign(transfer, CHAIN_ID)).rawTx),
+          parseFrameTransaction(
+            (await pq.sign(transfer, CHAIN_ID, await quote(pq, transfer)))
+              .rawTx,
+          ),
         );
       assert.equal(await signedState(exists), 0x5208n);
       assert.equal(await signedState(fresh), NEW_ACCOUNT_STATE_GAS);
@@ -451,9 +473,27 @@ describe('PostQuantumTransactions', function () {
   });
 
   describe('sign', function () {
+    it('will not sign without a matching key and sufficient approved budget', async function () {
+      const { pq, signatures } = create();
+      await assert.rejects(pq.sign(params(), CHAIN_ID), /approval/u);
+      await assert.rejects(
+        pq.sign(params(), CHAIN_ID, { keyHash, maxFee: '0x1' }),
+        /exceeds/u,
+      );
+      await assert.rejects(
+        pq.sign(params(), CHAIN_ID, { keyHash: '0x00', maxFee: '0x1' }),
+        /approval/u,
+      );
+      assert.deepEqual(signatures, []);
+    });
+
     it('produces a raw frame transaction whose proof verifies', async function () {
       const { pq, signatures } = create();
-      const signed = await pq.sign(params(), CHAIN_ID);
+      const signed = await pq.sign(
+        params(),
+        CHAIN_ID,
+        await quote(pq, params()),
+      );
       const tx = parseFrameTransaction(signed.rawTx);
       assert.ok(verifyLeanSphincsProofs(tx, verify));
       assert.equal(bytesToHex(computeTxHash(tx)), signed.hash);
@@ -468,7 +508,11 @@ describe('PostQuantumTransactions', function () {
 
     it('warns near the signature limit, and stops at it', async function () {
       const near = create({ record: { signatures: SIGNATURE_LIMIT * 0.9 } });
-      assert.equal((await near.pq.sign(params(), CHAIN_ID)).nearLimit, true);
+      assert.equal(
+        (await near.pq.sign(params(), CHAIN_ID, await quote(near.pq, params())))
+          .nearLimit,
+        true,
+      );
       const spent = create({ record: { signatures: SIGNATURE_LIMIT } });
       await assert.rejects(
         spent.pq.sign(params(), CHAIN_ID),

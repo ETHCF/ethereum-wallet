@@ -50,6 +50,7 @@ export default class TransactionActivityLog extends PureComponent {
     const { status } = primaryTransaction;
 
     return isEarliestNonce &&
+      !primaryTransaction.walletPurpose &&
       status !== CONFIRMED_STATUS &&
       index === inlineRetryIndex ? (
       <div className="transaction-activity-log__action-link" onClick={onRetry}>
@@ -69,6 +70,7 @@ export default class TransactionActivityLog extends PureComponent {
     const { status } = primaryTransaction;
 
     return isEarliestNonce &&
+      !primaryTransaction.walletPurpose &&
       status !== CONFIRMED_STATUS &&
       index === inlineCancelIndex ? (
       <div className="transaction-activity-log__action-link" onClick={onCancel}>

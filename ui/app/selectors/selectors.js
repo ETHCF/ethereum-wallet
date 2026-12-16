@@ -300,10 +300,6 @@ export function getNftChainId(state) {
   return BUILT_IN_NETWORKS[state.ecfWallet.provider?.type]?.chainId;
 }
 
-// Keyrings whose keys the wallet holds, and so can derive a post-quantum key
-// from.
-const POST_QUANTUM_KEYRING_TYPES = ['HD Key Tree', 'Simple Key Pair'];
-
 /**
  * Whether the selected network is a post-quantum chain (such as the Hegota
  * devnet), where migrated accounts sign post-quantum whatever the setting.
@@ -373,7 +369,7 @@ export function canMigrateSelectedAccountToPostQuantum(state) {
   const keyring = getCurrentKeyring(state);
   return (
     isPostQuantumMigrationAvailable(state) &&
-    POST_QUANTUM_KEYRING_TYPES.includes(keyring?.type) &&
+    keyring?.type === 'HD Key Tree' &&
     !getSelectedPostQuantumAccount(state)?.migratedAt
   );
 }

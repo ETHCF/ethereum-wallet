@@ -18,9 +18,10 @@ import { showSidebar } from '../store/actions';
  * a method for beginning the retry process
  *
  * @param {object} transactionGroup - the transaction group
+ * @param {Function} [reviewReplacement] - Opens the full frame confirmation.
  * @returns {Function} An event handler that starts the retry
  */
-export function useRetryTransaction(transactionGroup) {
+export function useRetryTransaction(transactionGroup, reviewReplacement) {
   const { primaryTransaction } = transactionGroup;
   // Signature requests do not have a txParams, but this hook is called indiscriminately
   const gasPrice = gasPriceForTransaction(primaryTransaction.txParams);
@@ -29,6 +30,10 @@ export function useRetryTransaction(transactionGroup) {
   const retryTransaction = useCallback(
     async (event) => {
       event.stopPropagation();
+      if (primaryTransaction.postQuantum) {
+        await reviewReplacement('retry');
+        return;
+      }
 
       if (!isFeeMarketTransaction(primaryTransaction.txParams)) {
         await dispatch(fetchBasicGasEstimates());
@@ -43,7 +48,7 @@ export function useRetryTransaction(transactionGroup) {
         }),
       );
     },
-    [dispatch, primaryTransaction, gasPrice],
+    [dispatch, primaryTransaction, gasPrice, reviewReplacement],
   );
 
   return retryTransaction;

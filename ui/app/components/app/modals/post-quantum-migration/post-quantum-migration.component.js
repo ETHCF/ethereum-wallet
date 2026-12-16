@@ -220,7 +220,7 @@ export default function PostQuantumMigrationModal() {
 
   let submitText;
   let onSubmit;
-  let submitDisabled = running || !info;
+  let submitDisabled = running || info?.address !== address || !available;
   if (migrated) {
     submitText = t('close');
     onSubmit = close;
@@ -269,12 +269,10 @@ export default function PostQuantumMigrationModal() {
             </dd>
             <dt>{t('postQuantumDerivation')}</dt>
             <dd>
-              {info.hbkd.source === 'mnemonic'
-                ? t('postQuantumDerivationMnemonic', [
-                    String(info.hbkd.account),
-                    info.fingerprint,
-                  ])
-                : t('postQuantumDerivationPrivateKey', [info.fingerprint])}
+              {t('postQuantumDerivationMnemonic', [
+                String(info.hbkd.account),
+                info.fingerprint,
+              ])}
             </dd>
           </dl>
         ) : (
