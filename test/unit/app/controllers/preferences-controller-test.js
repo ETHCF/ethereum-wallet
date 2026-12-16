@@ -45,6 +45,24 @@ describe('preferences controller', function () {
     );
   });
 
+  it('never reduces a key’s usage after removal, reimport or a stale update', function () {
+    const keyHash = `0x${'ab'.repeat(32)}`;
+    preferencesController.setPostQuantumAccount('0x1', '0xabc', {
+      keyHash,
+      signatures: 17,
+    });
+    preferencesController.setPostQuantumAccount('0x1', '0xabc', null);
+    preferencesController.setPostQuantumAccount('0x2', '0xdef', {
+      keyHash,
+      signatures: 2,
+    });
+    assert.equal(preferencesController.getPostQuantumKeyUsage(keyHash), 17);
+    assert.equal(
+      preferencesController.getPostQuantumAccount('0x2', '0xdef').signatures,
+      17,
+    );
+  });
+
   it('records post-quantum accounts per chain, whatever the address case', function () {
     const address = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
     const record = { keyHash: `0x${'11'.repeat(32)}`, signatures: 1 };

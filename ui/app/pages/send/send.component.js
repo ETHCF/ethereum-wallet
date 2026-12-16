@@ -30,6 +30,7 @@ export default class SendTransactionScreen extends Component {
     gasPrice: PropTypes.string,
     gasTotal: PropTypes.string,
     hasHexData: PropTypes.bool,
+    hexData: PropTypes.string,
     navigate: PropTypes.func,
     network: PropTypes.string,
     resetSendState: PropTypes.func.isRequired,
@@ -141,7 +142,11 @@ export default class SendTransactionScreen extends Component {
       updateGas = true;
     }
 
-    if (updateGas) {
+    // All input methods commit a recipient here, including ENS and contacts.
+    // A changed recipient also invalidates the limit of an edited transfer.
+    if (to && to !== prevProps.to) {
+      this.updateGas({ to });
+    } else if (updateGas) {
       this.updateGas();
     }
   }
@@ -221,14 +226,14 @@ export default class SendTransactionScreen extends Component {
 
     updateAndSetGasLimit({
       blockGasLimit,
-      editingTransactionId,
+      editingTransactionId: updatedToAddress ? undefined : editingTransactionId,
       gasLimit,
       gasPrice,
       selectedAddress,
       sendToken,
       to: getToAddressForGasUpdate(updatedToAddress, currentToAddress),
       value: value || amount,
-      data,
+      data: data ?? this.props.hexData,
     });
   }
 
@@ -257,9 +262,7 @@ export default class SendTransactionScreen extends Component {
         className="send__to-row"
         onChange={this.onRecipientInputChange}
         onValidAddressTyped={(address) => this.props.updateSendTo(address, '')}
-        onPaste={(text) => {
-          this.props.updateSendTo(text) && this.updateGas();
-        }}
+        onPaste={(text) => this.props.updateSendTo(text)}
         onReset={() => this.props.updateSendTo('', '')}
         updateEnsResolution={this.props.updateSendEnsResolution}
         updateEnsResolutionError={this.props.updateSendEnsResolutionError}
@@ -272,9 +275,6 @@ export default class SendTransactionScreen extends Component {
 
     return (
       <AddRecipient
-        updateGas={({ to, amount, data } = {}) =>
-          this.updateGas({ to, amount, data })
-        }
         query={this.state.query}
         toError={toError}
         toWarning={toWarning}

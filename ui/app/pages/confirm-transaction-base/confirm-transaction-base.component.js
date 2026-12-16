@@ -323,6 +323,13 @@ export default class ConfirmTransactionBase extends Component {
                   </p>
                 )}
                 <p>{this.context.t('postQuantumFeeNote')}</p>
+                {this.props.txData.postQuantum.signatureHistoryUncertain ? (
+                  <p role="alert">
+                    {this.context.t('postQuantumSignatureHistoryUncertain')}
+                  </p>
+                ) : (
+                  <p>{this.context.t('postQuantumSingleDevice')}</p>
+                )}
                 {this.props.txData.postQuantum.nearSignatureLimit ? (
                   <p role="alert">
                     {this.context.t('postQuantumNearSignatureLimit')}

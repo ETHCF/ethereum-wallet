@@ -48,7 +48,12 @@ describe('Transaction Controller with post-quantum accounts', function () {
   });
 
   beforeEach(function () {
-    chain = { code: ecdsaDisabledDelegation(), stored: null };
+    chain = {
+      code: ecdsaDisabledDelegation(),
+      stored: null,
+      nonce: '0x3',
+      record: { keyHash, migratedAt: 1, accountedNonce: 3, signatures: 0 },
+    };
     providerResultStub = { eth_getCode: '0x' };
     const { provider } = createTestProviderTools({
       scaffold: providerResultStub,
@@ -58,6 +63,9 @@ describe('Transaction Controller with post-quantum accounts', function () {
     blockTracker.getLatestBlock = noop;
     const postQuantum = new PostQuantumTransactions({
       query: async (method) => {
+        if (method === 'eth_getTransactionCount') {
+          return chain.nonce;
+        }
         if (method === 'eth_getCode') {
           return chain.code;
         }
@@ -68,6 +76,10 @@ describe('Transaction Controller with post-quantum accounts', function () {
       },
       isEnabled: () => true,
       getKey: async () => ({ key, keyHash }),
+      getRecord: () => chain.record,
+      setRecord: (_address, _chainId, record) => {
+        chain.record = record;
+      },
     });
     signEthTx = sinon.stub().rejects(new Error('ECDSA signing was used'));
     txController = new TransactionController({
@@ -211,6 +223,45 @@ describe('Transaction Controller with post-quantum accounts', function () {
     await txController.publishTransaction(1, rawTx);
     assert.equal(txController.txStateManager.getTx(1).hash, expected);
     assert.equal(txController.txStateManager.getTx(1).status, 'submitted');
+  });
+
+  it('counts a signed transaction even if the node refuses the broadcast', async function () {
+    addTx(1);
+    const rawTx = await txController.signTransaction(1);
+    providerResultStub.eth_sendRawTransaction = async (_, __, ___, end) => {
+      end(new Error('broadcast failed'));
+    };
+    await assert.rejects(
+      txController.publishTransaction(1, rawTx),
+      /broadcast failed/u,
+    );
+    assert.equal(chain.record.signatures, 1);
+  });
+
+  it('requires review of restored usage even when account discovery has not run', async function () {
+    chain.record = undefined;
+    const initial = addTx(1);
+    await assert.rejects(
+      txController.signTransaction(1),
+      /Signature history changed/u,
+    );
+    assert.equal(chain.record.signatures, 5);
+    assert.equal(chain.record.signatureHistoryUncertain, true);
+    await txController.updateTransaction(initial);
+    const reviewed = txController.txStateManager.getTx(1);
+    assert.equal(reviewed.postQuantum.signatureHistoryUncertain, true);
+    await assert.rejects(
+      txController.updateAndApproveTransaction({
+        ...reviewed,
+        postQuantum: {
+          ...reviewed.postQuantum,
+          signatureHistoryUncertain: false,
+        },
+      }),
+      /Review the updated/u,
+    );
+    await txController.signTransaction(1);
+    assert.equal(chain.record.signatures, 6);
   });
 
   it('uses the frame hash for an already known transaction', async function () {

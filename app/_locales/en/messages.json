@@ -2014,6 +2014,12 @@
   "postQuantumFeeNote": {
     "message": "Sent as a frame transaction. The maximum fee includes the post-quantum signature's proof and verification, which cost more gas than the call itself."
   },
+  "postQuantumSignatureHistoryUncertain": {
+    "message": "This wallet cannot verify the key’s full signing history. It may be missing signatures from other devices or transactions that never reached the chain. Approve only if you know the key is below its limit of 340,000 signatures."
+  },
+  "postQuantumSingleDevice": {
+    "message": "Use this key on one device. This wallet cannot count every signature made elsewhere."
+  },
   "postQuantumNearSignatureLimit": {
     "message": "This account's post-quantum key is close to the number of signatures it can safely make."
   }

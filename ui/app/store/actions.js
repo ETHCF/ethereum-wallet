@@ -443,6 +443,9 @@ export function setGasTotal(gasTotal) {
   };
 }
 
+// Only the latest estimate for this store may set the limit or enable Send.
+const gasEstimates = new WeakMap();
+
 export function updateGasData({
   gasPrice,
   blockGasLimit,
@@ -453,6 +456,8 @@ export function updateGasData({
   data,
 }) {
   return (dispatch) => {
+    const request = {};
+    gasEstimates.set(dispatch, request);
     dispatch(gasLoadingStarted());
     return estimateGas({
       estimateGasMethod: promisifiedBackground.estimateGas,
@@ -465,6 +470,9 @@ export function updateGasData({
       data,
     })
       .then((gas) => {
+        if (gasEstimates.get(dispatch) !== request) {
+          return undefined;
+        }
         dispatch(setGasLimit(gas));
         dispatch(setCustomGasLimit(gas));
         dispatch(updateSendErrors({ gasLoading: null }));
@@ -472,6 +480,9 @@ export function updateGasData({
         return undefined;
       })
       .catch((err) => {
+        if (gasEstimates.get(dispatch) !== request) {
+          return;
+        }
         log.error(err);
         // The gas limit was not estimated, so sending would use whatever it
         // was before, which may be far too low. Hold the form until a later

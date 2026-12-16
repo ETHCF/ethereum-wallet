@@ -152,6 +152,8 @@ export default class PreferencesController {
       // Accounts migrated to post-quantum keys, by chain ID then lowercase
       // address. Migration is per chain, and cannot be undone there.
       postQuantumAccounts: {},
+      // A key has one lifetime signature budget, even across account records.
+      postQuantumKeyUsage: {},
 
       // WARNING: Do not use feature flags for security-sensitive things.
       // Feature flag toggling is available in the global namespace
@@ -278,16 +280,34 @@ export default class PreferencesController {
    * template, migratedAt, hbkd and signatures (the signature count).
    */
   setPostQuantumAccount(chainId, address, record) {
-    const { postQuantumAccounts = {} } = this.store.getState();
+    const { postQuantumAccounts = {}, postQuantumKeyUsage = {} } =
+      this.store.getState();
     const chainAccounts = { ...(postQuantumAccounts[chainId] || {}) };
+    const counts = { ...postQuantumKeyUsage };
     if (record) {
-      chainAccounts[address.toLowerCase()] = record;
+      if (record.keyHash && record.signatures !== undefined) {
+        const key = record.keyHash.toLowerCase();
+        counts[key] = Math.max(counts[key] ?? 0, record.signatures);
+        chainAccounts[address.toLowerCase()] = {
+          ...record,
+          signatures: counts[key],
+        };
+      } else {
+        chainAccounts[address.toLowerCase()] = record;
+      }
     } else {
       delete chainAccounts[address.toLowerCase()];
     }
     this.store.updateState({
       postQuantumAccounts: { ...postQuantumAccounts, [chainId]: chainAccounts },
+      postQuantumKeyUsage: counts,
     });
+  }
+
+  getPostQuantumKeyUsage(keyHash) {
+    return (
+      this.store.getState().postQuantumKeyUsage?.[keyHash?.toLowerCase()] ?? 0
+    );
   }
 
   /**

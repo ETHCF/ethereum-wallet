@@ -130,6 +130,9 @@ function parseEncryptedMessage(msgParams) {
 // this many.
 export const MAX_RESTORED_ACCOUNTS = 100;
 
+const POST_QUANTUM_MESSAGE_ERROR =
+  'Post-quantum accounts cannot produce ECDSA signatures on this network';
+
 export default class EcfWalletController extends EventEmitter {
   /**
    * Creates the controllers and wires them together.
@@ -388,17 +391,8 @@ export default class EcfWalletController extends EventEmitter {
           address,
           record,
         ),
-      onSignature: (address, chainId) => {
-        const chain = normalizeChainId(chainId);
-        const record = this.preferencesController.getPostQuantumAccount(
-          chain,
-          address,
-        );
-        this.preferencesController.setPostQuantumAccount(chain, address, {
-          ...record,
-          signatures: (record?.signatures ?? 0) + 1,
-        });
-      },
+      getKeyUsage: (keyHash) =>
+        this.preferencesController.getPostQuantumKeyUsage(keyHash),
     });
 
     this.txController = new TransactionController({
@@ -428,6 +422,8 @@ export default class EcfWalletController extends EventEmitter {
       keyringController: this.keyringController,
       preferencesController: this.preferencesController,
       txController: this.txController,
+      onMigrated: (address, chainId) =>
+        this._rejectMigratedMessages(address, chainId),
     });
 
     this.txController.on(`tx:status-update`, async (txId, status) => {
@@ -1609,6 +1605,12 @@ export default class EcfWalletController extends EventEmitter {
       return;
     }
     const chainId = normalizeChainId(this.networkController.getChainId());
+    const { networkGeneration } = this.txController;
+    const { vaultGeneration } = this.keyringController;
+    const assertCurrent = () => {
+      this.txController.assertNetworkGeneration(networkGeneration);
+      this.keyringController.assertVaultGeneration(vaultGeneration);
+    };
     const addresses = await this.keyringController.getAccounts();
     for (const address of addresses) {
       // Stop if the network changed under the check.
@@ -1616,7 +1618,15 @@ export default class EcfWalletController extends EventEmitter {
         return;
       }
       try {
-        await this.postQuantumTransactions.recordIfMigrated(address, chainId);
+        if (
+          await this.postQuantumTransactions.recordIfMigrated(
+            address,
+            chainId,
+            assertCurrent,
+          )
+        ) {
+          this._rejectMigratedMessages(address, chainId);
+        }
       } catch (error) {
         log.warn('Could not check whether an account is post-quantum', error);
       }
@@ -1629,6 +1639,25 @@ export default class EcfWalletController extends EventEmitter {
     });
   }
 
+  _rejectMigratedMessages(address, chainId) {
+    for (const manager of [
+      this.personalMessageManager,
+      this.typedMessageManager,
+    ]) {
+      for (const msg of Object.values(manager.getUnapprovedMsgs())) {
+        if (
+          normalizeChainId(msg.chainId) === chainId &&
+          msg.msgParams.from?.toLowerCase() === address.toLowerCase()
+        ) {
+          manager.errorMessage(
+            msg.id,
+            rpcErrors.invalidRequest(POST_QUANTUM_MESSAGE_ERROR),
+          );
+        }
+      }
+    }
+  }
+
   /**
    * Refuses ECDSA message signatures from an account whose ECDSA key is
    * disabled on the selected network: EIP-8151 stops ecrecover accepting
@@ -1636,16 +1665,35 @@ export default class EcfWalletController extends EventEmitter {
    * would be useless to the site and misleading to the user.
    *
    * @param {string} address - The signing account.
+   * @param {string} [queuedChainId] - Network when the wallet queued this request.
    */
-  async _assertCanSignMessages(address) {
+  async _assertCanSignMessages(address, queuedChainId) {
     if (!address) {
       return;
     }
+    const chainId = normalizeChainId(this.networkController.getChainId());
+    const queued = normalizeChainId(queuedChainId);
+    if (isPostQuantumChainId(queued) && queued !== chainId) {
+      throw rpcErrors.invalidRequest('Network changed before message approval');
+    }
+    if (!isPostQuantumChainId(chainId)) {
+      return;
+    }
+    const { networkGeneration } = this.txController;
     const { status } = await this.postQuantumTransactions.getStatus(address);
-    if (status !== POST_QUANTUM_STATUS.NONE) {
-      throw rpcErrors.invalidRequest(
-        'Post-quantum accounts cannot produce ECDSA signatures on this network',
-      );
+    this.txController.assertNetworkGeneration(networkGeneration);
+    if (chainId !== normalizeChainId(this.networkController.getChainId())) {
+      throw rpcErrors.invalidRequest('Network changed during message approval');
+    }
+    // Migration can finish after the node read starts, even after the
+    // manager has claimed this approval and removed it from the queue.
+    if (
+      status !== POST_QUANTUM_STATUS.NONE ||
+      this.preferencesController.getPostQuantumAccount(chainId, address)
+        ?.migratedAt
+    ) {
+      this._rejectMigratedMessages(address, chainId);
+      throw rpcErrors.invalidRequest(POST_QUANTUM_MESSAGE_ERROR);
     }
   }
 
@@ -1677,6 +1725,10 @@ export default class EcfWalletController extends EventEmitter {
     const cleanMsgParams =
       await this.personalMessageManager.approveMessage(msgParams);
     try {
+      await this._assertCanSignMessages(
+        cleanMsgParams.from,
+        this.personalMessageManager.getMsg(msgId).chainId,
+      );
       const rawSig =
         await this.keyringController.signPersonalMessage(cleanMsgParams);
       // tells the listener that the message has been signed
@@ -1863,6 +1915,10 @@ export default class EcfWalletController extends EventEmitter {
         }
       }
 
+      await this._assertCanSignMessages(
+        cleanMsgParams.from,
+        this.typedMessageManager.getMsg(msgId).chainId,
+      );
       const signature = await this.keyringController.signTypedMessage(
         cleanMsgParams,
         { version },

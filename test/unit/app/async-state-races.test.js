@@ -61,6 +61,7 @@ describe('Asynchronous state races', function () {
     let calls = 0;
     const controller = {
       typedMessageManager: manager,
+      _assertCanSignMessages: async () => undefined,
       keyringController: {
         signTypedMessage: async () => {
           calls += 1;
@@ -135,6 +136,7 @@ describe('Asynchronous state races', function () {
           : 'typedMessageManager';
       const controller = {
         [managerKey]: manager,
+        _assertCanSignMessages: async () => undefined,
         keyringController: {
           [keyringMethod]: async () => {
             throw new Error('Rejected on device');

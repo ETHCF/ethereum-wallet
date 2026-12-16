@@ -7,6 +7,7 @@ import {
   PostQuantumTransactions,
   VERIFY_FRAME_GAS,
   frameReceiptSucceeded,
+  ordinaryReceiptSucceeded,
 } from '../../../../../app/scripts/controllers/transactions/post-quantum';
 import {
   ACCOUNT_TEMPLATE_ADDRESS,
@@ -49,9 +50,10 @@ describe('PostQuantumTransactions', function () {
     code = '0x',
     stored,
     enabled = true,
-    record,
+    record: initialRecord,
     nonce = '0x0',
   } = {}) {
+    let record = initialRecord;
     const calls = [];
     const signatures = [];
     const records = [];
@@ -72,8 +74,11 @@ describe('PostQuantumTransactions', function () {
       isEnabled: () => enabled,
       getKey: async () => ({ key, keyHash, hbkd: { source: 'mnemonic' } }),
       getRecord: () => record,
-      setRecord: (...args) => records.push(args),
-      onSignature: (address, chainId) => signatures.push([address, chainId]),
+      setRecord: (address, chainId, next) => {
+        records.push([address, chainId, next]);
+        signatures.push([address, chainId]);
+        record = next;
+      },
     });
     return { pq, calls, signatures, records };
   }
@@ -141,7 +146,7 @@ describe('PostQuantumTransactions', function () {
   });
 
   describe('recordIfMigrated', function () {
-    it('records an account the chain shows migrated to this wallet’s key, counting its nonce as signatures', async function () {
+    it('marks restored usage uncertain and budgets for the nonce, self-test and canary', async function () {
       const { pq, records } = create({
         code: ecdsaDisabledDelegation(),
         nonce: '0x2a',
@@ -156,7 +161,9 @@ describe('PostQuantumTransactions', function () {
       assert.deepEqual(record.hbkd, { source: 'mnemonic' });
       assert.equal(record.detected, true);
       assert.ok(record.migratedAt > 0);
-      assert.equal(record.signatures, 42);
+      assert.equal(record.signatures, 44);
+      assert.equal(record.accountedNonce, 42);
+      assert.equal(record.signatureHistoryUncertain, true);
     });
 
     it('keeps a larger signature count already recorded', async function () {
@@ -291,6 +298,7 @@ describe('PostQuantumTransactions', function () {
     // (method, params) => answer, a value per method, or an error to throw.
     function withRecipient(recipient, extra = {}) {
       const calls = [];
+      let record;
       const pq = new PostQuantumTransactions({
         query: async (method, args) => {
           calls.push([method, args]);
@@ -305,6 +313,10 @@ describe('PostQuantumTransactions', function () {
         },
         isEnabled: () => true,
         getKey: async () => ({ key, keyHash }),
+        getRecord: () => record,
+        setRecord: (_address, _chainId, next) => {
+          record = next;
+        },
         ...extra,
       });
       return { pq, calls };
@@ -473,6 +485,69 @@ describe('PostQuantumTransactions', function () {
   });
 
   describe('sign', function () {
+    it('reserves the last slot only once across concurrent signing attempts', async function () {
+      const { pq, records } = create({
+        record: { signatures: SIGNATURE_LIMIT - 1 },
+      });
+      const approval = await quote(pq, params());
+      const results = await Promise.allSettled([
+        pq.sign(params(), CHAIN_ID, approval),
+        pq.sign(params({ nonce: '0x8' }), CHAIN_ID, approval),
+      ]);
+      assert.equal(
+        results.filter(({ status }) => status === 'fulfilled').length,
+        1,
+      );
+      assert.match(
+        results.find(({ status }) => status === 'rejected').reason.message,
+        /signature limit/u,
+      );
+      assert.equal(records.length, 1);
+      assert.equal(records[0][2].signatures, SIGNATURE_LIMIT);
+    });
+
+    it('reserves before the signer runs, including when it fails', async function () {
+      const { pq, records } = create();
+      const approval = await quote(pq, params());
+      pq.getKey = async () => ({
+        keyHash,
+        key: {
+          publicKey: key.publicKey,
+          sign() {
+            assert.equal(records.at(-1)[2].signatures, 1);
+            throw new Error('signer stopped');
+          },
+        },
+      });
+      await assert.rejects(
+        pq.sign(params(), CHAIN_ID, approval),
+        /signer stopped/u,
+      );
+      assert.equal(pq.getRecord().signatures, 1);
+    });
+
+    it('counts replacements separately and adds unexplained nonce advances only once', async function () {
+      const { pq } = create({
+        nonce: '0xa',
+        record: { keyHash, migratedAt: 1, signatures: 22, accountedNonce: 7 },
+      });
+      const approval = await quote(pq, params());
+      await pq.sign(params(), CHAIN_ID, approval);
+      const replacement = params({ maxFeePerGas: '0x88359400' });
+      await pq.sign(replacement, CHAIN_ID, await quote(pq, replacement));
+      assert.equal(pq.getRecord().signatures, 24);
+      assert.equal(pq.getRecord().accountedNonce, 8);
+      await pq.syncSignatureUsage(ACCOUNT, CHAIN_ID, keyHash);
+      await pq.syncSignatureUsage(ACCOUNT, CHAIN_ID, keyHash);
+      assert.equal(pq.getRecord().signatures, 26);
+      assert.equal(pq.getRecord().signatureHistoryUncertain, true);
+      await assert.rejects(
+        pq.sign(params(), CHAIN_ID, approval),
+        /Signature history changed/u,
+      );
+      assert.equal((await quote(pq, params())).signatureHistoryUncertain, true);
+    });
+
     it('will not sign without a matching key and sufficient approved budget', async function () {
       const { pq, signatures } = create();
       await assert.rejects(pq.sign(params(), CHAIN_ID), /approval/u);
@@ -522,30 +597,44 @@ describe('PostQuantumTransactions', function () {
     });
   });
 
-  describe('frameReceiptSucceeded', function () {
-    it('requires every frame to succeed', function () {
+  describe('receipt validation', function () {
+    const ok = { status: '0x1' };
+
+    it('checks ordinary receipts separately from three-frame receipts', function () {
+      assert.equal(ordinaryReceiptSucceeded(ok), true);
+      assert.equal(ordinaryReceiptSucceeded({ status: '0x0' }), false);
+      const receipt = { ...ok, frameReceipts: [ok, ok, ok] };
+      assert.equal(ordinaryReceiptSucceeded(receipt), false);
+      assert.equal(frameReceiptSucceeded(receipt), true);
+      assert.equal(frameReceiptSucceeded(ok), false);
+    });
+
+    it('rejects failed, empty, partial, malformed or skipped frames', function () {
       assert.equal(frameReceiptSucceeded(null), false);
-      assert.equal(frameReceiptSucceeded({ status: '0x1' }), true);
-      assert.equal(frameReceiptSucceeded({ status: '0x0' }), false);
-      assert.equal(
-        frameReceiptSucceeded({
-          status: '0x1',
-          frameReceipts: [{ status: '0x1' }, { status: '0x1' }],
-        }),
-        true,
-      );
-      assert.equal(
-        frameReceiptSucceeded({
-          status: '0x1',
-          frameReceipts: [{ status: '0x1' }, { status: '0x0' }],
-        }),
-        false,
-      );
-      // Skipped frames of a failed atomic batch report status 2.
-      assert.equal(
-        frameReceiptSucceeded({ frameReceipts: [{ status: '0x2' }] }),
-        false,
-      );
+      for (const frames of [
+        null,
+        {},
+        [],
+        [ok, ok],
+        [ok, ok, ok, ok],
+        Array(3),
+        [ok, null, ok],
+        [ok, {}, ok],
+        [ok, { status: true }, ok],
+        [ok, { status: '0x0' }, ok],
+        [ok, ok, { status: '0x2' }],
+      ]) {
+        assert.equal(
+          frameReceiptSucceeded({ ...ok, frameReceipts: frames }),
+          false,
+        );
+      }
+      for (const status of ['0x0', undefined, true]) {
+        assert.equal(
+          frameReceiptSucceeded({ status, frameReceipts: [ok, ok, ok] }),
+          false,
+        );
+      }
     });
   });
 

@@ -26,6 +26,7 @@ import {
 } from '../../../../app/scripts/lib/pq/frame-transaction';
 import {
   LeanSphincsKey,
+  SIGNATURE_LIMIT,
   verify,
 } from '../../../../app/scripts/lib/pq/leansphincs';
 
@@ -125,6 +126,7 @@ class FakeChain {
       return frame.mode !== MODE.SENDER || callOk ? '0x1' : '0x0';
     };
     this.receipts[hash] = {
+      transactionHash: hash,
       status: ok ? '0x1' : '0x0',
       frameReceipts: tx.frames.map((frame) => ({ status: frameStatus(frame) })),
     };
@@ -161,7 +163,15 @@ class FakeChain {
     this.balance[from] -= value;
     this.balance[to] = (this.balance[to] ?? 0n) + value;
     this.nonce[from] = (this.nonce[from] ?? 0) + 1;
-    this.receipts[hash] = { status: '0x1' };
+    this.receipts[hash] = { transactionHash: hash, status: '0x1' };
+    if (
+      !txParams.authorizationList &&
+      this.getCode(from) === ecdsaDisabledDelegation()
+    ) {
+      this.receipts[hash].frameReceipts = Array.from({ length: 3 }, () => ({
+        status: '0x1',
+      }));
+    }
     return hash;
   }
 }
@@ -220,6 +230,10 @@ describe('PostQuantumMigrationController', function () {
         query: chain.query.bind(chain),
         isEnabled: () => true,
         getKey: keyringController.getPostQuantumKey,
+        getRecord: (address, chainId) =>
+          preferencesController.getPostQuantumAccount(chainId, address),
+        setRecord: (address, chainId, record) =>
+          preferencesController.setPostQuantumAccount(chainId, address, record),
       }),
       txStateManager: {
         getPendingTransactions: () => pending,
@@ -259,7 +273,7 @@ describe('PostQuantumMigrationController', function () {
             id,
             status: 'submitted',
             hash,
-            txParams,
+            txParams: approved,
             ...(migrated ? { postQuantum: { keyHash, hash } } : {}),
           };
         })();
@@ -361,6 +375,43 @@ describe('PostQuantumMigrationController', function () {
   });
 
   describe('prepare', function () {
+    it('enforces the signature limit before the probe and again before the canary', async function () {
+      const records = {
+        [`${CHAIN_ID}:${ACCOUNT}`]: { signatures: SIGNATURE_LIMIT, keyHash },
+      };
+      const { controller, chain, proposals } = createHarness({ records });
+      await assert.rejects(controller.prepare(ACCOUNT), /signature limit/u);
+      assert.equal(proposals.length, 0);
+
+      const almostSpent = createHarness({
+        approve: (_, purpose) => {
+          if (purpose === 'postQuantumPurposeFundCanary') {
+            almostSpent.records[`${CHAIN_ID}:${ACCOUNT}`].signatures =
+              SIGNATURE_LIMIT;
+          }
+          return true;
+        },
+      });
+      await assert.rejects(
+        almostSpent.controller.prepare(ACCOUNT),
+        /signature limit/u,
+      );
+      assert.equal(chain.rawFrameTransactions.length, 0);
+      assert.equal(almostSpent.chain.rawFrameTransactions.length, 0);
+    });
+
+    it('counts a discarded canary, and counts the deterministic probe only once', async function () {
+      const { controller, chain, records } = createHarness();
+      chain.rejectFrames = true;
+      await assert.rejects(controller.prepare(ACCOUNT), /did not accept/u);
+      assert.equal(records[`${CHAIN_ID}:${ACCOUNT}`].signatures, 2);
+      chain.rejectFrames = false;
+      await controller.prepare(ACCOUNT);
+      assert.equal(records[`${CHAIN_ID}:${ACCOUNT}`].signatures, 3);
+      await controller.prepare(ACCOUNT);
+      assert.equal(records[`${CHAIN_ID}:${ACCOUNT}`].signatures, 3);
+    });
+
     it('deploys the contracts and proves the key with a canary, without migrating', async function () {
       const { controller, chain } = createHarness();
       const info = await controller.prepare(ACCOUNT);
@@ -456,6 +507,40 @@ describe('PostQuantumMigrationController', function () {
   });
 
   describe('complete', function () {
+    it('invalidates a missing or mismatched canary before proposing migration', async function () {
+      const { controller, chain, proposals } = createHarness();
+      const { progress } = await controller.prepare(ACCOUNT);
+      const before = proposals.length;
+      chain.receipts[progress.canaryTransaction].transactionHash =
+        chain.nextHash();
+      await assert.rejects(
+        controller.complete(ACCOUNT),
+        /no longer confirmed/u,
+      );
+      assert.equal(proposals.length, before);
+      assert.equal((await controller.getInfo(ACCOUNT)).progress.ready, false);
+    });
+
+    it('rechecks the canary after approval before issuing any authorization', async function () {
+      const { controller, chain, authorizations } = createHarness({
+        approve: (_, purpose) => {
+          if (purpose === 'postQuantumPurposeMigrate') {
+            const { canaryTransaction } = controller._getProgress(ACCOUNT);
+            delete chain.receipts[canaryTransaction];
+          }
+          return true;
+        },
+      });
+      await controller.prepare(ACCOUNT);
+      await assert.rejects(
+        controller.complete(ACCOUNT),
+        /no longer confirmed/u,
+      );
+      assert.deepEqual(authorizations, []);
+      assert.equal(chain.getCode(ACCOUNT), '0x');
+      assert.equal((await controller.getInfo(ACCOUNT)).progress.ready, false);
+    });
+
     it('reports each step, and what it is doing within it, as it goes', async function () {
       const { controller } = createHarness();
       const seen = [];
@@ -675,7 +760,12 @@ describe('PostQuantumMigrationController', function () {
       assert.equal(record.keyHash, keyHash);
       assert.equal(record.template, ACCOUNT_TEMPLATE_ADDRESS);
       assert.ok(record.migratedAt > 0);
-      assert.equal(record.signatures, 1, 'the canary signature is counted');
+      assert.equal(
+        record.signatures,
+        2,
+        'the fixed probe and the canary are counted',
+      );
+      assert.equal(record.accountedNonce, nonce + 2);
       assert.deepEqual(records[`${CHAIN_ID}:${ACCOUNT}`], record);
       const info = await controller.getInfo(ACCOUNT);
       assert.equal(info.progress.step, 'done');

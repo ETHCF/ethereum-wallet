@@ -15,7 +15,10 @@
 import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 
-import { frameReceiptSucceeded } from './transactions/post-quantum';
+import {
+  frameReceiptSucceeded,
+  ordinaryReceiptSucceeded,
+} from './transactions/post-quantum';
 import {
   ACCOUNT_RUNTIME_HEX,
   ACCOUNT_TEMPLATE_ADDRESS,
@@ -90,6 +93,7 @@ export default class PostQuantumMigrationController {
    * @param {object} opts.keyringController - The keyring controller.
    * @param {object} opts.preferencesController - The preferences controller.
    * @param {object} opts.txController - The transaction controller.
+   * @param {Function} [opts.onMigrated] - Called once the chain confirms migration.
    * @param {Function} [opts.sleep] - Waits; replaced in tests.
    */
   constructor({
@@ -99,6 +103,7 @@ export default class PostQuantumMigrationController {
     keyringController,
     preferencesController,
     txController,
+    onMigrated,
     sleep: wait = sleep,
   }) {
     this.query = query;
@@ -107,6 +112,7 @@ export default class PostQuantumMigrationController {
     this.keyringController = keyringController;
     this.preferencesController = preferencesController;
     this.txController = txController;
+    this.onMigrated = onMigrated;
     this.sleep = wait;
     this.store = new ObservableStore({ postQuantumMigration: {} });
     this._running = new Set();
@@ -279,9 +285,23 @@ export default class PostQuantumMigrationController {
     const receipt = await context.query('eth_getTransactionReceipt', [
       canary.transaction,
     ]);
-    return receipt && frameReceiptSucceeded(receipt)
+    return frameReceiptSucceeded(receipt) &&
+      sameHex(receipt.transactionHash, canary.transaction)
       ? canary.transaction
       : undefined;
+  }
+
+  async _requireCanary(address, pq, context, expectedHash) {
+    const hash = await this._passedCanary(address, pq, context);
+    if (!hash || !sameHex(hash, expectedHash)) {
+      this._setProgress(address, {
+        ready: false,
+        canaryTransaction: undefined,
+      });
+      throw new Error(
+        'The canary transaction is no longer confirmed. Run the safety checks again.',
+      );
+    }
   }
 
   _rememberCanary(address, keyHash, transaction, context) {
@@ -369,13 +389,6 @@ export default class PostQuantumMigrationController {
 
   async _preflight(address, context) {
     const pq = await this._migrationKey(address, context);
-    // The key must verify its own signature before anything depends on it.
-    // Signing is deterministic, so a fixed probe uses up no more of the key's
-    // signature budget however often it is signed.
-    const probe = new TextEncoder().encode(PROBE_MESSAGE);
-    if (!verify(pq.key.publicKey, probe, pq.key.sign(probe))) {
-      throw new Error('The post-quantum key failed its self-check');
-    }
     const code = await context.query('eth_getCode', [address, 'latest']);
     const kind = classifyAccountCode(code);
     if (kind === 'migrated') {
@@ -391,6 +404,24 @@ export default class PostQuantumMigrationController {
         'This account has pending transactions. Wait for them to confirm.',
       );
     }
+    // The key must verify its own signature before anything depends on it.
+    // Signing is deterministic, so a fixed probe uses up no more of the key's
+    // signature budget however often it is signed.
+    const probe = new TextEncoder().encode(PROBE_MESSAGE);
+    this.txController.postQuantum.reserveSignature(
+      address,
+      context.chainId,
+      pq.keyHash,
+      { probe: true },
+    );
+    if (!verify(pq.key.publicKey, probe, pq.key.sign(probe))) {
+      throw new Error('The post-quantum key failed its self-check');
+    }
+    this.txController.postQuantum.checkSignatureBudget(
+      address,
+      context.chainId,
+      pq.keyHash,
+    );
     return pq;
   }
 
@@ -448,6 +479,13 @@ export default class PostQuantumMigrationController {
   }
 
   async _runCanary(address, pq, context) {
+    // Leave capacity for a transaction after the irreversible migration.
+    this.txController.postQuantum.checkSignatureBudget(
+      address,
+      context.chainId,
+      pq.keyHash,
+      2,
+    );
     const salt = canarySalt(pq.keyHash);
     const canary = await this._deployContract(
       context,
@@ -544,18 +582,22 @@ export default class PostQuantumMigrationController {
     }
     context.assertCurrent();
     this._setProgress(address, { detail: 'signingCanary' });
+    postQuantum.checkSignatureBudget(address, context.chainId, pq.keyHash, 2);
+    postQuantum.reserveSignature(address, context.chainId, pq.keyHash);
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     if (!verifyLeanSphincsProofs(signed, verify)) {
       throw new Error('The canary transaction does not verify');
     }
-    this._recordSignature(address, chainId);
     const hash = bytesToHex(computeTxHash(signed));
     await context.query('eth_sendRawTransaction', [
       bytesToHex(serializeFrameTransaction(signed)),
     ]);
     this._setProgress(address, { detail: 'confirmingCanary' });
     const receipt = await this._waitForReceipt(hash, context);
-    if (!frameReceiptSucceeded(receipt)) {
+    if (
+      !frameReceiptSucceeded(receipt) ||
+      !sameHex(receipt.transactionHash, hash)
+    ) {
       throw new Error(
         `The chain did not accept a transaction signed with this post-quantum key (${hash}). Nothing was migrated.`,
       );
@@ -602,6 +644,12 @@ export default class PostQuantumMigrationController {
         );
       }
 
+      await this._requireCanary(
+        address,
+        pq,
+        context,
+        progress.canaryTransaction,
+      );
       this._setProgress(address, {
         step: 'migrate',
         detail: 'sendingMigration',
@@ -624,7 +672,20 @@ export default class PostQuantumMigrationController {
           delegation: {
             address: MIGRATOR_ADDRESS,
             sign: async (nonce) => {
+              // A reorg can remove the test transaction while the approval
+              // window is open. Check again under the nonce lock.
+              await this._requireCanary(
+                address,
+                pq,
+                context,
+                progress.canaryTransaction,
+              );
               context.assertCurrent();
+              this.txController.postQuantum.checkSignatureBudget(
+                address,
+                context.chainId,
+                pq.keyHash,
+              );
               const authorization =
                 await this.keyringController.signEip7702Authorization(
                   address,
@@ -658,24 +719,30 @@ export default class PostQuantumMigrationController {
       }, 'The account did not migrate as expected. Check it on the explorer before sending anything.');
 
       context.assertCurrent();
+      const prior = this.preferencesController.getPostQuantumAccount(
+        context.chainId,
+        address,
+      );
       const record = {
+        ...prior,
         keyHash: pq.keyHash,
         template: ACCOUNT_TEMPLATE_ADDRESS,
         hbkd: pq.hbkd,
         migratedAt: Date.now(),
         migrationTransaction: migration.hash,
         canaryTransaction: progress.canaryTransaction,
-        signatures:
-          this.preferencesController.getPostQuantumAccount(
-            context.chainId,
-            address,
-          )?.signatures ?? 0,
+        // This self-authorization consumes both the outer and delegation nonces.
+        accountedNonce: Math.max(
+          prior?.accountedNonce ?? 0,
+          Number(migration.txParams.nonce) + 2,
+        ),
       };
       this.preferencesController.setPostQuantumAccount(
         context.chainId,
         address,
         record,
       );
+      this.onMigrated?.(address, context.chainId);
 
       // The first frame transaction from the account itself, through the
       // wallet's normal signing path.
@@ -709,18 +776,6 @@ export default class PostQuantumMigrationController {
         context.chainId,
         address,
       );
-    });
-  }
-
-  _recordSignature(address, chainId) {
-    const chain = `0x${Number(chainId).toString(16)}`;
-    const record = this.preferencesController.getPostQuantumAccount(
-      chain,
-      address,
-    );
-    this.preferencesController.setPostQuantumAccount(chain, address, {
-      ...record,
-      signatures: (record?.signatures ?? 0) + 1,
     });
   }
 
@@ -775,7 +830,10 @@ export default class PostQuantumMigrationController {
       );
     }
     const receipt = await this._waitForReceipt(txMeta.hash, context);
-    if (!frameReceiptSucceeded(receipt)) {
+    const succeeded = txMeta.postQuantum
+      ? frameReceiptSucceeded
+      : ordinaryReceiptSucceeded;
+    if (!succeeded(receipt) || !sameHex(receipt.transactionHash, txMeta.hash)) {
       throw new Error(`Transaction ${txMeta.hash} failed`);
     }
     return this.txController.txStateManager.getTx(txMeta.id) ?? txMeta;

@@ -538,7 +538,22 @@ export default class TransactionController extends EventEmitter {
     if (!this.postQuantum) {
       return { status: POST_QUANTUM_STATUS.NONE };
     }
+    const { networkGeneration } = this;
+    const chainId = this.getChainId();
+    const check = () => this.assertNetworkGeneration(networkGeneration);
     const status = await this.postQuantum.getStatus(address);
+    check();
+    if (status.status === POST_QUANTUM_STATUS.MIGRATED) {
+      // Discovery may not have run yet after restoring a wallet. Refresh
+      // before quoting and signing, including changes from another device.
+      await this.postQuantum.syncSignatureUsage(
+        address,
+        chainId,
+        status.keyHash,
+        check,
+      );
+      check();
+    }
     if (status.status === POST_QUANTUM_STATUS.FOREIGN) {
       throw new Error(
         'This account is controlled by a post-quantum key this wallet does not hold on this network',
@@ -1218,6 +1233,8 @@ export default class TransactionController extends EventEmitter {
       (stored.loadingDefaults ||
         !stored.postQuantum.maxFee ||
         stored.postQuantum.maxFee !== txMeta.postQuantum?.maxFee ||
+        Boolean(stored.postQuantum.signatureHistoryUncertain) !==
+          Boolean(txMeta.postQuantum?.signatureHistoryUncertain) ||
         !isEqual(reviewed, txMeta.txParams))
     ) {
       throw new Error(

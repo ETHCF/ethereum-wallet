@@ -14,7 +14,6 @@ export default class AddRecipient extends Component {
     query: PropTypes.string,
     ownedAccounts: PropTypes.array,
     addressBook: PropTypes.array,
-    updateGas: PropTypes.func,
     updateSendTo: PropTypes.func,
     ensResolution: PropTypes.string,
     ensResolutionName: PropTypes.string,
@@ -59,10 +58,7 @@ export default class AddRecipient extends Component {
   };
 
   selectRecipient = (to, nickname = '') => {
-    const { updateSendTo, updateGas } = this.props;
-
-    updateSendTo(to, nickname);
-    updateGas({ to });
+    this.props.updateSendTo(to, nickname);
   };
 
   searchForContacts = () => {

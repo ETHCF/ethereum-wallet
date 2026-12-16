@@ -72,11 +72,10 @@ export class PostQuantumTransactions {
    * the selected chain (a post-quantum chain, such as hegota-devnet-0).
    * @param {Function} opts.getKey - (address) => Promise of the account's
    * post-quantum key (see ModernKeyringController#getPostQuantumKey).
-   * @param {Function} [opts.onSignature] - (address, chainId) => called after
-   * each signature, to count them.
-   * @param {Function} [opts.getRecord] - (address, chainId) => the wallet's
+   * @param {Function} [opts.getKeyUsage] - Highest recorded count for this key.
+   * @param {Function} opts.getRecord - (address, chainId) => the wallet's
    * record of the account's migration, if any.
-   * @param {Function} [opts.setRecord] - (address, chainId, record) => saves
+   * @param {Function} opts.setRecord - (address, chainId, record) => saves
    * that record.
    * @param {number} [opts.recipientLookupTimeoutMs] - How long to wait for the
    * recipient lookup before reserving its state gas.
@@ -85,7 +84,7 @@ export class PostQuantumTransactions {
     query,
     isEnabled,
     getKey,
-    onSignature,
+    getKeyUsage = () => 0,
     getRecord,
     setRecord,
     recipientLookupTimeoutMs = RECIPIENT_LOOKUP_TIMEOUT_MS,
@@ -94,9 +93,9 @@ export class PostQuantumTransactions {
     this.recipientLookupTimeoutMs = recipientLookupTimeoutMs;
     this.isEnabled = isEnabled;
     this.getKey = getKey;
-    this.onSignature = onSignature ?? (() => undefined);
-    this.getRecord = getRecord ?? (() => undefined);
-    this.setRecord = setRecord ?? (() => undefined);
+    this.getKeyUsage = getKeyUsage;
+    this.getRecord = getRecord;
+    this.setRecord = setRecord;
   }
 
   /**
@@ -108,9 +107,10 @@ export class PostQuantumTransactions {
    *
    * @param {string} address - The account.
    * @param {string} chainId - The selected chain's ID.
+   * @param {Function} [assertCurrent] - Checks the original network and vault.
    * @returns {Promise<boolean>} Whether a record was added.
    */
-  async recordIfMigrated(address, chainId) {
+  async recordIfMigrated(address, chainId, assertCurrent) {
     const existing = this.getRecord(address, chainId);
     if (!this.isEnabled() || existing?.migratedAt) {
       return false;
@@ -119,28 +119,51 @@ export class PostQuantumTransactions {
     if (status !== POST_QUANTUM_STATUS.MIGRATED) {
       return false;
     }
+    return this.syncSignatureUsage(address, chainId, keyHash, assertCurrent);
+  }
+
+  // Called only after checking the on-chain delegation and key. Each new
+  // nonce beyond the ones signed here represents at least one additional
+  // use. A nonce alone can never reveal discarded or replaced signatures.
+  async syncSignatureUsage(address, chainId, keyHash, assertCurrent) {
     const pq = await this.getKey(address);
-    // Every signature the key made sent a transaction from the account, so
-    // its nonce (which also counts the ECDSA transactions before migrating)
-    // is at least the number of signatures, give or take the canary's.
-    const nonce = await this.query('eth_getTransactionCount', [
+    if (pq.keyHash !== keyHash) {
+      throw new Error('The post-quantum signing key changed');
+    }
+    const result = await this.query('eth_getTransactionCount', [
       address,
       'latest',
     ]);
-    if (!isHexQuantity(nonce)) {
+    assertCurrent?.();
+    if (!isHexQuantity(result) || !Number.isSafeInteger(Number(result))) {
       throw new Error('The node returned a malformed nonce');
     }
+    const nonce = Number(result);
+    // Re-read after the RPC. Another signing operation may have reserved a
+    // signature or recorded the migration while the lookup was pending.
+    const record = this.getRecord(address, chainId);
+    const known = record?.keyHash === keyHash && record.migratedAt;
+    const previous = known ? record.accountedNonce : undefined;
+    if (Number.isSafeInteger(previous) && nonce <= previous) {
+      return false;
+    }
+    const count = this._signatureCount(record, keyHash);
+    // Include the fixed self-test and a canary on recovery. The nonce also
+    // includes earlier ECDSA transactions, so this deliberately errs high.
+    const signatures = Number.isSafeInteger(previous)
+      ? count + (nonce - previous)
+      : Math.max(count, nonce + 2);
     this.setRecord(address, chainId, {
-      ...existing,
+      ...record,
       keyHash,
       template: ACCOUNT_TEMPLATE_ADDRESS,
       hbkd: pq.hbkd,
-      // When the wallet found it; the migration itself was earlier.
-      migratedAt: Date.now(),
-      detected: true,
-      signatures: Math.max(existing?.signatures ?? 0, Number(BigInt(nonce))),
+      ...(!known && { migratedAt: Date.now(), detected: true }),
+      signatures,
+      accountedNonce: nonce,
+      signatureHistoryUncertain: true,
     });
-    return true;
+    return !known;
   }
 
   /**
@@ -338,30 +361,59 @@ export class PostQuantumTransactions {
       publicKey,
       { recipientExists: exists },
     );
-    const signatures = this._nextSignatureCount(txParams.from, chainId);
+    const record = this.getRecord(txParams.from, chainId);
+    const signatures = this.checkSignatureBudget(
+      txParams.from,
+      chainId,
+      record?.keyHash,
+    );
     return {
       recipientExists: exists,
       maxGas,
       maxFee: `0x${maxFee.toString(16)}`,
       nearSignatureLimit: isNearSignatureLimit(signatures),
+      signatureHistoryUncertain: Boolean(record?.signatureHistoryUncertain),
     };
   }
 
-  /**
-   * The count of signatures the account's key will have made with one more,
-   * which must stay within the scheme's limit.
-   *
-   * @private
-   * @param {string} address - The account.
-   * @param {number} chainId - The chain ID.
-   * @returns {number} The count.
-   */
-  _nextSignatureCount(address, chainId) {
-    const record = this.getRecord(address, chainId);
-    const signatures = (record?.signatures ?? 0) + 1;
-    if (signatures > SIGNATURE_LIMIT) {
+  _signatureCount(record, keyHash) {
+    const count = Math.max(record?.signatures ?? 0, this.getKeyUsage(keyHash));
+    if (!Number.isSafeInteger(count) || count < 0) {
+      throw new Error('Invalid post-quantum signature count');
+    }
+    return count;
+  }
+
+  checkSignatureBudget(address, chainId, keyHash, required = 1) {
+    const count = this._signatureCount(
+      this.getRecord(address, chainId),
+      keyHash,
+    );
+    if (count + required > SIGNATURE_LIMIT) {
       throw new Error('This post-quantum key has reached its signature limit');
     }
+    return count + required;
+  }
+
+  // Read and reserve synchronously immediately before signing. A failed
+  // verification, broadcast or replacement never refunds a signature.
+  reserveSignature(address, chainId, keyHash, { probe = false, nonce } = {}) {
+    const record = this.getRecord(address, chainId);
+    const signatures = this.checkSignatureBudget(address, chainId, keyHash);
+    // Every self-test signs the same deterministic message with the same key.
+    if (probe && record?.keyHash === keyHash && record.probeCounted) {
+      return signatures - 1;
+    }
+    this.setRecord(address, chainId, {
+      ...record,
+      keyHash,
+      signatures,
+      ...(probe && { probeCounted: true }),
+      ...(nonce !== undefined &&
+        Number(nonce) === record?.accountedNonce && {
+          accountedNonce: Number(nonce) + 1,
+        }),
+    });
     return signatures;
   }
 
@@ -376,7 +428,7 @@ export class PostQuantumTransactions {
    */
   async sign(txParams, chainId, approval) {
     // Checked before signing: a signature past the limit weakens the key.
-    const signatures = this._nextSignatureCount(txParams.from, chainId);
+    this.checkSignatureBudget(txParams.from, chainId, approval?.keyHash);
     const pq = await this.getKey(txParams.from);
     if (!approval?.maxFee || approval.keyHash !== pq.keyHash) {
       throw new Error('Missing post-quantum fee or key approval');
@@ -394,12 +446,26 @@ export class PostQuantumTransactions {
         'The post-quantum fee exceeds the approved maximum. Submit the transaction again.',
       );
     }
+    const record = this.getRecord(txParams.from, chainId);
+    if (
+      record?.signatureHistoryUncertain &&
+      !approval.signatureHistoryUncertain
+    ) {
+      throw new Error(
+        'Signature history changed. Review the transaction again.',
+      );
+    }
+    const signatures = this.reserveSignature(
+      txParams.from,
+      chainId,
+      pq.keyHash,
+      { nonce: txParams.nonce },
+    );
     const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
     // Check the whole transaction as the protocol will before sending it.
     if (!verifyLeanSphincsProofs(signed, verify)) {
       throw new Error('The post-quantum signature does not verify');
     }
-    this.onSignature(txParams.from, chainId);
     return {
       rawTx: bytesToHex(serializeFrameTransaction(signed)),
       hash: bytesToHex(computeTxHash(signed)),
@@ -412,19 +478,25 @@ export class PostQuantumTransactions {
   }
 }
 
-/**
- * Whether a receipt shows every frame succeeded. Frame transaction receipts
- * carry a status per frame; the top-level status is derived.
- *
- * @param {object} receipt - A transaction receipt.
- * @returns {boolean} Whether the transaction did what was approved.
- */
+function succeeded(status) {
+  return status === '0x1' || status === 1;
+}
+
+export function ordinaryReceiptSucceeded(receipt) {
+  return (
+    succeeded(receipt?.status) &&
+    (receipt.frameReceipts === undefined || receipt.frameReceipts === null)
+  );
+}
+
+// buildLeanSphincsTransaction emits exactly PROOF, VERIFY and SENDER. A
+// successful outer status alone does not prove that the call took effect.
 export function frameReceiptSucceeded(receipt) {
-  if (!receipt) {
-    return false;
-  }
-  if (Array.isArray(receipt.frameReceipts)) {
-    return receipt.frameReceipts.every((frame) => Number(frame.status) === 1);
-  }
-  return Number(receipt.status) === 1;
+  const frames = receipt?.frameReceipts;
+  return (
+    succeeded(receipt?.status) &&
+    Array.isArray(frames) &&
+    frames.length === 3 &&
+    [0, 1, 2].every((index) => succeeded(frames[index]?.status))
+  );
 }

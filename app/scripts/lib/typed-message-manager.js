@@ -130,6 +130,7 @@ export default class TypedMessageManager extends BaseMessageManager {
     const msgId = createId();
     this.addMsg({
       id: msgId,
+      chainId: this.getChainId(),
       msgParams,
       time: new Date().getTime(),
       status: 'unapproved',

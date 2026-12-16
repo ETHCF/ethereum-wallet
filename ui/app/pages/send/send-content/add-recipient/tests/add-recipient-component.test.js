@@ -7,7 +7,6 @@ import Dialog from '../../../../../components/ui/dialog';
 import AddRecipient from '../add-recipient.component';
 
 const propsMethodSpies = {
-  updateGas: sinon.spy(),
   updateSendTo: sinon.spy(),
   updateSendToError: sinon.spy(),
   updateSendToWarning: sinon.spy(),
@@ -26,7 +25,6 @@ describe('AddRecipient Component', function () {
         to="mockTo"
         toAccounts={['mockAccount']}
         toDropdownOpen={false}
-        updateGas={propsMethodSpies.updateGas}
         updateSendTo={propsMethodSpies.updateSendTo}
         updateSendToError={propsMethodSpies.updateSendToError}
         updateSendToWarning={propsMethodSpies.updateSendToWarning}
@@ -58,7 +56,6 @@ describe('AddRecipient Component', function () {
     propsMethodSpies.updateSendTo.resetHistory();
     propsMethodSpies.updateSendToError.resetHistory();
     propsMethodSpies.updateSendToWarning.resetHistory();
-    propsMethodSpies.updateGas.resetHistory();
   });
 
   describe('selectRecipient', function () {
@@ -70,12 +67,6 @@ describe('AddRecipient Component', function () {
         'mockTo2',
         'mockNickname',
       ]);
-    });
-
-    it('should call updateGas if there is no to error', function () {
-      assert.equal(propsMethodSpies.updateGas.callCount, 0);
-      instance.selectRecipient(false);
-      assert.equal(propsMethodSpies.updateGas.callCount, 1);
     });
   });
 

@@ -1536,6 +1536,120 @@ describe('EcfWalletController', function () {
       );
     });
 
+    const signer = '0x1111111111111111111111111111111111111111';
+    const other = '0x2222222222222222222222222222222222222222';
+
+    function queueSignature(typed, from = signer) {
+      const manager = typed
+        ? ecfWalletController.typedMessageManager
+        : ecfWalletController.personalMessageManager;
+      const data = typed
+        ? [{ name: 'test', type: 'string', value: 'hello' }]
+        : '0x01';
+      const result = manager
+        .addUnapprovedMessageAsync(
+          { from, data },
+          { origin: 'https://example.com' },
+          'V1',
+        )
+        .catch((error) => error);
+      return { message: manager.messages.at(-1), result };
+    }
+
+    ['signPersonalMessage', 'signTypedMessage'].forEach((method) => {
+      it(`rechecks the stored account at ${method} approval and settles the dapp request`, async function () {
+        selectChain(HEGOTA);
+        const { message, result } = queueSignature(
+          method === 'signTypedMessage',
+        );
+        const status = sandbox
+          .stub(ecfWalletController.postQuantumTransactions, 'getStatus')
+          .resolves({ status: 'migrated' });
+        const sign = sandbox.stub(
+          ecfWalletController.keyringController,
+          method,
+        );
+        await assert.rejects(
+          ecfWalletController[method]({ ecfWalletId: message.id, from: other }),
+          /cannot produce ECDSA signatures/u,
+        );
+        assert.equal(status.firstCall.args[0], signer);
+        assert.equal(sign.callCount, 0);
+        assert.equal(message.status, 'errored');
+        assert.match(
+          (await result).message,
+          /cannot produce ECDSA signatures/u,
+        );
+      });
+    });
+
+    it('clears only the migrated account’s pending messages on the affected chain', async function () {
+      const chainId = sandbox
+        .stub(ecfWalletController.networkController, 'getChainId')
+        .returns('0x1');
+      const mainnet = queueSignature(false);
+      chainId.returns(HEGOTA);
+      const personal = queueSignature(false);
+      const typed = queueSignature(true);
+      const unrelated = queueSignature(false, other);
+      ecfWalletController.postQuantumMigrationController.onMigrated(
+        signer,
+        HEGOTA,
+      );
+      for (const { message, result } of [personal, typed]) {
+        assert.equal(message.status, 'errored');
+        assert.match(
+          (await result).message,
+          /cannot produce ECDSA signatures/u,
+        );
+      }
+      for (const { message } of [mainnet, unrelated]) {
+        assert.equal(message.status, 'unapproved');
+        ecfWalletController.personalMessageManager.rejectMsg(message.id);
+      }
+    });
+
+    it('refuses an approval if migration finishes during the status lookup', async function () {
+      selectChain(HEGOTA);
+      const { message } = queueSignature(false);
+      sandbox
+        .stub(ecfWalletController.postQuantumTransactions, 'getStatus')
+        .callsFake(async () => {
+          ecfWalletController.preferencesController.setPostQuantumAccount(
+            HEGOTA,
+            signer,
+            { migratedAt: 1 },
+          );
+          return { status: 'none' };
+        });
+      const sign = sandbox.stub(
+        ecfWalletController.keyringController,
+        'signPersonalMessage',
+      );
+      await assert.rejects(
+        ecfWalletController.signPersonalMessage({ ecfWalletId: message.id }),
+        /cannot produce ECDSA signatures/u,
+      );
+      assert.equal(sign.callCount, 0);
+    });
+
+    it('cannot bypass the check by changing networks after queueing', async function () {
+      const chainId = sandbox
+        .stub(ecfWalletController.networkController, 'getChainId')
+        .returns(HEGOTA);
+      const { message } = queueSignature(false);
+      const sign = sandbox.stub(
+        ecfWalletController.keyringController,
+        'signPersonalMessage',
+      );
+      chainId.returns('0x1');
+      await assert.rejects(
+        ecfWalletController.signPersonalMessage({ ecfWalletId: message.id }),
+        /Network changed/u,
+      );
+      assert.equal(sign.callCount, 0);
+    });
+
     it('checks every account for a migration the wallet has no record of', async function () {
       selectChain(HEGOTA);
       sandbox.stub(ecfWalletController, 'isUnlocked').returns(true);
@@ -1550,11 +1664,14 @@ describe('EcfWalletController', function () {
       recordIfMigrated.withArgs('0xb').rejects(new Error('rpc down'));
       recordIfMigrated.resolves(true);
       await ecfWalletController.syncPostQuantumAccounts();
-      assert.deepEqual(recordIfMigrated.args, [
-        ['0xa', HEGOTA],
-        ['0xb', HEGOTA],
-        ['0xc', HEGOTA],
-      ]);
+      assert.deepEqual(
+        recordIfMigrated.args.map(([address, chain]) => [address, chain]),
+        [
+          ['0xa', HEGOTA],
+          ['0xb', HEGOTA],
+          ['0xc', HEGOTA],
+        ],
+      );
     });
 
     it('checks nothing off a post-quantum chain or while locked', async function () {

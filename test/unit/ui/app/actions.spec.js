@@ -522,6 +522,38 @@ describe('Actions', function () {
   });
 
   describe('#updatedGasData', function () {
+    it('ignores slow gas estimates and errors from previous recipients', async function () {
+      const pending = [];
+      const getCode = sinon
+        .stub(global.ethQuery, 'getCode')
+        .callsFake((_to, callback) => pending.push(callback));
+      try {
+        const store = mockStore();
+        const send = (digit) =>
+          store.dispatch(
+            actions.updateGasData({ to: `0x${digit.repeat(40)}` }),
+          );
+        const old = send('1');
+        const staleError = send('2');
+        const latest = send('3');
+        pending[0](null, '0x');
+        await old;
+        assert.deepEqual(
+          store.getActions().map(({ type }) => type),
+          Array(3).fill('GAS_LOADING_STARTED'),
+        );
+        pending[2](null, '0x');
+        await latest;
+        const afterLatest = store.getActions().slice();
+        assert.equal(afterLatest.at(-1).type, 'GAS_LOADING_FINISHED');
+        pending[1](new Error('stale'));
+        await staleError;
+        assert.deepEqual(store.getActions(), afterLatest);
+      } finally {
+        getCode.restore();
+      }
+    });
+
     it('holds the send form when the gas limit cannot be estimated', async function () {
       const getCode = sinon
         .stub(global.ethQuery, 'getCode')

@@ -260,6 +260,7 @@ export default function PostQuantumMigrationModal() {
         <p className="post-quantum-migration__intro">
           {t('postQuantumMigrateIntro', [name])}
         </p>
+        <p>{t('postQuantumSingleDevice')}</p>
 
         {info ? (
           <dl className="post-quantum-migration__key">

@@ -325,6 +325,29 @@ describe('Send Component', function () {
   });
 
   describe('updateGas', function () {
+    it('estimates for each new ETH recipient, including manual input and editing', function () {
+      const { updateAndSetGasLimit } = propsMethodSpies;
+      const first = '0x80F061544cC398520615B5d3e7A3BedD70cd4510';
+      const second = '0x70F061544cC398520615B5d3e7A3BedD70cd4510';
+      wrapper.setProps({
+        sendToken: null,
+        updateSendTo: (to) => wrapper.setProps({ to }),
+      });
+      updateAndSetGasLimit.resetHistory();
+      wrapper.instance().renderInput().props.onValidAddressTyped(first);
+      wrapper.setProps({ toNickname: 'Alice' });
+      wrapper.instance().renderInput().props.onPaste(second);
+      wrapper.setProps({ to: first, toNickname: 'alice.eth' });
+      assert.deepEqual(
+        updateAndSetGasLimit.args.map(([args]) => args.to),
+        [first, second, first].map((address) => address.toLowerCase()),
+      );
+      assert.equal(
+        updateAndSetGasLimit.firstCall.args[0].editingTransactionId,
+        undefined,
+      );
+    });
+
     it('should call updateAndSetGasLimit with the correct params if no to prop is passed', function () {
       propsMethodSpies.updateAndSetGasLimit.resetHistory();
       wrapper.instance().updateGas();
