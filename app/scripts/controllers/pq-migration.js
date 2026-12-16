@@ -7,10 +7,13 @@
  * transactions on that chain, and every transaction is a frame transaction
  * proven with the leanSPHINCS key.
  *
- * The migration never proves the new key on chain, so before it the wallet
- * proves the key works: it deploys a throwaway "canary" account holding the
- * same key hash and sends a frame transaction from it. Nothing irreversible
- * happens until prepare() has succeeded and the user confirms complete().
+ * The migration never proves the new key on chain. With the canary setting
+ * on, the wallet proves the key works first: it deploys a throwaway "canary"
+ * account holding the same key hash and sends a frame transaction from it.
+ * The setting is off by default: enabling post-quantum accounts on a chain
+ * means this wallet has been tested there, and the key always verifies its
+ * own signature locally. Nothing irreversible happens until prepare() has
+ * succeeded and the user confirms complete().
  */
 import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
@@ -89,6 +92,8 @@ export default class PostQuantumMigrationController {
    * the selected network.
    * @param {Function} opts.isEnabled - Whether migration is available: the
    * setting is on and the selected chain is hegota-devnet-0.
+   * @param {Function} [opts.shouldRunCanary] - Whether prepare() sends a test
+   * transaction from a canary account before the migration. Default: no.
    * @param {Function} opts.getChainId - The selected chain's ID, as hex.
    * @param {object} opts.keyringController - The keyring controller.
    * @param {object} opts.preferencesController - The preferences controller.
@@ -99,6 +104,7 @@ export default class PostQuantumMigrationController {
   constructor({
     query,
     isEnabled,
+    shouldRunCanary = () => false,
     getChainId,
     keyringController,
     preferencesController,
@@ -108,6 +114,7 @@ export default class PostQuantumMigrationController {
   }) {
     this.query = query;
     this.isEnabled = isEnabled;
+    this.shouldRunCanary = shouldRunCanary;
     this.getChainId = getChainId;
     this.keyringController = keyringController;
     this.preferencesController = preferencesController;
@@ -323,9 +330,9 @@ export default class PostQuantumMigrationController {
 
   /**
    * Runs every check and step before the irreversible one: the key signs and
-   * verifies, the account can migrate, the contracts are deployed, and a
-   * canary account with the same key sends a frame transaction the chain
-   * accepts.
+   * verifies, the account can migrate, the contracts are deployed, and, with
+   * the canary setting on, a canary account with the same key sends a frame
+   * transaction the chain accepts.
    *
    * @param {string} address - The account.
    * @returns {Promise<object>} The account's migration info.
@@ -363,16 +370,19 @@ export default class PostQuantumMigrationController {
         'deployingContract',
       );
 
-      this._setProgress(address, {
-        step: 'canary',
-        detail: 'checkingCanary',
-      });
-      // A test transaction this key already sent successfully on this chain
-      // need not be sent again.
-      let canaryHash = await this._passedCanary(address, pq, context);
-      if (!canaryHash) {
-        canaryHash = await this._runCanary(address, pq, context);
-        this._rememberCanary(address, pq.keyHash, canaryHash, context);
+      let canaryHash;
+      if (this.shouldRunCanary()) {
+        this._setProgress(address, {
+          step: 'canary',
+          detail: 'checkingCanary',
+        });
+        // A test transaction this key already sent successfully on this chain
+        // need not be sent again.
+        canaryHash = await this._passedCanary(address, pq, context);
+        if (!canaryHash) {
+          canaryHash = await this._runCanary(address, pq, context);
+          this._rememberCanary(address, pq.keyHash, canaryHash, context);
+        }
       }
 
       context.assertCurrent();
@@ -644,12 +654,21 @@ export default class PostQuantumMigrationController {
         );
       }
 
-      await this._requireCanary(
-        address,
-        pq,
-        context,
-        progress.canaryTransaction,
-      );
+      // Checks run without the canary do not satisfy a setting turned on since.
+      if (!progress.canaryTransaction && this.shouldRunCanary()) {
+        this._setProgress(address, { ready: false });
+        throw new Error(
+          'The test transaction is now required. Run the safety checks again.',
+        );
+      }
+      if (progress.canaryTransaction) {
+        await this._requireCanary(
+          address,
+          pq,
+          context,
+          progress.canaryTransaction,
+        );
+      }
       this._setProgress(address, {
         step: 'migrate',
         detail: 'sendingMigration',
@@ -674,12 +693,14 @@ export default class PostQuantumMigrationController {
             sign: async (nonce) => {
               // A reorg can remove the test transaction while the approval
               // window is open. Check again under the nonce lock.
-              await this._requireCanary(
-                address,
-                pq,
-                context,
-                progress.canaryTransaction,
-              );
+              if (progress.canaryTransaction) {
+                await this._requireCanary(
+                  address,
+                  pq,
+                  context,
+                  progress.canaryTransaction,
+                );
+              }
               context.assertCurrent();
               this.txController.postQuantum.checkSignatureBudget(
                 address,

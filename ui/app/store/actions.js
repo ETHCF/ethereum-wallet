@@ -1591,6 +1591,19 @@ export function setUseNftDetection(val) {
   };
 }
 
+export function setUsePostQuantumCanary(val) {
+  return (dispatch) => {
+    dispatch(showLoadingIndication());
+    log.debug(`background.setUsePostQuantumCanary`);
+    background.setUsePostQuantumCanary(val, (err) => {
+      dispatch(hideLoadingIndication());
+      if (err) {
+        dispatch(displayWarning(err.message));
+      }
+    });
+  };
+}
+
 export function setUseHegotaPostQuantum(val) {
   return (dispatch) => {
     dispatch(showLoadingIndication());

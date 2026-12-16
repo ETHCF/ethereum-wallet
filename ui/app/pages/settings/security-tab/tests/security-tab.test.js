@@ -30,6 +30,8 @@ describe('Security Tab', function () {
     changePassword: sinon.spy(),
     setUseHegotaPostQuantum: sinon.spy(),
     useHegotaPostQuantum: false,
+    setUsePostQuantumCanary: sinon.spy(),
+    usePostQuantumCanary: false,
   };
 
   beforeEach(function () {
@@ -53,6 +55,14 @@ describe('Security Tab', function () {
       .find('[data-testid="hegota-post-quantum-toggle"] [role="switch"]')
       .simulate('click');
     assert(props.setUseHegotaPostQuantum.calledOnceWithExactly(true));
+  });
+
+  it('shows the canary toggle only with post-quantum accounts on', function () {
+    const toggle = '[data-testid="post-quantum-canary-toggle"] [role="switch"]';
+    assert.equal(wrapper.find(toggle).length, 0);
+    wrapper.setProps({ useHegotaPostQuantum: true });
+    wrapper.find(toggle).simulate('click');
+    assert(props.setUsePostQuantumCanary.calledOnceWithExactly(true));
   });
 
   it('toggles phishing detection', function () {

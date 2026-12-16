@@ -1879,6 +1879,12 @@
   "useHegotaPostQuantumDescription": {
     "message": "On the short-lived Hegota Devnet 0 test network, lets an account backed by a Secret Recovery Phrase migrate to a post-quantum (leanSPHINCS) key and then send frame transactions. For testing only: a migration cannot be undone on that network."
   },
+  "usePostQuantumCanary": {
+    "message": "Send a test transaction before migrating"
+  },
+  "usePostQuantumCanaryDescription": {
+    "message": "Before an account migrates, prove its post-quantum key on chain with a transaction from a throwaway account holding the same key. Costs three extra transactions and one of the key's signatures. Leave off on a network where post-quantum accounts are known to work."
+  },
   "postQuantumMigrate": {
     "message": "Migrate to post-quantum"
   },

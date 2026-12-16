@@ -418,6 +418,9 @@ export default class EcfWalletController extends EventEmitter {
     this.postQuantumMigrationController = new PostQuantumMigrationController({
       query: providerRequest,
       isEnabled: () => this.isPostQuantumMigrationEnabled(),
+      shouldRunCanary: () =>
+        this.preferencesController.store.getState().usePostQuantumCanary ===
+        true,
       getChainId: () => normalizeChainId(this.networkController.getChainId()),
       keyringController: this.keyringController,
       preferencesController: this.preferencesController,
@@ -674,6 +677,10 @@ export default class EcfWalletController extends EventEmitter {
       ),
       setUseHegotaPostQuantum: nodeify(
         preferencesController.setUseHegotaPostQuantum,
+        preferencesController,
+      ),
+      setUsePostQuantumCanary: nodeify(
+        preferencesController.setUsePostQuantumCanary,
         preferencesController,
       ),
       getPostQuantumMigrationInfo: nodeify(

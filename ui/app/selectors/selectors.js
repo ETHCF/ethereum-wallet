@@ -314,6 +314,16 @@ export function isPostQuantumNetwork(state) {
 }
 
 /**
+ * Whether a post-quantum migration first sends a test transaction.
+ *
+ * @param {object} state - Redux state.
+ * @returns {boolean} Whether it does.
+ */
+export function isPostQuantumCanaryEnabled(state) {
+  return state.ecfWallet.usePostQuantumCanary === true;
+}
+
+/**
  * Whether accounts can be migrated to post-quantum keys now: the
  * experimental setting is on and a post-quantum chain is selected.
  *

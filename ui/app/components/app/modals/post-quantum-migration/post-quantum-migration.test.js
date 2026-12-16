@@ -204,6 +204,25 @@ describe('Post-quantum migration', function () {
       assert.equal(background.completePostQuantumMigration.called, false);
     });
 
+    it('lists the canary step when the setting is on', async function () {
+      const store = configureMockStore([thunk])(
+        walletState({ usePostQuantumCanary: true }),
+      );
+      const wrapper = mount(
+        <Provider store={store}>
+          <PostQuantumMigrationModal />
+        </Provider>,
+      );
+      await act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+      wrapper.update();
+      assert.equal(
+        wrapper.find('li[data-testid="post-quantum-step-canary"]').length,
+        1,
+      );
+    });
+
     it('migrates only after the checks passed and the account name is typed', async function () {
       const store = configureMockStore([thunk])(
         walletState({
@@ -223,9 +242,14 @@ describe('Post-quantum migration', function () {
       wrapper.update();
       assert.equal(
         wrapper
-          .find('[data-testid="post-quantum-step-canary"]')
+          .find('[data-testid="post-quantum-step-contracts"]')
           .prop('data-state'),
         'done',
+      );
+      // The canary setting is off and these checks ran without one.
+      assert.equal(
+        wrapper.find('[data-testid="post-quantum-step-canary"]').length,
+        0,
       );
       const migrateButton = () =>
         wrapper.find('button.modal-container__footer-button').last();

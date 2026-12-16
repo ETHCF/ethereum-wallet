@@ -629,12 +629,25 @@ describe('PostQuantumTransactions', function () {
           false,
         );
       }
-      for (const status of ['0x0', undefined, true]) {
+    });
+
+    // An EIP-8141 receipt has no transaction-level status; the one the node
+    // returns over JSON-RPC is not meaningful (hegota-devnet-0 reports 0x0
+    // for a transfer whose frames all succeeded, e.g. 0x65c9cd31…a481b3).
+    it('derives success from the frames, not the top-level status', function () {
+      for (const status of ['0x0', '0x1', undefined]) {
         assert.equal(
           frameReceiptSucceeded({ status, frameReceipts: [ok, ok, ok] }),
-          false,
+          true,
         );
       }
+      assert.equal(
+        frameReceiptSucceeded({
+          status: '0x1',
+          frameReceipts: [ok, ok, { status: '0x0' }],
+        }),
+        false,
+      );
     });
   });
 

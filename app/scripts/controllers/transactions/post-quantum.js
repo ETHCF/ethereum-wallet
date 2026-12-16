@@ -489,12 +489,14 @@ export function ordinaryReceiptSucceeded(receipt) {
   );
 }
 
-// buildLeanSphincsTransaction emits exactly PROOF, VERIFY and SENDER. A
-// successful outer status alone does not prove that the call took effect.
+// buildLeanSphincsTransaction emits exactly PROOF, VERIFY and SENDER. An
+// EIP-8141 receipt carries no transaction-level status, only per-frame ones,
+// so success is derived from the frames alone. The top-level `status` a node
+// returns over JSON-RPC is not defined by the spec (hegota-devnet-0 reports
+// 0x0 for transactions whose frames all succeeded), so it is ignored.
 export function frameReceiptSucceeded(receipt) {
   const frames = receipt?.frameReceipts;
   return (
-    succeeded(receipt?.status) &&
     Array.isArray(frames) &&
     frames.length === 3 &&
     [0, 1, 2].every((index) => succeeded(frames[index]?.status))

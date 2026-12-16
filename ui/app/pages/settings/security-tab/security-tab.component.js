@@ -28,6 +28,8 @@ export default class SecurityTab extends PureComponent {
     displayNftMedia: PropTypes.bool.isRequired,
     setUseHegotaPostQuantum: PropTypes.func.isRequired,
     useHegotaPostQuantum: PropTypes.bool.isRequired,
+    setUsePostQuantumCanary: PropTypes.func.isRequired,
+    usePostQuantumCanary: PropTypes.bool.isRequired,
     changePassword: PropTypes.func.isRequired,
   };
 
@@ -199,7 +201,12 @@ export default class SecurityTab extends PureComponent {
 
   renderExperimentalToggles() {
     const { t } = this.context;
-    const { useHegotaPostQuantum, setUseHegotaPostQuantum } = this.props;
+    const {
+      useHegotaPostQuantum,
+      setUseHegotaPostQuantum,
+      usePostQuantumCanary,
+      setUsePostQuantumCanary,
+    } = this.props;
 
     return (
       <>
@@ -215,6 +222,14 @@ export default class SecurityTab extends PureComponent {
           onToggle: setUseHegotaPostQuantum,
           testId: 'hegota-post-quantum-toggle',
         })}
+        {useHegotaPostQuantum &&
+          this.renderToggle({
+            title: t('usePostQuantumCanary'),
+            description: t('usePostQuantumCanaryDescription'),
+            value: usePostQuantumCanary,
+            onToggle: setUsePostQuantumCanary,
+            testId: 'post-quantum-canary-toggle',
+          })}
       </>
     );
   }

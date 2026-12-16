@@ -149,6 +149,10 @@ export default class PreferencesController {
       // Experimental: on the hegota-devnet-0 network, lets software
       // accounts migrate to post-quantum (leanSPHINCS) accounts there.
       useHegotaPostQuantum: false,
+      // Whether migrating first sends a test transaction from a throwaway
+      // account with the same key. Off: a chain where post-quantum accounts
+      // are enabled has been tested with this wallet already.
+      usePostQuantumCanary: false,
       // Accounts migrated to post-quantum keys, by chain ID then lowercase
       // address. Migration is per chain, and cannot be undone there.
       postQuantumAccounts: {},
@@ -269,6 +273,16 @@ export default class PreferencesController {
    */
   setUseHegotaPostQuantum(val) {
     this.store.updateState({ useHegotaPostQuantum: Boolean(val) });
+  }
+
+  /**
+   * Setter for the `usePostQuantumCanary` property
+   *
+   * @param {boolean} val - Whether a post-quantum migration first proves the
+   * key with a test transaction from a throwaway account
+   */
+  setUsePostQuantumCanary(val) {
+    this.store.updateState({ usePostQuantumCanary: Boolean(val) });
   }
 
   /**

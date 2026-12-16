@@ -8,6 +8,7 @@ import {
   getSelectedIdentity,
   getSelectedPostQuantumAccount,
   getSelectedPostQuantumMigration,
+  isPostQuantumCanaryEnabled,
   isPostQuantumMigrationAvailable,
 } from '../../../../selectors';
 import {
@@ -97,11 +98,19 @@ const STEP_ICONS = {
   todo: '·',
 };
 
-export function PostQuantumMigrationSteps({ progress }) {
+export function PostQuantumMigrationSteps({ progress, canary = true }) {
   const t = useI18nContext();
+  // The canary step shows when the setting is on or a run is using it.
+  const steps = MIGRATION_STEPS.filter(
+    (step) =>
+      step !== 'canary' ||
+      canary ||
+      progress?.step === 'canary' ||
+      Boolean(progress?.canaryTransaction),
+  );
   return (
     <ol className="post-quantum-migration__steps">
-      {MIGRATION_STEPS.map((step) => {
+      {steps.map((step) => {
         const state = stepState(step, progress);
         return (
           <li
@@ -160,6 +169,7 @@ PostQuantumMigrationStatus.propTypes = {
 
 PostQuantumMigrationSteps.propTypes = {
   progress: PropTypes.object,
+  canary: PropTypes.bool,
 };
 
 export default function PostQuantumMigrationModal() {
@@ -171,6 +181,7 @@ export default function PostQuantumMigrationModal() {
   const progress = displayedProgress(reported, starting);
   const record = useSelector(getSelectedPostQuantumAccount);
   const available = useSelector(isPostQuantumMigrationAvailable);
+  const canary = useSelector(isPostQuantumCanaryEnabled);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -284,7 +295,7 @@ export default function PostQuantumMigrationModal() {
           )
         )}
 
-        <PostQuantumMigrationSteps progress={progress} />
+        <PostQuantumMigrationSteps progress={progress} canary={canary} />
         <PostQuantumMigrationStatus progress={progress} />
 
         {error || progress?.error ? (

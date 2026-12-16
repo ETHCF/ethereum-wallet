@@ -195,7 +195,10 @@ describe('PostQuantumMigrationController', function () {
     records = {},
     // Whether the user approves a proposed transaction: (txParams, purpose).
     approve = () => true,
+    // The canary setting; on here so most tests cover the full flow.
+    runCanary = true,
   } = {}) {
+    const settings = { runCanary };
     const proposals = [];
     const preferencesController = {
       getSelectedAddress: () => selected,
@@ -284,13 +287,21 @@ describe('PostQuantumMigrationController', function () {
     const controller = new PostQuantumMigrationController({
       query: chain.query.bind(chain),
       isEnabled: () => enabled,
+      shouldRunCanary: () => settings.runCanary,
       getChainId: () => CHAIN_ID,
       keyringController,
       preferencesController,
       txController,
       sleep: async () => undefined,
     });
-    return { controller, chain, records, authorizations, proposals };
+    return {
+      controller,
+      chain,
+      records,
+      authorizations,
+      proposals,
+      settings,
+    };
   }
 
   describe('getInfo', function () {
@@ -443,6 +454,28 @@ describe('PostQuantumMigrationController', function () {
       assert.equal(info.progress.keyHash, keyHash);
     });
 
+    it('skips the canary when the setting is off', async function () {
+      const { controller, chain } = createHarness({ runCanary: false });
+      const info = await controller.prepare(ACCOUNT);
+
+      // Only the two contract deployments; no canary, no frame transaction.
+      assert.equal(chain.sent.length, 2);
+      assert.equal(chain.getCode(info.canary), '0x');
+      assert.equal(chain.rawFrameTransactions.length, 0);
+      assert.equal(info.progress.ready, true);
+      assert.equal(info.progress.step, 'confirm');
+      assert.equal(info.progress.canaryTransaction, undefined);
+    });
+
+    it('defaults to skipping the canary', function () {
+      const controller = new PostQuantumMigrationController({
+        query: async () => undefined,
+        isEnabled: () => true,
+        getChainId: () => CHAIN_ID,
+      });
+      assert.equal(controller.shouldRunCanary(), false);
+    });
+
     it('does not deploy contracts that are already there', async function () {
       const { controller, chain } = createHarness();
       chain.code[ACCOUNT_TEMPLATE_ADDRESS] = ACCOUNT_RUNTIME_HEX;
@@ -507,6 +540,33 @@ describe('PostQuantumMigrationController', function () {
   });
 
   describe('complete', function () {
+    it('migrates without a canary when the setting is off', async function () {
+      const { controller, chain, authorizations } = createHarness({
+        runCanary: false,
+      });
+      await controller.prepare(ACCOUNT);
+      await controller.complete(ACCOUNT);
+      assert.equal(authorizations.length, 1);
+      assert.equal(chain.getCode(ACCOUNT), ecdsaDisabledDelegation());
+      assert.equal(chain.rawFrameTransactions.length, 0);
+    });
+
+    it('requires the canary if the setting was turned on after the checks', async function () {
+      const { controller, chain, proposals, settings } = createHarness({
+        runCanary: false,
+      });
+      await controller.prepare(ACCOUNT);
+      const before = proposals.length;
+      settings.runCanary = true;
+      await assert.rejects(
+        controller.complete(ACCOUNT),
+        /test transaction is now required/u,
+      );
+      assert.equal(proposals.length, before);
+      assert.equal(chain.getCode(ACCOUNT), '0x');
+      assert.equal((await controller.getInfo(ACCOUNT)).progress.ready, false);
+    });
+
     it('invalidates a missing or mismatched canary before proposing migration', async function () {
       const { controller, chain, proposals } = createHarness();
       const { progress } = await controller.prepare(ACCOUNT);

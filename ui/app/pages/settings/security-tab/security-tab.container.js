@@ -11,6 +11,7 @@ import {
   setUpdatePhishingList,
   setUseHegotaPostQuantum,
   setUseNftDetection,
+  setUsePostQuantumCanary,
   setUsePhishDetect,
 } from '../../../store/actions';
 
@@ -27,6 +28,7 @@ const mapStateToProps = (state) => {
     useNftDetection,
     displayNftMedia,
     useHegotaPostQuantum,
+    usePostQuantumCanary,
   } = ecfWallet;
 
   return {
@@ -39,6 +41,7 @@ const mapStateToProps = (state) => {
     useNftDetection: useNftDetection === true,
     displayNftMedia: displayNftMedia === true,
     useHegotaPostQuantum: useHegotaPostQuantum === true,
+    usePostQuantumCanary: usePostQuantumCanary === true,
   };
 };
 
@@ -51,6 +54,7 @@ const mapDispatchToProps = (dispatch) => {
     setUseNftDetection: (val) => dispatch(setUseNftDetection(val)),
     setDisplayNftMedia: (val) => dispatch(setDisplayNftMedia(val)),
     setUseHegotaPostQuantum: (val) => dispatch(setUseHegotaPostQuantum(val)),
+    setUsePostQuantumCanary: (val) => dispatch(setUsePostQuantumCanary(val)),
     changePassword: (oldPassword, newPassword) =>
       dispatch(changePassword(oldPassword, newPassword)),
   };
