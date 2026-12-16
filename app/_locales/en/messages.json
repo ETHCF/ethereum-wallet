@@ -1921,6 +1921,30 @@
   "postQuantumStepPostflight": {
     "message": "Check the result and send a first post-quantum transaction"
   },
+  "postQuantumPrompt": {
+    "message": "This account can be migrated to Post Quantum security"
+  },
+  "postQuantumMigrationTransaction": {
+    "message": "Post-quantum migration"
+  },
+  "postQuantumPurposeDeployContract": {
+    "message": "Deploys one of the shared migration contracts. Anyone can deploy it; its address is fixed by its code."
+  },
+  "postQuantumPurposeDeployCanary": {
+    "message": "Deploys a test account that holds your post-quantum key, to prove the network accepts its signatures before anything irreversible happens."
+  },
+  "postQuantumPurposeFundCanary": {
+    "message": "Sends the test account a little ETH for its fee. It sends what it does not use back to you."
+  },
+  "postQuantumPurposeMigrate": {
+    "message": "Migrates this account to your post-quantum key. This cannot be undone on this network: the account's ECDSA key will no longer be able to send from it."
+  },
+  "postQuantumPurposeFirstTransaction": {
+    "message": "Sends 0 ETH to this account, as its first post-quantum transaction, to show it can send. You may reject it; the account has already migrated."
+  },
+  "postQuantumAwaitingApproval": {
+    "message": "Waiting for you to approve the transaction…"
+  },
   "postQuantumRunChecks": {
     "message": "Run safety checks"
   },

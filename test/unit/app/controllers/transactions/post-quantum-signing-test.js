@@ -235,36 +235,173 @@ describe('Transaction Controller with post-quantum accounts', function () {
     assert.ok(stored.postQuantum.maxGas > 0x6000);
   });
 
-  it('sends a wallet transaction without showing a confirmation', async function () {
-    const shown = sinon.spy();
-    txController.on('newUnapprovedTx', shown);
-    sinon.stub(txController, 'addTxGasDefaults').callsFake(async (txMeta) => {
-      txMeta.txParams = {
-        ...txMeta.txParams,
-        gas: '0x5208',
-        maxFeePerGas: '0x77359400',
-        maxPriorityFeePerGas: '0x3b9aca00',
-        type: '0x2',
-      };
-      return txMeta;
+  describe('sending the whole balance (the send form’s Max)', function () {
+    const BALANCE = 10n ** 18n;
+
+    beforeEach(function () {
+      providerResultStub.eth_getBalance = `0x${BALANCE.toString(16)}`;
     });
-    sinon.stub(txController, '_determineTransactionCategory').resolves({});
-    sinon.stub(txController, '_getSecurityAlerts').resolves([]);
-    sinon.stub(txController, '_simulateTransaction');
-    txController.getSelectedAddress = () => account.address.toLowerCase();
-    txController.nonceTracker.getNonceLock = async () => ({
-      nextNonce: 4,
-      nonceDetails: {},
-      releaseLock: noop,
+
+    const fits = (txMeta) =>
+      BigInt(txMeta.txParams.value) + BigInt(txMeta.postQuantum.maxFee) <=
+      BALANCE;
+
+    it('sends the balance less the post-quantum fee budget, not less a plain send’s fee', async function () {
+      addTx(1, { postQuantum: { keyHash } });
+      const txMeta = await txController.setPostQuantumSendMax(1);
+      const stored = txController.txStateManager.getTx(1);
+      assert.equal(stored.txParams.value, txMeta.txParams.value);
+      assert.equal(stored.postQuantum.sendMax, true);
+      assert.ok(fits(stored));
+      const value = BigInt(stored.txParams.value);
+      const fee = BigInt(stored.postQuantum.maxFee);
+      // Far more than 21000 gas: the proof and its verification.
+      assert.ok(fee > 21000n * 0x77359400n * 10n);
+      // Nothing is left but rounding from refitting the encoded size.
+      assert.ok(BALANCE - value - fee < 64n * 0x77359400n);
+
+      // The signed transaction carries that value within that budget.
+      const tx = parseFrameTransaction(await txController.signTransaction(1));
+      assert.equal(tx.frames[2].value, value);
+      assert.ok(tx.maxFee + value <= BALANCE);
     });
-    providerResultStub.eth_sendRawTransaction = '0x00';
-    const txMeta = await txController.sendInternalTransaction({
+
+    it('refits the amount when the fees are edited', async function () {
+      addTx(1, { postQuantum: { keyHash } });
+      await txController.setPostQuantumSendMax(1);
+      const before = txController.txStateManager.getTx(1);
+      await txController.updateTransaction({
+        ...before,
+        txParams: { ...before.txParams, maxFeePerGas: '0xee6b2800' },
+      });
+      const after = txController.txStateManager.getTx(1);
+      assert.equal(after.postQuantum.sendMax, true);
+      assert.ok(fits(after));
+      assert.ok(BigInt(after.txParams.value) < BigInt(before.txParams.value));
+    });
+
+    it('ends when the amount is edited', async function () {
+      addTx(1, { postQuantum: { keyHash } });
+      await txController.setPostQuantumSendMax(1);
+      const before = txController.txStateManager.getTx(1);
+      await txController.updateTransaction({
+        ...before,
+        txParams: { ...before.txParams, value: '0x2' },
+      });
+      const after = txController.txStateManager.getTx(1);
+      assert.equal(after.txParams.value, '0x2');
+      assert.equal(after.postQuantum.sendMax, undefined);
+    });
+
+    it('applies only to the wallet’s own post-quantum ETH sends', async function () {
+      addTx(1);
+      addTx(2, { postQuantum: { keyHash }, origin: 'https://dapp.example' });
+      addTx(3, { postQuantum: { keyHash } });
+      txController.txStateManager.updateTx(
+        {
+          ...txController.txStateManager.getTx(3),
+          txParams: {
+            ...txController.txStateManager.getTx(3).txParams,
+            data: '0xa9059cbb',
+          },
+        },
+        'test',
+      );
+      for (const id of [1, 2, 3]) {
+        const { value } = txController.txStateManager.getTx(id).txParams;
+        await assert.rejects(txController.setPostQuantumSendMax(id));
+        assert.equal(
+          txController.txStateManager.getTx(id).txParams.value,
+          value,
+        );
+      }
+    });
+
+    it('refuses when the balance does not cover the fee', async function () {
+      providerResultStub.eth_getBalance = '0x3e8';
+      addTx(1, { postQuantum: { keyHash } });
+      await assert.rejects(
+        txController.setPostQuantumSendMax(1),
+        /does not cover the post-quantum fee/u,
+      );
+      assert.equal(txController.txStateManager.getTx(1).txParams.value, '0x1');
+    });
+  });
+
+  describe('a transaction the wallet proposes (post-quantum migration)', function () {
+    function stubDefaults() {
+      sinon.stub(txController, 'addTxGasDefaults').callsFake(async (txMeta) => {
+        txMeta.txParams = {
+          ...txMeta.txParams,
+          gas: '0x5208',
+          maxFeePerGas: '0x77359400',
+          maxPriorityFeePerGas: '0x3b9aca00',
+          type: '0x2',
+        };
+        return txMeta;
+      });
+      sinon.stub(txController, '_determineTransactionCategory').resolves({});
+      sinon.stub(txController, '_getSecurityAlerts').resolves([]);
+      sinon.stub(txController, '_simulateTransaction');
+      txController.getSelectedAddress = () => account.address.toLowerCase();
+      txController.nonceTracker.getNonceLock = async () => ({
+        nextNonce: 4,
+        nonceDetails: {},
+        releaseLock: noop,
+      });
+    }
+
+    afterEach(function () {
+      sinon.restore();
+    });
+
+    const params = () => ({
       from: account.address.toLowerCase(),
       to: RECIPIENT,
       value: '0x0',
     });
-    assert.equal(shown.callCount, 0);
-    assert.equal(txMeta.status, 'submitted');
-    assert.equal(txMeta.hash, txMeta.postQuantum.hash);
+
+    it('waits for the user to approve it on the confirmation page, saying why', async function () {
+      stubDefaults();
+      const shown = sinon.spy();
+      txController.on('newUnapprovedTx', shown);
+      providerResultStub.eth_sendRawTransaction = '0x00';
+      const { txMeta, finished } = await txController.requestWalletTransaction(
+        params(),
+        { purpose: 'postQuantumPurposeFirstTransaction' },
+      );
+      assert.equal(shown.callCount, 1);
+      const stored = txController.txStateManager.getTx(txMeta.id);
+      assert.equal(stored.status, 'unapproved');
+      assert.equal(stored.origin, 'ecf-wallet');
+      assert.equal(stored.walletPurpose, 'postQuantumPurposeFirstTransaction');
+
+      // The UI cannot change why the wallet proposes it.
+      await txController.updateTransaction({
+        ...stored,
+        walletPurpose: 'somethingElse',
+      });
+      assert.equal(
+        txController.txStateManager.getTx(txMeta.id).walletPurpose,
+        'postQuantumPurposeFirstTransaction',
+      );
+
+      await txController.updateAndApproveTransaction(
+        txController.txStateManager.getTx(txMeta.id),
+      );
+      const submitted = await finished;
+      assert.equal(submitted.status, 'submitted');
+      assert.equal(submitted.hash, submitted.postQuantum.hash);
+    });
+
+    it('reports the user’s rejection', async function () {
+      stubDefaults();
+      const { txMeta, finished } =
+        await txController.requestWalletTransaction(params());
+      txController.cancelTransaction(txMeta.id);
+      await assert.rejects(finished, { code: 4001 });
+      // A rejected transaction is dropped from the list.
+      assert.equal(txController.txStateManager.getTx(txMeta.id), undefined);
+    });
   });
 });

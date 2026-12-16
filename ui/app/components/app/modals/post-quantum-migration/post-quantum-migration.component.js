@@ -139,7 +139,13 @@ export function PostQuantumMigrationStatus({ progress }) {
     >
       <Spinner className="post-quantum-migration__spinner" />
       <div>
-        <p>{t(DETAIL_LABELS[progress.detail] ?? 'postQuantumRunningChecks')}</p>
+        <p>
+          {t(
+            progress.awaitingApproval
+              ? 'postQuantumAwaitingApproval'
+              : (DETAIL_LABELS[progress.detail] ?? 'postQuantumRunningChecks'),
+          )}
+        </p>
         <p className="post-quantum-migration__hint">
           {t('postQuantumTakesTime')}
         </p>

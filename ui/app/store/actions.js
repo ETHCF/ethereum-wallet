@@ -650,6 +650,20 @@ export function updateTransaction(txData) {
     });
 }
 
+/**
+ * Makes a post-quantum ETH send from the send form's Max send the whole
+ * balance less its post-quantum fee budget, which the form cannot know.
+ *
+ * @param {number} txId - The unapproved transaction's id.
+ * @returns {Function} A thunk resolving when the transaction is updated.
+ */
+export function setPostQuantumSendMax(txId) {
+  return async (dispatch) => {
+    await promisifiedBackground.setPostQuantumSendMax(txId);
+    await forceUpdateEcfWalletState(dispatch);
+  };
+}
+
 export function updateAndApproveTx(txData) {
   return async (dispatch) => {
     await withLoading(dispatch, async () => {

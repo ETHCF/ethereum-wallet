@@ -24,7 +24,7 @@ import {
   getEcfWalletAccounts,
   transactionFeeSelector,
 } from '../../selectors';
-import { getNativeCurrency } from '../../selectors/send';
+import { getNativeCurrency, getSendMaxModeState } from '../../selectors/send';
 import {
   cancelTx,
   cancelTxs,
@@ -32,6 +32,7 @@ import {
   showModal,
   updateTransaction,
   tryReverseResolveAddress,
+  setPostQuantumSendMax,
 } from '../../store/actions';
 import { MIN_GAS_LIMIT_DEC } from '../send/send.constants';
 import { isBalanceSufficient, calcGasTotal } from '../send/send.utils';
@@ -131,6 +132,7 @@ const mapStateToProps = (state, ownProps) => {
 
   return {
     balance,
+    sendMaxModeOn: Boolean(state.ecfWallet.send && getSendMaxModeState(state)),
     fromAddress,
     fromName,
     toAddress,
@@ -196,6 +198,7 @@ export const mapDispatchToProps = (dispatch) => {
     cancelTransaction: ({ id }) => dispatch(cancelTx({ id })),
     cancelAllTransactions: (txList) => dispatch(cancelTxs(txList)),
     sendTransaction: (txData) => dispatch(updateAndApproveTx(txData)),
+    setPostQuantumSendMax: (txId) => dispatch(setPostQuantumSendMax(txId)),
   };
 };
 

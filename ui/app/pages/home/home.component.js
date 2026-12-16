@@ -7,6 +7,9 @@ import BackupReminder from '../../components/app/backup-reminder';
 import BuildStamp from '../../components/app/build-stamp';
 import MenuBar from '../../components/app/menu-bar';
 import NftList from '../../components/app/nft-list';
+import PostQuantumPrompt, {
+  PostQuantumMigrationWatcher,
+} from '../../components/app/post-quantum-prompt';
 import TransactionList from '../../components/app/transaction-list';
 import { EthOverview } from '../../components/app/wallet-overview';
 import { Tabs, Tab } from '../../components/ui/tabs';
@@ -193,6 +196,8 @@ export default class Home extends PureComponent {
                 </Tab>
               )}
             </Tabs>
+            <PostQuantumPrompt />
+            <PostQuantumMigrationWatcher />
             <BuildStamp />
           </div>
         </div>

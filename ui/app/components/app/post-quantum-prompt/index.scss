@@ -1,0 +1,23 @@
+@use 'design-system';
+
+.post-quantum-prompt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+  padding: 8px 16px;
+  border: none;
+  border-top: 1px solid var(--color-border-muted);
+  background: none;
+  color: var(--color-link-default);
+  font-family: design-system.$font-family;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+
+  &:hover span {
+    text-decoration: underline;
+  }
+}

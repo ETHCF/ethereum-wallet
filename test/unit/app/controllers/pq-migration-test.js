@@ -181,9 +181,12 @@ describe('PostQuantumMigrationController', function () {
     enabled = true,
     selected = ACCOUNT,
     pending = [],
+    chain = new FakeChain(),
+    records = {},
+    // Whether the user approves a proposed transaction: (txParams, purpose).
+    approve = () => true,
   } = {}) {
-    const chain = new FakeChain();
-    const records = {};
+    const proposals = [];
     const preferencesController = {
       getSelectedAddress: () => selected,
       getPostQuantumAccount: (chainId, address) =>
@@ -223,17 +226,31 @@ describe('PostQuantumMigrationController', function () {
         getApprovedTransactions: () => [],
         getTx: () => undefined,
       },
-      sendInternalTransaction: async (txParams) => {
-        const migrated =
-          chain.getCode(txParams.from) === ecdsaDisabledDelegation();
-        const hash = chain.apply(txParams);
-        return {
-          id: chain.sent.length,
-          status: 'submitted',
-          hash,
-          txParams,
-          ...(migrated ? { postQuantum: { keyHash, hash } } : {}),
-        };
+      // The user approves or rejects each proposed transaction.
+      requestWalletTransaction: async (txParams, { purpose } = {}) => {
+        const id = proposals.length + 1;
+        proposals.push({ id, purpose, txParams });
+        const finished = (async () => {
+          // As on the confirmation page, after the proposal is shown.
+          await new Promise((resolve) => setImmediate(resolve));
+          if (!approve(txParams, purpose)) {
+            const error = new Error('The transaction was rejected');
+            error.code = 4001;
+            throw error;
+          }
+          const migrated =
+            chain.getCode(txParams.from) === ecdsaDisabledDelegation();
+          const hash = chain.apply(txParams);
+          return {
+            id,
+            status: 'submitted',
+            hash,
+            txParams,
+            ...(migrated ? { postQuantum: { keyHash, hash } } : {}),
+          };
+        })();
+        finished.catch(() => undefined);
+        return { txMeta: { id, txParams }, finished };
       },
     };
     const controller = new PostQuantumMigrationController({
@@ -245,7 +262,7 @@ describe('PostQuantumMigrationController', function () {
       txController,
       sleep: async () => undefined,
     });
-    return { controller, chain, records, authorizations };
+    return { controller, chain, records, authorizations, proposals };
   }
 
   describe('getInfo', function () {
@@ -413,6 +430,154 @@ describe('PostQuantumMigrationController', function () {
       const done = (await controller.getInfo(ACCOUNT)).progress;
       assert.equal(done.running, false);
       assert.equal(done.detail, undefined);
+    });
+
+    it('asks the user to approve every transaction, saying why', async function () {
+      const { controller, proposals } = createHarness();
+      const awaiting = [];
+      controller.store.subscribe(({ postQuantumMigration }) => {
+        const pending =
+          postQuantumMigration[ACCOUNT.toLowerCase()]?.awaitingApproval;
+        if (pending && awaiting.at(-1)?.id !== pending.id) {
+          awaiting.push(pending);
+        }
+      });
+      await controller.prepare(ACCOUNT);
+      await controller.complete(ACCOUNT);
+      const purposes = proposals.map(({ purpose }) => purpose);
+      assert.deepEqual(purposes, [
+        'postQuantumPurposeDeployContract',
+        'postQuantumPurposeDeployContract',
+        'postQuantumPurposeDeployCanary',
+        'postQuantumPurposeFundCanary',
+        'postQuantumPurposeMigrate',
+        'postQuantumPurposeFirstTransaction',
+      ]);
+      // Each was shown as awaiting approval, then cleared.
+      assert.deepEqual(
+        awaiting.map(({ purpose }) => purpose),
+        purposes,
+      );
+      const { progress } = await controller.getInfo(ACCOUNT);
+      assert.equal(progress.awaitingApproval, undefined);
+    });
+
+    it('stops the checks, migrating nothing, when the user rejects a transaction', async function () {
+      const { controller, chain, proposals } = createHarness({
+        approve: (_txParams, purpose) =>
+          purpose !== 'postQuantumPurposeFundCanary',
+      });
+      await assert.rejects(controller.prepare(ACCOUNT), /You rejected/u);
+      assert.equal(proposals.at(-1).purpose, 'postQuantumPurposeFundCanary');
+      assert.equal(chain.rawFrameTransactions.length, 0);
+      assert.equal(chain.getCode(ACCOUNT), '0x');
+      const { progress } = await controller.getInfo(ACCOUNT);
+      assert.equal(progress.ready, false);
+      assert.equal(progress.running, false);
+      assert.match(progress.error, /has not been migrated/u);
+    });
+
+    it('keeps the checks passed when the user rejects the migration, so it can be started again', async function () {
+      let rejectMigration = true;
+      const { controller, chain } = createHarness({
+        approve: (_txParams, purpose) =>
+          !(rejectMigration && purpose === 'postQuantumPurposeMigrate'),
+      });
+      await controller.prepare(ACCOUNT);
+      await assert.rejects(controller.complete(ACCOUNT), /You rejected/u);
+      assert.equal(chain.getCode(ACCOUNT), '0x');
+      let { progress } = await controller.getInfo(ACCOUNT);
+      assert.equal(progress.ready, true);
+      assert.equal(progress.step, 'migrate');
+
+      rejectMigration = false;
+      await controller.complete(ACCOUNT);
+      assert.equal(chain.getCode(ACCOUNT), ecdsaDisabledDelegation());
+      ({ progress } = await controller.getInfo(ACCOUNT));
+      assert.equal(progress.step, 'done');
+    });
+
+    it('finishes a migration whose optional first transaction the user rejects', async function () {
+      const { controller, chain, records } = createHarness({
+        approve: (_txParams, purpose) =>
+          purpose !== 'postQuantumPurposeFirstTransaction',
+      });
+      await controller.prepare(ACCOUNT);
+      const record = await controller.complete(ACCOUNT);
+      assert.equal(chain.getCode(ACCOUNT), ecdsaDisabledDelegation());
+      assert.ok(record.migratedAt > 0);
+      assert.deepEqual(records[`${CHAIN_ID}:${ACCOUNT}`], record);
+      const { progress } = await controller.getInfo(ACCOUNT);
+      assert.equal(progress.step, 'done');
+      assert.equal(progress.firstTransaction, undefined);
+      assert.equal(progress.error, undefined);
+    });
+
+    it('remembers a passed test transaction, so the checks need not send it again', async function () {
+      const first = createHarness();
+      await first.controller.prepare(ACCOUNT);
+      const { canaryTransaction } = (await first.controller.getInfo(ACCOUNT))
+        .progress;
+      assert.deepEqual(first.records[`${CHAIN_ID}:${ACCOUNT}`].canary, {
+        keyHash,
+        transaction: canaryTransaction,
+      });
+
+      // As after the background restarted: the same chain and records.
+      const again = createHarness({
+        chain: first.chain,
+        records: first.records,
+      });
+      // Reopening the migration goes straight to confirming it.
+      const { progress } = await again.controller.getInfo(ACCOUNT);
+      assert.equal(progress.ready, true);
+      assert.equal(progress.step, 'confirm');
+      assert.equal(progress.canaryTransaction, canaryTransaction);
+
+      // Running the checks again sends nothing.
+      const sent = first.chain.sent.length;
+      await again.controller.prepare(ACCOUNT);
+      assert.equal(first.chain.rawFrameTransactions.length, 1);
+      assert.equal(first.chain.sent.length, sent);
+      assert.equal(again.proposals.length, 0);
+      await again.controller.complete(ACCOUNT);
+      assert.equal(first.chain.getCode(ACCOUNT), ecdsaDisabledDelegation());
+    });
+
+    it('does not trust a remembered test transaction the chain does not show succeeded', async function () {
+      const first = createHarness();
+      await first.controller.prepare(ACCOUNT);
+      const { canaryTransaction } = (await first.controller.getInfo(ACCOUNT))
+        .progress;
+      first.chain.receipts[canaryTransaction] = {
+        status: '0x1',
+        frameReceipts: [{ status: '0x1' }, { status: '0x0' }],
+      };
+      const again = createHarness({
+        chain: first.chain,
+        records: first.records,
+      });
+      assert.equal(
+        (await again.controller.getInfo(ACCOUNT)).progress,
+        undefined,
+      );
+      await again.controller.prepare(ACCOUNT);
+      assert.equal(first.chain.rawFrameTransactions.length, 2);
+    });
+
+    it('does not reuse a test transaction made with another key', async function () {
+      const first = createHarness();
+      await first.controller.prepare(ACCOUNT);
+      first.records[`${CHAIN_ID}:${ACCOUNT}`].canary.keyHash =
+        `0x${'99'.repeat(32)}`;
+      const again = createHarness({
+        chain: first.chain,
+        records: first.records,
+      });
+      assert.equal(
+        (await again.controller.getInfo(ACCOUNT)).progress,
+        undefined,
+      );
     });
 
     it('migrates with one EIP-7702 transaction, checks the result, then sends post-quantum', async function () {

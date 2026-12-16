@@ -348,6 +348,24 @@ describe('Post-quantum migration', function () {
       assert.equal(progress.detail, 'sendingMigration');
     });
 
+    it('says when it is waiting for the user to approve a transaction', async function () {
+      const { findByTestId, getByText } = render({
+        postQuantumMigration: {
+          [ACCOUNT]: {
+            step: 'canary',
+            running: true,
+            detail: 'fundingCanary',
+            awaitingApproval: {
+              id: 3,
+              purpose: 'postQuantumPurposeFundCanary',
+            },
+          },
+        },
+      });
+      await findByTestId('post-quantum-status');
+      assert.ok(getByText('[postQuantumAwaitingApproval]'));
+    });
+
     it('shows where a failed step stopped', async function () {
       const { findByTestId, getByTestId, getByText } = render({
         postQuantumMigration: {

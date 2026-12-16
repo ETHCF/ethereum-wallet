@@ -7,6 +7,7 @@ import EventEmitter from '@metamask/safe-event-emitter';
 import { keccak_256 as keccak256 } from '@noble/hashes/sha3.js';
 import BN from 'bn.js';
 import abi from 'human-standard-token-abi';
+import { cloneDeep } from 'lodash';
 import log from 'loglevel';
 import pify from 'pify';
 
@@ -263,12 +264,9 @@ export default class TransactionController extends EventEmitter {
    *
    * @param {object} txParams - The transaction parameters.
    * @param {string} origin - The origin of the request.
-   * @param {object} [options] - Options.
-   * @param {boolean} [options.silent] - Whether to skip opening the
-   * confirmation, for a transaction the wallet approves itself.
    * @returns {Promise<object>} Resolves with the new txMeta.
    */
-  async addUnapprovedTransaction(txParams, origin, { silent = false } = {}) {
+  async addUnapprovedTransaction(txParams, origin) {
     // validate
     const normalizedTxParams = txUtils.normalizeTxParams(txParams);
 
@@ -348,9 +346,7 @@ export default class TransactionController extends EventEmitter {
     // origin throttler counts requests, so a request that fails after storing
     // its transaction would leave a prompt behind that no limit sees.
     if (origin === 'ecf-wallet') {
-      txMeta = await this._addWalletTransaction(txMeta, getCodeResponse, {
-        silent,
-      });
+      txMeta = await this._addWalletTransaction(txMeta, getCodeResponse);
     } else {
       txMeta = await this.addTxGasDefaults(txMeta, getCodeResponse);
       txMeta.loadingDefaults = false;
@@ -363,19 +359,49 @@ export default class TransactionController extends EventEmitter {
   }
 
   /**
-   * Adds and approves a transaction from the selected account that the user
-   * approved in a wallet flow of its own (post-quantum migration), not on the
-   * confirmation page: no confirmation is shown for it.
+   * Proposes a transaction from the wallet itself (not a site) for the user
+   * to approve on the confirmation page, like one from the send form.
    *
    * @param {object} txParams - The transaction params.
-   * @returns {Promise<object>} The txMeta once submitted.
+   * @param {object} [options] - Options.
+   * @param {string} [options.purpose] - Why the wallet proposes it, a message
+   * key the confirmation page shows.
+   * @returns {Promise<{txMeta: object, finished: Promise<object>}>} The stored
+   * txMeta, and a promise of it once submitted, which rejects if the user
+   * rejects it (with code 4001) or it fails.
    */
-  async sendInternalTransaction(txParams) {
-    const txMeta = await this.addUnapprovedTransaction(txParams, 'ecf-wallet', {
-      silent: true,
+  async requestWalletTransaction(txParams, { purpose } = {}) {
+    const txMeta = await this.addUnapprovedTransaction(txParams, 'ecf-wallet');
+    const finished = new Promise((resolve, reject) => {
+      this.txStateManager.once(`${txMeta.id}:finished`, (finishedTxMeta) => {
+        if (finishedTxMeta.status === 'submitted') {
+          resolve(finishedTxMeta);
+        } else if (finishedTxMeta.status === 'rejected') {
+          reject(
+            providerErrors.userRejectedRequest('The transaction was rejected'),
+          );
+        } else {
+          reject(
+            new Error(
+              finishedTxMeta.err?.message ??
+                `The transaction was ${finishedTxMeta.status}`,
+            ),
+          );
+        }
+      });
     });
-    await this.approveTransaction(txMeta.id);
-    return this.txStateManager.getTx(txMeta.id);
+    // Unhandled until the caller awaits it.
+    finished.catch(() => undefined);
+    if (purpose) {
+      const stored = this.txStateManager.getTx(txMeta.id);
+      if (stored?.status === TRANSACTION_STATUS_UNAPPROVED) {
+        this.txStateManager.updateTx(
+          { ...stored, walletPurpose: purpose },
+          'ecf-wallet: why the wallet proposes it',
+        );
+      }
+    }
+    return { txMeta: this.txStateManager.getTx(txMeta.id) ?? txMeta, finished };
   }
 
   /**
@@ -451,6 +477,66 @@ export default class TransactionController extends EventEmitter {
   }
 
   /**
+   * Makes an unapproved post-quantum ETH send from the wallet's send form
+   * send the whole balance (the form's Max): its value becomes the balance
+   * less the transaction's fee budget, which is charged up front and is far
+   * more than a plain send's. Fee edits keep it fitted (see
+   * updateTransaction).
+   *
+   * @param {number} txId - The transaction's id.
+   * @returns {Promise<object>} The updated txMeta.
+   */
+  async setPostQuantumSendMax(txId) {
+    const stored = this._getUnapprovedTx(txId);
+    if (!stored.postQuantum) {
+      throw new Error('Only a post-quantum transaction is fitted this way');
+    }
+    if (stored.origin !== 'ecf-wallet' || stored.txParams.data) {
+      throw new Error('Only an ETH send from the wallet can send the maximum');
+    }
+    const txMeta = cloneDeep(stored);
+    txMeta.postQuantum = { keyHash: stored.postQuantum.keyHash };
+    await this._fitPostQuantumSendMax(txMeta);
+    // The lookups are async, so the transaction may have been approved since.
+    this._getUnapprovedTx(txId);
+    this.txStateManager.updateTx(
+      txMeta,
+      'confTx: sends the whole balance less the post-quantum fee',
+    );
+    return txMeta;
+  }
+
+  /**
+   * Sets a post-quantum send's value to the balance less its fee budget, and
+   * adds the estimate. The budget depends on the encoded size, the value's
+   * included, so it is refitted for the value sent; a smaller value never
+   * encodes longer, so this settles within a few rounds.
+   *
+   * @private
+   * @param {object} txMeta - The transaction metadata, modified in place.
+   */
+  async _fitPostQuantumSendMax(txMeta) {
+    const { from } = txMeta.txParams;
+    const balance = BigInt(await this.query.getBalance(from, 'latest'));
+    let fee = 0n;
+    for (let round = 0; round < 5; round++) {
+      if (balance <= fee) {
+        break;
+      }
+      txMeta.txParams.value = `0x${(balance - fee).toString(16)}`;
+      await this._addPostQuantumEstimate(txMeta);
+      // It fits when the budget for this value is no more than was left.
+      const needed = BigInt(txMeta.postQuantum.maxFee);
+      if (needed <= fee) {
+        txMeta.postQuantum.sendMax = true;
+        return;
+      }
+      fee = needed;
+    }
+    throw new Error('The balance does not cover the post-quantum fee');
+  }
+
+  /**
    * Stores a transaction from the wallet's own send form, then adds its gas
    * defaults. The form has already moved to the confirmation page, so a
    * failure still leaves a transaction there to show.
@@ -458,20 +544,11 @@ export default class TransactionController extends EventEmitter {
    * @private
    * @param {object} txMeta - The transaction metadata.
    * @param {string} [getCodeResponse] - The getCode result for the recipient.
-   * @param {object} [options] - Options.
-   * @param {boolean} [options.silent] - Whether to skip opening the
-   * confirmation.
    * @returns {Promise<object>} Resolves with the stored txMeta.
    */
-  async _addWalletTransaction(
-    txMeta,
-    getCodeResponse,
-    { silent = false } = {},
-  ) {
+  async _addWalletTransaction(txMeta, getCodeResponse) {
     this.addTx(txMeta);
-    if (!silent) {
-      this.emit('newUnapprovedTx', txMeta);
-    }
+    this.emit('newUnapprovedTx', txMeta);
 
     let defaulted;
     try {
@@ -793,8 +870,18 @@ export default class TransactionController extends EventEmitter {
     // The checks are async, so the transaction may have been approved since.
     const edited = this._editedTxMeta(txMeta);
     if (edited.postQuantum) {
+      // A send of the whole balance stays one through fee edits, which change
+      // the fee budget it must leave; a new amount ends it.
+      const sendMax =
+        edited.postQuantum.sendMax === true &&
+        BigInt(stored.txParams.value ?? 0) ===
+          BigInt(edited.txParams.value ?? 0);
       edited.postQuantum = { keyHash: edited.postQuantum.keyHash };
-      await this._addPostQuantumEstimate(edited);
+      if (sendMax) {
+        await this._fitPostQuantumSendMax(edited);
+      } else {
+        await this._addPostQuantumEstimate(edited);
+      }
       this._getUnapprovedTx(txMeta.id);
     }
     this.txStateManager.updateTx(
@@ -921,6 +1008,7 @@ export default class TransactionController extends EventEmitter {
       history: stored.history,
       // Set by the background only; recomputed below from the edited params.
       postQuantum: stored.postQuantum,
+      walletPurpose: stored.walletPurpose,
     };
   }
 

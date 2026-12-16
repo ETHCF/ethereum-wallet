@@ -34,6 +34,8 @@ export default class ConfirmTransactionBase extends Component {
   };
 
   static propTypes = {
+    sendMaxModeOn: PropTypes.bool,
+    setPostQuantumSendMax: PropTypes.func,
     // react-router props
     navigate: PropTypes.func,
     // Redux props
@@ -116,10 +118,35 @@ export default class ConfirmTransactionBase extends Component {
     );
   }
 
+  /**
+   * The send form's Max cannot know a post-quantum transaction's fee budget,
+   * so once the background has estimated it, the background fits the amount
+   * to the balance less that budget.
+   */
+  fitPostQuantumSendMax() {
+    const { txData, sendMaxModeOn, setPostQuantumSendMax } = this.props;
+    if (
+      !sendMaxModeOn ||
+      !setPostQuantumSendMax ||
+      !txData?.postQuantum?.maxFee ||
+      txData.postQuantum.sendMax ||
+      txData.origin !== 'ecf-wallet' ||
+      txData.txParams?.data ||
+      this.fittedSendMaxId === txData.id
+    ) {
+      return;
+    }
+    this.fittedSendMaxId = txData.id;
+    setPostQuantumSendMax(txData.id).catch((error) => {
+      this.setState({ submitError: error.message });
+    });
+  }
+
   componentDidUpdate(prevProps) {
     if (this.props.txData?.id !== prevProps.txData?.id) {
       this.setState({ feeInputInvalid: false, alertsAcknowledged: false });
     }
+    this.fitPostQuantumSendMax();
     const {
       transactionStatus,
       showTransactionConfirmedModal,
@@ -250,6 +277,18 @@ export default class ConfirmTransactionBase extends Component {
                 }
               />
             )}
+            {this.props.txData?.walletPurpose &&
+              this.props.txData.origin === 'ecf-wallet' && (
+                <div
+                  className="confirm-page-container-content__post-quantum"
+                  data-testid="wallet-purpose"
+                >
+                  <strong>
+                    {this.context.t('postQuantumMigrationTransaction')}
+                  </strong>
+                  <p>{this.context.t(this.props.txData.walletPurpose)}</p>
+                </div>
+              )}
             {this.props.txData?.postQuantum && (
               <div
                 className="confirm-page-container-content__post-quantum"
@@ -517,6 +556,7 @@ export default class ConfirmTransactionBase extends Component {
 
   componentDidMount() {
     const { toAddress, tryReverseResolveAddress } = this.props;
+    this.fitPostQuantumSendMax();
 
     if (getEnvironmentType() === ENVIRONMENT_TYPE_NOTIFICATION) {
       window.addEventListener('beforeunload', this._beforeUnload);

@@ -57,6 +57,18 @@ const STATE_POLL_MS = 2000;
 const STATE_ATTEMPTS = 15;
 
 // 36 bytes, the leanSPHINCS message size.
+// The confirmation page says why the wallet proposes each transaction.
+const PURPOSES = Object.freeze({
+  deployingContract: 'postQuantumPurposeDeployContract',
+  deployingCanary: 'postQuantumPurposeDeployCanary',
+  fundingCanary: 'postQuantumPurposeFundCanary',
+  sendingMigration: 'postQuantumPurposeMigrate',
+  sendingFirstTransaction: 'postQuantumPurposeFirstTransaction',
+});
+
+// An EIP-1193 user rejection.
+const USER_REJECTED = 4001;
+
 const PROBE_MESSAGE = 'ecf-wallet post-quantum key selftest';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -159,9 +171,33 @@ export default class PostQuantumMigrationController {
       this.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
     ]);
     const canary = this.canaryAddress(pq.keyHash);
+    const accountCode = classifyAccountCode(code);
+    const contractsDeployed =
+      sameHex(template, ACCOUNT_RUNTIME_HEX) &&
+      sameHex(migrator, MIGRATOR_RUNTIME_HEX);
+    // The checks passed before (the background has restarted since): go
+    // straight to confirming, once the chain still shows them passed.
+    if (
+      !this._getProgress(address) &&
+      !this._running.has(address.toLowerCase()) &&
+      contractsDeployed &&
+      (accountCode === 'eoa' || accountCode === 'delegated')
+    ) {
+      const canaryTransaction = await this._passedCanary(address, pq).catch(
+        () => undefined,
+      );
+      if (canaryTransaction && !this._getProgress(address)) {
+        this._setProgress(address, {
+          step: 'confirm',
+          ready: true,
+          keyHash: pq.keyHash,
+          canaryTransaction,
+        });
+      }
+    }
     return {
       address,
-      accountCode: classifyAccountCode(code),
+      accountCode,
       keyHash: pq.keyHash,
       publicKey: bytesToHex(pq.key.publicKey),
       fingerprint: pq.fingerprint,
@@ -177,6 +213,43 @@ export default class PostQuantumMigrationController {
       canary,
       progress: this._getProgress(address),
     };
+  }
+
+  /**
+   * The test transaction this key sent successfully from its canary on the
+   * selected chain, if the wallet remembers one and the chain confirms it.
+   *
+   * @private
+   * @param {string} address - The account.
+   * @param {object} pq - Its post-quantum key.
+   * @returns {Promise<string | undefined>} The transaction's hash.
+   */
+  async _passedCanary(address, pq) {
+    const canary = this.preferencesController.getPostQuantumAccount(
+      this.getChainId(),
+      address,
+    )?.canary;
+    if (!canary?.transaction || !sameHex(canary.keyHash, pq.keyHash)) {
+      return undefined;
+    }
+    const receipt = await this.query('eth_getTransactionReceipt', [
+      canary.transaction,
+    ]);
+    return receipt && frameReceiptSucceeded(receipt)
+      ? canary.transaction
+      : undefined;
+  }
+
+  _rememberCanary(address, keyHash, transaction) {
+    const chainId = this.getChainId();
+    const record = this.preferencesController.getPostQuantumAccount(
+      chainId,
+      address,
+    );
+    this.preferencesController.setPostQuantumAccount(chainId, address, {
+      ...record,
+      canary: { keyHash, transaction },
+    });
   }
 
   canaryAddress(keyHash) {
@@ -227,7 +300,13 @@ export default class PostQuantumMigrationController {
         step: 'canary',
         detail: 'checkingCanary',
       });
-      const canaryHash = await this._runCanary(address, pq);
+      // A test transaction this key already sent successfully on this chain
+      // need not be sent again.
+      let canaryHash = await this._passedCanary(address, pq);
+      if (!canaryHash) {
+        canaryHash = await this._runCanary(address, pq);
+        this._rememberCanary(address, pq.keyHash, canaryHash);
+      }
 
       this._setProgress(address, {
         step: 'confirm',
@@ -298,12 +377,15 @@ export default class PostQuantumMigrationController {
     if (detail) {
       this._setProgress(from, { detail });
     }
-    await this._sendAndConfirm({
-      from,
-      to: DETERMINISTIC_DEPLOYER,
-      value: '0x0',
-      data: deployerCalldata(initcode, salt),
-    });
+    await this._sendAndConfirm(
+      {
+        from,
+        to: DETERMINISTIC_DEPLOYER,
+        value: '0x0',
+        data: deployerCalldata(initcode, salt),
+      },
+      PURPOSES[detail],
+    );
     await this._waitForState(
       async () =>
         sameHex(await this.query('eth_getCode', [address, 'latest']), runtime),
@@ -363,11 +445,14 @@ export default class PostQuantumMigrationController {
     if (balance <= maxFee) {
       // Twice the budget, so a base fee rise before inclusion is covered.
       this._setProgress(address, { detail: 'fundingCanary' });
-      await this._sendAndConfirm({
-        from: address,
-        to: canary,
-        value: `0x${(maxFee * 2n).toString(16)}`,
-      });
+      await this._sendAndConfirm(
+        {
+          from: address,
+          to: canary,
+          value: `0x${(maxFee * 2n).toString(16)}`,
+        },
+        PURPOSES.fundingCanary,
+      );
       await this._waitForState(async () => {
         balance = BigInt(
           await this.query('eth_getBalance', [canary, 'latest']),
@@ -461,7 +546,6 @@ export default class PostQuantumMigrationController {
       this._setProgress(address, {
         step: 'migrate',
         detail: 'sendingMigration',
-        ready: false,
       });
       const chainId = Number(this.getChainId());
       // The account is both sender and authority, so the authorization is
@@ -475,16 +559,22 @@ export default class PostQuantumMigrationController {
           address: MIGRATOR_ADDRESS,
           nonce: nonce + 1,
         });
-      const migration = await this._sendAndConfirm({
-        from: address,
-        to: address,
-        value: '0x0',
-        data: migrateCalldata(pq.keyHash),
-        gas: `0x${MIGRATION_GAS.toString(16)}`,
-        nonce: `0x${nonce.toString(16)}`,
-        type: '0x4',
-        authorizationList: [authorization],
-      });
+      // Until it is approved, rejecting it leaves the checks passed, so the
+      // migration can be started again without them.
+      const migration = await this._sendAndConfirm(
+        {
+          from: address,
+          to: address,
+          value: '0x0',
+          data: migrateCalldata(pq.keyHash),
+          gas: `0x${MIGRATION_GAS.toString(16)}`,
+          nonce: `0x${nonce.toString(16)}`,
+          type: '0x4',
+          authorizationList: [authorization],
+        },
+        PURPOSES.sendingMigration,
+        () => this._setProgress(address, { ready: false }),
+      );
 
       this._setProgress(address, {
         step: 'postflight',
@@ -523,12 +613,20 @@ export default class PostQuantumMigrationController {
       // The first frame transaction from the account itself, through the
       // wallet's normal signing path.
       this._setProgress(address, { detail: 'sendingFirstTransaction' });
-      const first = await this._sendAndConfirm({
-        from: address,
-        to: address,
-        value: '0x0',
-      });
-      if (!first.postQuantum) {
+      let first;
+      try {
+        first = await this._sendAndConfirm(
+          { from: address, to: address, value: '0x0' },
+          PURPOSES.sendingFirstTransaction,
+        );
+      } catch (error) {
+        // The account has migrated, as checked above; this transaction only
+        // shows it can send, so the user may decline it.
+        if (error.code !== USER_REJECTED) {
+          throw error;
+        }
+      }
+      if (first && !first.postQuantum) {
         throw new Error(
           'The first transaction after migration was not post-quantum',
         );
@@ -536,7 +634,8 @@ export default class PostQuantumMigrationController {
       this._setProgress(address, {
         step: 'done',
         detail: undefined,
-        firstTransaction: first.hash,
+        ready: false,
+        firstTransaction: first?.hash,
       });
       return this.preferencesController.getPostQuantumAccount(
         this.getChainId(),
@@ -557,8 +656,38 @@ export default class PostQuantumMigrationController {
     });
   }
 
-  async _sendAndConfirm(txParams) {
-    const txMeta = await this.txController.sendInternalTransaction(txParams);
+  /**
+   * Proposes a transaction for the user to approve on the confirmation page,
+   * waits for it, then for its receipt.
+   *
+   * @private
+   * @param {object} txParams - The transaction params.
+   * @param {string} purpose - Why: a message key the confirmation page shows.
+   * @param {Function} [onSubmitted] - Called once it is approved and sent.
+   * @returns {Promise<object>} The txMeta.
+   */
+  async _sendAndConfirm(txParams, purpose, onSubmitted) {
+    const { txMeta: proposed, finished } =
+      await this.txController.requestWalletTransaction(txParams, { purpose });
+    this._setProgress(txParams.from, {
+      awaitingApproval: { id: proposed.id, purpose },
+    });
+    let txMeta;
+    try {
+      txMeta = await finished;
+    } catch (error) {
+      if (error.code === USER_REJECTED) {
+        const rejected = new Error(
+          'You rejected the transaction, so the migration stopped. Your account has not been migrated.',
+        );
+        rejected.code = USER_REJECTED;
+        throw rejected;
+      }
+      throw error;
+    } finally {
+      this._setProgress(txParams.from, { awaitingApproval: undefined });
+    }
+    onSubmitted?.();
     if (txMeta.status !== 'submitted' || !txMeta.hash) {
       throw new Error(
         txMeta.err?.message ?? 'The transaction was not submitted',
