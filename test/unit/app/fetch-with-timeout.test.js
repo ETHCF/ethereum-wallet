@@ -17,8 +17,12 @@ describe('fetchWithTimeout', function () {
   it('throws when the request hits a custom timeout', async function () {
     nock('https://api.infura.io')
       .get('/moon')
-      .delay(2000)
-      .reply(200, '{"moon": "2012-12-21T11:11:11Z"}');
+      // nock 15's .delay() holds back only the body, so the headers
+      // would arrive at once; wait in the reply to hold back the response.
+      .reply(200, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return '{"moon": "2012-12-21T11:11:11Z"}';
+      });
 
     const fetch = fetchWithTimeout({
       timeout: 123,
@@ -32,8 +36,12 @@ describe('fetchWithTimeout', function () {
   it('should abort the request when the custom timeout is hit', async function () {
     nock('https://api.infura.io')
       .get('/moon')
-      .delay(2000)
-      .reply(200, '{"moon": "2012-12-21T11:11:11Z"}');
+      // nock 15's .delay() holds back only the body, so the headers
+      // would arrive at once; wait in the reply to hold back the response.
+      .reply(200, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return '{"moon": "2012-12-21T11:11:11Z"}';
+      });
 
     const fetch = fetchWithTimeout({
       timeout: 123,

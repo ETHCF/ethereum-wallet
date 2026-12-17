@@ -77,8 +77,12 @@ describe('Fetch with cache', function () {
   it('should abort the request when the custom timeout is hit', async function () {
     nock('https://fetchwithcache.ecf-wallet.test')
       .get('/price')
-      .delay(100)
-      .reply(200, '{"average": 4}');
+      // nock 15's .delay() holds back only the body, so the headers
+      // would arrive at once; wait in the reply to hold back the response.
+      .reply(200, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return '{"average": 4}';
+      });
 
     await assert.rejects(
       () =>
