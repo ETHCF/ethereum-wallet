@@ -201,7 +201,23 @@ module.exports = function createWebpackConfigs({
       'offscreen-clipboard': sandboxed('./app/scripts/offscreen-clipboard.js'),
     },
     resolve: {
+      // reflect-metadata adds its methods to the global Reflect, which lockdown
+      // has frozen. reflect-metadata-loader supplies them to each module instead.
+      alias: { 'reflect-metadata$': false },
       fallback: nodeFallbacks,
+    },
+    module: {
+      rules: [
+        ...shared.module.rules,
+        {
+          test: /\.[cm]?js$/u,
+          // The Ledger kits and inversify, the code that needs the metadata.
+          // TypeScript helpers such as tslib's __decorate work without it.
+          include:
+            /[\\/]node_modules[\\/](?:inversify|@inversifyjs|@ledgerhq)[\\/]/u,
+          use: path.join(__dirname, 'reflect-metadata-loader.js'),
+        },
+      ],
     },
     plugins: [
       ...shared.plugins,

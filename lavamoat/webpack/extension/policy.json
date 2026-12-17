@@ -383,15 +383,20 @@
       "packages": {
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/common": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": {
       "packages": {
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/common": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/prototype-utils": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": {
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module": {
@@ -409,8 +414,7 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>crypto-js": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
-        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/device-contacts-kit": {
@@ -430,7 +434,6 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/signer-utils": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
         "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
         "addons-linter>semver": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": true
       }
@@ -467,7 +470,6 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>isomorphic-ws": true,
         "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
         "concurrently>rxjs": true,
         "addons-linter>semver": true,
         "@ethereumjs/wallet>uuid": true,
@@ -494,7 +496,6 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
         "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": true
       }
     },
@@ -2751,12 +2752,6 @@
       "globals": {
         "console": true,
         "process.env.NODE_ENV": true
-      }
-    },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": {
-      "globals": {
-        "crypto": true,
-        "msCrypto": true
       }
     },
     "eslint-plugin-react>string.prototype.matchall>regexp.prototype.flags": {
