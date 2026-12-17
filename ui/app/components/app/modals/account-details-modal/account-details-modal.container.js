@@ -1,11 +1,11 @@
 import { connect } from 'react-redux';
 
-import AccountDetailsModal from './account-details-modal.component';
 import {
   getSelectedIdentity,
   getRpcPrefsForCurrentProvider,
 } from '../../../../selectors';
 import { showModal, setAccountLabel } from '../../../../store/actions';
+import AccountDetailsModal from './account-details-modal.component';
 
 const mapStateToProps = (state) => {
   return {

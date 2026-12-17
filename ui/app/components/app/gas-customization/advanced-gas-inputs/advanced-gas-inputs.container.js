@@ -1,12 +1,12 @@
 import { connect } from 'react-redux';
 
-import AdvancedGasInputs from './advanced-gas-inputs.component';
 import {
   decGWEIToHexWEI,
   decimalToHex,
   hexWEIToDecGWEI,
 } from '../../../../helpers/utils/conversions.util';
 import { showModal } from '../../../../store/actions';
+import AdvancedGasInputs from './advanced-gas-inputs.component';
 
 function convertGasPriceForInputs(gasPriceInHexWEI) {
   return Number(hexWEIToDecGWEI(gasPriceInHexWEI));

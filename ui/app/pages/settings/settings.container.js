@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import Settings from './settings.component';
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
@@ -12,6 +11,7 @@ import {
   SETTINGS_ROUTE,
 } from '../../helpers/constants/routes';
 import withRouter from '../../helpers/higher-order-components/with-router';
+import Settings from './settings.component';
 
 const ROUTES_TO_I18N_KEYS = {
   [GENERAL_ROUTE]: 'general',

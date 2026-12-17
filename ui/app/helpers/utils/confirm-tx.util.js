@@ -1,14 +1,14 @@
 import * as ethUtil from '@ethereumjs/util';
 import { BigNumber } from 'bignumber.js';
 
+import { bumpFee } from '../../../../app/scripts/lib/transaction-fees';
+import { unconfirmedTransactionsCountSelector } from '../../selectors';
 import {
   conversionUtil,
   addCurrencies,
   multiplyCurrencies,
   conversionGreaterThan,
 } from './conversion-util';
-import { bumpFee } from '../../../../app/scripts/lib/transaction-fees';
-import { unconfirmedTransactionsCountSelector } from '../../selectors';
 
 export function increaseLastGasPrice(lastGasPrice) {
   return bumpFee(lastGasPrice || '0x0');

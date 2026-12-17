@@ -1,10 +1,10 @@
 import { connect } from 'react-redux';
 
-import TransactionBreakdown from './transaction-breakdown.component';
 import { gasPriceForTransaction } from '../../../../../app/scripts/lib/transaction-fees';
 import { getHexGasTotal } from '../../../helpers/utils/confirm-tx.util';
 import { sumHexes } from '../../../helpers/utils/transactions.util';
 import { getNativeCurrency } from '../../../selectors';
+import TransactionBreakdown from './transaction-breakdown.component';
 
 const mapStateToProps = (state, ownProps) => {
   const { transaction } = ownProps;

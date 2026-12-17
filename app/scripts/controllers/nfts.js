@@ -2,10 +2,10 @@ import { cidV0ToV1Base32 } from '@ensdomains/content-hash';
 import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 
-import { BUILT_IN_NETWORKS, NFT_DETECTION_NETWORKS } from './network/enums';
 import { createNftControllers } from '../lib/modern-controllers-implementation';
 import nftImageKey from '../lib/nft-image-key';
 import { fetchImageAsDataUrl, isImageDataUrl } from '../lib/remote-image';
+import { BUILT_IN_NETWORKS, NFT_DETECTION_NETWORKS } from './network/enums';
 
 export const NFT_DETECTION_CHAIN_IDS = NFT_DETECTION_NETWORKS.map(
   (type) => BUILT_IN_NETWORKS[type].chainId,

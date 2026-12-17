@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import Routes from './routes.component';
 import { pageChanged } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { hasPermissionRequests, getPreferences } from '../../selectors';
@@ -10,6 +9,7 @@ import {
   setLastActiveTime,
   setMouseUserState,
 } from '../../store/actions';
+import Routes from './routes.component';
 
 function mapStateToProps(state) {
   const { appState } = state;

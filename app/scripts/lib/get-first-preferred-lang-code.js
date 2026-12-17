@@ -1,5 +1,6 @@
-import extension from './extension-api';
+// eslint-disable-next-line import-x/no-useless-path-segments -- import-x/extensions requires the .json
 import allLocales from '../../_locales/index.json';
+import extension from './extension-api';
 
 const getPreferredLocales = async () =>
   extension.i18n ? extension.i18n.getAcceptLanguages() : [];

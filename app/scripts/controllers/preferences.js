@@ -5,9 +5,6 @@ import { providerErrors, rpcErrors } from '@metamask/rpc-errors';
 import { nanoid } from 'nanoid';
 import pify from 'pify';
 
-import { normalizeChainId, UNSAFE_TEXT } from './network/chain-utils';
-import { BUILT_IN_NETWORKS, LOCALHOST_CHAIN_ID } from './network/enums';
-import { addInternalMethodPrefix } from './permissions';
 import ApprovalQueue from '../lib/approval-queue';
 import { callContract } from '../lib/contract-call';
 import {
@@ -16,6 +13,9 @@ import {
   MAX_IMAGE_BYTES,
 } from '../lib/remote-image';
 import { normalizeAddress } from '../lib/util';
+import { normalizeChainId, UNSAFE_TEXT } from './network/chain-utils';
+import { BUILT_IN_NETWORKS, LOCALHOST_CHAIN_ID } from './network/enums';
+import { addInternalMethodPrefix } from './permissions';
 
 // A data URL of an image no larger than a downloaded one may be.
 const MAX_IMAGE_DATA_URL_LENGTH = Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 64;

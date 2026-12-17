@@ -1,7 +1,6 @@
 import { addHexPrefix } from '@ethereumjs/util';
 import { connect } from 'react-redux';
 
-import GasModalPageContainer from './gas-modal-page-container.component';
 import {
   gasPriceForTransaction,
   editedGasParams,
@@ -52,6 +51,7 @@ import {
   updateSendAmount,
   updateTransaction,
 } from '../../../../store/actions';
+import GasModalPageContainer from './gas-modal-page-container.component';
 
 const mapStateToProps = (state, ownProps) => {
   const { currentNetworkTxList, send, unapprovedTxs = {} } = state.ecfWallet;

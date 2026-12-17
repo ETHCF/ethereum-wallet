@@ -3,15 +3,6 @@ import { encode } from '@metamask/abi-utils';
 import pify from 'pify';
 
 import {
-  BASE_TOKEN_GAS_COST,
-  INSUFFICIENT_FUNDS_ERROR,
-  INSUFFICIENT_TOKENS_ERROR,
-  MIN_GAS_LIMIT_HEX,
-  NEGATIVE_ETH_ERROR,
-  SIMPLE_GAS_COST,
-  TOKEN_TRANSFER_FUNCTION_SIGNATURE,
-} from './send.constants';
-import {
   addCurrencies,
   conversionUtil,
   conversionGTE,
@@ -20,6 +11,15 @@ import {
   conversionLessThan,
 } from '../../helpers/utils/conversion-util';
 import { calcTokenAmount } from '../../helpers/utils/token-util';
+import {
+  BASE_TOKEN_GAS_COST,
+  INSUFFICIENT_FUNDS_ERROR,
+  INSUFFICIENT_TOKENS_ERROR,
+  MIN_GAS_LIMIT_HEX,
+  NEGATIVE_ETH_ERROR,
+  SIMPLE_GAS_COST,
+  TOKEN_TRANSFER_FUNCTION_SIGNATURE,
+} from './send.constants';
 
 export {
   addGasBuffer,

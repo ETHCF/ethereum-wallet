@@ -2,13 +2,13 @@ import { ObservableStore } from '@metamask/obs-store';
 import EventEmitter from '@metamask/safe-event-emitter';
 import log from 'loglevel';
 
+import createId from '../../lib/random-id';
 import {
   generateHistoryEntry,
   replayHistory,
   snapshotFromTxMeta,
 } from './lib/tx-state-history-helpers';
 import { getFinalStates, normalizeTxParams } from './lib/util';
-import createId from '../../lib/random-id';
 
 /**
  * TransactionStateManager is responsible for the state of a transaction and

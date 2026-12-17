@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import ConnectedAccounts from './connected-accounts.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { isExtensionUrl } from '../../helpers/utils/util';
@@ -15,6 +14,7 @@ import {
   removePermittedAccount,
   setSelectedAddress,
 } from '../../store/actions';
+import ConnectedAccounts from './connected-accounts.component';
 
 const mapStateToProps = (state) => {
   const { activeTab } = state;

@@ -3,8 +3,6 @@ import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import { Dropdown, DropdownMenuItem } from './components/dropdown';
-import NetworkDropdownIcon from './components/network-dropdown-icon';
 import {
   BUILT_IN_NETWORKS,
   BUILT_IN_NETWORK_TYPES,
@@ -12,6 +10,8 @@ import {
 import { NETWORKS_ROUTE } from '../../../helpers/constants/routes';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import * as actions from '../../../store/actions';
+import { Dropdown, DropdownMenuItem } from './components/dropdown';
+import NetworkDropdownIcon from './components/network-dropdown-icon';
 
 const MAINNET_TYPES = BUILT_IN_NETWORK_TYPES.filter(
   (type) => !BUILT_IN_NETWORKS[type].testnet,

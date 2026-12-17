@@ -1,12 +1,12 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmSendToken from './confirm-send-token.component';
 import { clearConfirmTransaction } from '../../ducks/confirm-transaction/confirm-transaction.duck';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { conversionUtil } from '../../helpers/utils/conversion-util';
 import { sendTokenTokenAmountAndToAddressSelector } from '../../selectors';
 import { updateSend, showSendTokenPage } from '../../store/actions';
+import ConfirmSendToken from './confirm-send-token.component';
 
 const mapStateToProps = (state) => {
   const { tokenAmount } = sendTokenTokenAmountAndToAddressSelector(state);

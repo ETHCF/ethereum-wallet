@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import Home from './home.component';
 import { ENVIRONMENT_TYPE_NOTIFICATION } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import withRouter from '../../helpers/higher-order-components/with-router';
@@ -12,6 +11,7 @@ import {
   getNetworkRequests,
 } from '../../selectors';
 import { setDefaultHomeActiveTabName } from '../../store/actions';
+import Home from './home.component';
 
 const mapStateToProps = (state) => {
   const { ecfWallet, appState } = state;

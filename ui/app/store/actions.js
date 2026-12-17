@@ -2,7 +2,6 @@ import * as ethUtil from '@ethereumjs/util';
 import log from 'loglevel';
 import pify from 'pify';
 
-import * as actionConstants from './actionConstants';
 import { encodeCall } from '../../../app/scripts/lib/contract-call';
 import {
   ENVIRONMENT_TYPE_NOTIFICATION,
@@ -25,6 +24,7 @@ import {
   getSelectedAddress,
   unconfirmedTransactionsListSelector,
 } from '../selectors';
+import * as actionConstants from './actionConstants';
 
 let background = null;
 let promisifiedBackground = null;

@@ -3,15 +3,15 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { Route, Routes, matchPath } from 'react-router-dom';
 
-import ConnectHardware from './connect-hardware';
-import NewAccountImportForm from './import-account';
-import NewAccountCreateForm from './new-account.container';
 import {
   NEW_ACCOUNT_ROUTE,
   IMPORT_ACCOUNT_ROUTE,
   CONNECT_HARDWARE_ROUTE,
 } from '../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../helpers/utils/routes.util';
+import ConnectHardware from './connect-hardware';
+import NewAccountImportForm from './import-account';
+import NewAccountCreateForm from './new-account.container';
 
 export default class CreateAccountPage extends Component {
   renderTabs() {

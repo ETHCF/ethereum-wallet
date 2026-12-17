@@ -1408,13 +1408,6 @@
     "@eslint/core" "^0.17.0"
     levn "^0.4.1"
 
-"@ethereumjs/common-hardware@npm:@ethereumjs/common@^4.4.0":
-  version "4.4.0"
-  resolved "https://registry.yarnpkg.com/@ethereumjs/common/-/common-4.4.0.tgz#fba41612f527a815bf304e98653d6b5fc5d6d4de"
-  integrity sha512-Fy5hMqF6GsE6DpYTyqdDIJPJgUtDn4dL120zKw+Pswuo+iLyBsEYuSyzMw6NVzD2vDzcBG9fE4+qX4X2bPc97w==
-  dependencies:
-    "@ethereumjs/util" "^9.1.0"
-
 "@ethereumjs/common@^10.1.0", "@ethereumjs/common@^10.1.3":
   version "10.1.3"
   resolved "https://registry.yarnpkg.com/@ethereumjs/common/-/common-10.1.3.tgz#a5f36bf063865118b82ba35b55313cced037b595"
@@ -1452,16 +1445,6 @@
   version "5.0.2"
   resolved "https://registry.yarnpkg.com/@ethereumjs/rlp/-/rlp-5.0.2.tgz#c89bd82f2f3bec248ab2d517ae25f5bbc4aac842"
   integrity sha512-DziebCdg4JpGlEqEdGgXmjqcFoJi+JGulUXwEjsZGAscAQ7MyD/7LE/GVCP29vEQxKc7AAwjT3A2ywHp2xfoCA==
-
-"@ethereumjs/tx-hardware@npm:@ethereumjs/tx@^5.4.0":
-  version "5.4.0"
-  resolved "https://registry.yarnpkg.com/@ethereumjs/tx/-/tx-5.4.0.tgz#6f47894cc3e2d4e63d87c62b41ed7e8180a1de58"
-  integrity sha512-SCHnK7m/AouZ7nyoR0MEXw1OO/tQojSbp88t8oxhwes5iZkZCtfFdUrJaiIb72qIpH2FVw6s1k1uP7LXuH7PsA==
-  dependencies:
-    "@ethereumjs/common" "^4.4.0"
-    "@ethereumjs/rlp" "^5.0.2"
-    "@ethereumjs/util" "^9.1.0"
-    ethereum-cryptography "^2.2.1"
 
 "@ethereumjs/tx@^10.1.0", "@ethereumjs/tx@^10.1.3":
   version "10.1.3"
@@ -2727,6 +2710,16 @@
     "@metamask/utils" "^11.12.0"
     json-rpc-random-id "^1.0.1"
 
+"@metamask/eth-block-tracker@^16.1.0":
+  version "16.1.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-block-tracker/-/eth-block-tracker-16.1.0.tgz#9f608e8f1b9e718f32d62f84b691e8e4c64bf60e"
+  integrity sha512-tftSDMpYS7aHhQ5ezUNJzAvkLiwVKqjPep3kXU+leHmS/IhVIUBAFs/6/cOEQ+K3mZW+dIxXHtvaIt8q2Y3ROg==
+  dependencies:
+    "@metamask/eth-json-rpc-provider" "^7.1.0"
+    "@metamask/safe-event-emitter" "^3.1.3"
+    "@metamask/utils" "^12.1.0"
+    json-rpc-random-id "^1.0.1"
+
 "@metamask/eth-hd-keyring@^16.0.0":
   version "16.0.0"
   resolved "https://registry.yarnpkg.com/@metamask/eth-hd-keyring/-/eth-hd-keyring-16.0.0.tgz#baa49fb2fa10695d9224ef2a43cc641ba5587991"
@@ -2744,16 +2737,35 @@
     "@metamask/utils" "^11.11.0"
     ethereum-cryptography "^2.2.1"
 
-"@metamask/eth-json-rpc-filters@^9.0.0":
-  version "9.0.0"
-  resolved "https://registry.yarnpkg.com/@metamask/eth-json-rpc-filters/-/eth-json-rpc-filters-9.0.0.tgz#9efe770d12f7d1d8289d9f2ed601911c642c31b9"
-  integrity sha512-mn3clrrNF1zl3E729IgNHV9ia6wvRl+eRwc98e38GM+Se2EcDqBvx1oa9e3oo6BTlqmzzIwdeTvF4/jHU1CDWQ==
+"@metamask/eth-hd-keyring@^17.0.0":
+  version "17.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-hd-keyring/-/eth-hd-keyring-17.0.0.tgz#5e46283d39152640c7145b21b0b772fb7d2e701b"
+  integrity sha512-8DbeAKJ3MWdRw01PtLWhm1CMi49+E2rbIjDAlSQ9yeFVV02JBDhQJIezLV2W6+S+nHKecAgcW2y0xseW8Y8eKw==
   dependencies:
+    "@ethereumjs/tx" "^10.1.3"
+    "@ethereumjs/util" "^9.1.0"
+    "@metamask/eth-sig-util" "^11.0.0"
+    "@metamask/key-tree" "^11.0.0"
+    "@metamask/keyring-api" "^24.4.1"
+    "@metamask/keyring-sdk" "^5.0.0"
+    "@metamask/keyring-utils" "^6.0.0"
+    "@metamask/scure-bip39" "^2.1.1"
+    "@metamask/superstruct" "^3.4.1"
+    "@metamask/utils" "^11.11.0"
+    ethereum-cryptography "^2.2.1"
+
+"@metamask/eth-json-rpc-filters@^10.0.0":
+  version "10.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-json-rpc-filters/-/eth-json-rpc-filters-10.0.0.tgz#2eb37622b9a9aeff77a59c648f06d46de1039a9f"
+  integrity sha512-qIqP9MevcAT3wV8ZbXbyQZDr+boJN4tj+IAJiUzzBnnqYk838htZDmpPaFjVQbEw1OjrYFsGvHT9eF3psEGv1g==
+  dependencies:
+    "@metamask/byte-utils" "^0.1.0"
+    "@metamask/eth-block-tracker" "^16.1.0"
     "@metamask/eth-query" "^4.0.0"
-    "@metamask/json-rpc-engine" "^10.0.0"
-    "@metamask/safe-event-emitter" "^3.0.0"
+    "@metamask/json-rpc-engine" "^11.1.0"
+    "@metamask/safe-event-emitter" "^3.1.3"
+    "@metamask/utils" "^12.1.0"
     async-mutex "^0.5.0"
-    pify "^5.0.0"
 
 "@metamask/eth-json-rpc-infura@^10.3.0":
   version "10.3.0"
@@ -2815,23 +2827,35 @@
     lodash-es "^4.17.21"
     nanoid "^3.3.8"
 
-"@metamask/eth-ledger-bridge-keyring@^13.2.0":
-  version "13.2.0"
-  resolved "https://registry.yarnpkg.com/@metamask/eth-ledger-bridge-keyring/-/eth-ledger-bridge-keyring-13.2.0.tgz#a32e7e8310939e09e03b8f4f684e22e5033c49e9"
-  integrity sha512-Z1YehRWjeK/ZdO3RT5IWczbGQhmAfXLUc4o0MnWR2y0uXF8Qtce0+DVoDpbszFuCOFEelZbT9ztlRjN5Is+Avg==
+"@metamask/eth-json-rpc-provider@^7.1.0":
+  version "7.1.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-json-rpc-provider/-/eth-json-rpc-provider-7.1.0.tgz#1c7ffa7ea25adbcc738058e05ee4ae0172266ff0"
+  integrity sha512-zW7J80Db3m93elamPWhn2d/FoXZLKLhlueg5e0rQdJR0JiUr9BmlDx0gP8OrcC0agr1/WqkDETfTPjJURCIwvA==
+  dependencies:
+    "@metamask/json-rpc-engine" "^11.1.0"
+    "@metamask/rpc-errors" "^7.0.3"
+    "@metamask/utils" "^12.1.0"
+    "@types/lodash" "^4.17.28"
+    lodash-es "^4.18.1"
+    nanoid "^6.0.2"
+
+"@metamask/eth-ledger-bridge-keyring@^14.0.0":
+  version "14.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-ledger-bridge-keyring/-/eth-ledger-bridge-keyring-14.0.0.tgz#4815120d872cc6670e606cf4be20e236b4764e30"
+  integrity sha512-f+2Nz5XQ5LFApEzp8LP7i7cI4gnwRbNmmBtvLpjLZ1IzWqY4GdBc+fFzZ1iapMs4MMn/ulhA39WQ9pTMdMjRgA==
   dependencies:
     "@ethereumjs/rlp" "^5.0.2"
-    "@ethereumjs/tx" "^5.4.0"
+    "@ethereumjs/tx" "^10.1.3"
     "@ethereumjs/util" "^9.1.0"
     "@ledgerhq/context-module" "^2.1.0"
     "@ledgerhq/device-management-kit" "^1.7.1"
     "@ledgerhq/device-signer-kit-ethereum" "^1.16.0"
     "@ledgerhq/hw-app-eth" "^6.42.0"
     "@ledgerhq/hw-transport" "^6.31.3"
-    "@metamask/eth-sig-util" "^10.0.0"
+    "@metamask/eth-sig-util" "^11.0.0"
     "@metamask/hw-wallet-sdk" "^1.0.0"
-    "@metamask/keyring-api" "^24.3.0"
-    "@metamask/keyring-sdk" "^4.2.1"
+    "@metamask/keyring-api" "^24.4.1"
+    "@metamask/keyring-sdk" "^5.0.0"
     hdkey "^2.1.0"
     rxjs "^7.8.2"
 
@@ -2843,7 +2867,7 @@
     json-rpc-random-id "^1.0.0"
     xtend "^4.0.1"
 
-"@metamask/eth-sig-util@^10.0.0", "@metamask/eth-sig-util@^10.0.1":
+"@metamask/eth-sig-util@^10.0.0":
   version "10.0.1"
   resolved "https://registry.yarnpkg.com/@metamask/eth-sig-util/-/eth-sig-util-10.0.1.tgz#d214af2f5e6c31c9ac9823d9cbe8458193aa68ba"
   integrity sha512-tm3EFku3sWTsT6DDdDIqUJUsmU4ZuLxiczaDMw/pYJ0P8wI/SPbDjWx16VSRWDYj6ECweVBs0Un0LNg3yv5odg==
@@ -2853,6 +2877,19 @@
     "@metamask/abi-utils" "^3.0.0"
     "@metamask/cryptography" "^1.1.2"
     "@metamask/utils" "^12.0.2"
+    "@noble/ciphers" "^1.3.0"
+    ethereum-cryptography "^3.2.0"
+
+"@metamask/eth-sig-util@^11.0.0":
+  version "11.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-sig-util/-/eth-sig-util-11.0.0.tgz#712fba54426d761b9bad312cf99c6cd292e12aa3"
+  integrity sha512-vrPKuDchmDQAqx2NTmUQ3ol+9uW543VT2PHFXGyeNXT35syzDE95XWjs2b5+7b+wGD1RL6EzObrzV3mYNS1atA==
+  dependencies:
+    "@ethereumjs/rlp" "^10.1.3"
+    "@ethereumjs/util" "^10.1.3"
+    "@metamask/abi-utils" "^3.0.0"
+    "@metamask/cryptography" "^1.1.2"
+    "@metamask/utils" "^12.1.0"
     "@noble/ciphers" "^1.3.0"
     ethereum-cryptography "^3.2.0"
 
@@ -2866,6 +2903,20 @@
     "@metamask/eth-sig-util" "^10.0.0"
     "@metamask/keyring-api" "^24.3.0"
     "@metamask/keyring-sdk" "^4.2.1"
+    "@metamask/utils" "^11.11.0"
+    ethereum-cryptography "^2.2.1"
+    randombytes "^2.1.0"
+
+"@metamask/eth-simple-keyring@^14.0.0":
+  version "14.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-simple-keyring/-/eth-simple-keyring-14.0.0.tgz#38ce4830d1d7cf777d85b3a168419069b4baf55f"
+  integrity sha512-olarn1chCx7jsGQ/JHu/QqxA1eZdD3b0kqlfOeHLi5NIJVMJ2vpRxzPy15qrwsCAm4gmt/jwAeC3pu4w4NAoKw==
+  dependencies:
+    "@ethereumjs/tx" "^10.1.3"
+    "@ethereumjs/util" "^9.1.0"
+    "@metamask/eth-sig-util" "^11.0.0"
+    "@metamask/keyring-api" "^24.4.1"
+    "@metamask/keyring-sdk" "^5.0.0"
     "@metamask/utils" "^11.11.0"
     ethereum-cryptography "^2.2.1"
     randombytes "^2.1.0"
@@ -2906,18 +2957,18 @@
     deep-equal "^2.2.0"
     human-standard-token-abi "^2.0.0"
 
-"@metamask/eth-trezor-keyring@^11.0.2":
-  version "11.0.2"
-  resolved "https://registry.yarnpkg.com/@metamask/eth-trezor-keyring/-/eth-trezor-keyring-11.0.2.tgz#9ab16a94468f1e432f31ba3258358f748ac06979"
-  integrity sha512-fVKh8oKidEUE7YnAUJCCYSO5Fa3JzK0WL2auB/8PvG2Smtcg8ybsshdxfJMKWq7uj0SMABbLmQS33Q3XztvWZg==
+"@metamask/eth-trezor-keyring@^12.0.0":
+  version "12.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/eth-trezor-keyring/-/eth-trezor-keyring-12.0.0.tgz#806bc13f7db63496123997636c897bece7e428f6"
+  integrity sha512-doU2Y28uxsjRHpO6c5B7LMTjehC9tDhS8tlYP6VTvDfodMS/AO4ZFcSUnSeL+Y9gPgbdUlHgP0LAHYlfijwFcg==
   dependencies:
-    "@ethereumjs/tx" "^5.4.0"
+    "@ethereumjs/tx" "^10.1.3"
     "@ethereumjs/util" "^9.1.0"
-    "@metamask/eth-sig-util" "^10.0.0"
+    "@metamask/eth-sig-util" "^11.0.0"
     "@metamask/hw-wallet-sdk" "^1.0.0"
-    "@metamask/keyring-api" "^24.3.0"
-    "@metamask/keyring-sdk" "^4.2.1"
-    "@metamask/keyring-utils" "^5.0.0"
+    "@metamask/keyring-api" "^24.4.1"
+    "@metamask/keyring-sdk" "^5.0.0"
+    "@metamask/keyring-utils" "^6.0.0"
     "@metamask/utils" "^11.11.0"
     "@trezor/connect-web" "^9.6.0"
     hdkey "^2.1.0"
@@ -3030,7 +3081,7 @@
   resolved "https://registry.yarnpkg.com/@metamask/hw-wallet-sdk/-/hw-wallet-sdk-1.0.0.tgz#7402b05760bd32215eacc171a288a5a40bf759ea"
   integrity sha512-K9oOCfGdXcj/kZHx0MTAgqUiJwn3w9OMrUb1BRt3WapjGfSFZhSD3CimoJj9zGwWfXEpYgpESmXeMUfdTRzWxg==
 
-"@metamask/json-rpc-engine@^10.0.0", "@metamask/json-rpc-engine@^10.0.2", "@metamask/json-rpc-engine@^10.0.3", "@metamask/json-rpc-engine@^10.1.0", "@metamask/json-rpc-engine@^10.1.1", "@metamask/json-rpc-engine@^10.2.4", "@metamask/json-rpc-engine@^10.5.0":
+"@metamask/json-rpc-engine@^10.0.2", "@metamask/json-rpc-engine@^10.0.3", "@metamask/json-rpc-engine@^10.1.0", "@metamask/json-rpc-engine@^10.1.1", "@metamask/json-rpc-engine@^10.2.4", "@metamask/json-rpc-engine@^10.5.0":
   version "10.5.0"
   resolved "https://registry.yarnpkg.com/@metamask/json-rpc-engine/-/json-rpc-engine-10.5.0.tgz#242a4fd919bc273122f3bbcd4a078707ae3ae28f"
   integrity sha512-16ZjhuMGH5YUE7MLTKLclpHl7M5DZxrtAQu8AjEs1r3aRQnzslItDvjm3qk2lhm1kFddHtmDfh/ktcxaFpRkiw==
@@ -3056,6 +3107,19 @@
     deep-freeze-strict "^1.1.1"
     klona "^2.0.6"
 
+"@metamask/json-rpc-engine@^11.1.0":
+  version "11.1.0"
+  resolved "https://registry.yarnpkg.com/@metamask/json-rpc-engine/-/json-rpc-engine-11.1.0.tgz#96ef1da14f8fc06852a52573c5c5ddf76e720c07"
+  integrity sha512-aRAQN8YTnL3hcGAQGawHnG2ZzgRVqXpM0YGzVb4zQw2fdjDMWPuuhcn8cCWznZs4p0jLsQpiiGlcxN35DiAWOg==
+  dependencies:
+    "@metamask/messenger" "^3.0.0"
+    "@metamask/rpc-errors" "^7.0.3"
+    "@metamask/safe-event-emitter" "^3.1.3"
+    "@metamask/utils" "^12.1.0"
+    "@types/deep-freeze-strict" "^1.1.0"
+    deep-freeze-strict "^1.1.1"
+    klona "^2.0.6"
+
 "@metamask/json-rpc-middleware-stream@^8.0.6", "@metamask/json-rpc-middleware-stream@^8.0.8":
   version "8.0.8"
   resolved "https://registry.yarnpkg.com/@metamask/json-rpc-middleware-stream/-/json-rpc-middleware-stream-8.0.8.tgz#4be92c5a732a39f1e7e3830d7dd60d953214c8e2"
@@ -3075,6 +3139,11 @@
     "@metamask/safe-event-emitter" "^3.1.3"
     "@metamask/utils" "^11.12.0"
     readable-stream "^3.6.2"
+
+"@metamask/key-derivation-purposes@^0.1.0":
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@metamask/key-derivation-purposes/-/key-derivation-purposes-0.1.0.tgz#d80233fc244d2f42768539dd73d52b9c150882b9"
+  integrity sha512-+Jw19Icz0gozatLAotQztF6JamdtOrTdkbG2c8O9QECbG+O3EqeJCbc0QA/a6c9HjDIi2e76fzQ1lv1WLHw07Q==
 
 "@metamask/key-tree@^10.1.1":
   version "10.1.1"
@@ -3106,6 +3175,16 @@
   integrity sha512-J3f9Lm1gm0qau599nSZJEr0us6zhOP3gC4jCUg6U3LR1Xjjm6foMJknHOMZuzhDnnNqAwzJKDprWBa5y05qwVg==
   dependencies:
     "@metamask/keyring-utils" "^5.0.0"
+    "@metamask/superstruct" "^3.4.1"
+    "@metamask/utils" "^11.11.0"
+    bitcoin-address-validation "^2.2.3"
+
+"@metamask/keyring-api@^24.4.1":
+  version "24.4.1"
+  resolved "https://registry.yarnpkg.com/@metamask/keyring-api/-/keyring-api-24.4.1.tgz#24e5e3aa658c709a05d501d355b73b104649d749"
+  integrity sha512-CNFEwBAloDPxg7oVBlCBj37/csVrgaP5SP2mB+yGOmqRLlo3WUt9Nn+udRaLzRoa6W6t3Km2Hc6g6qvzolJMeQ==
+  dependencies:
+    "@metamask/keyring-utils" "^6.0.0"
     "@metamask/superstruct" "^3.4.1"
     "@metamask/utils" "^11.11.0"
     bitcoin-address-validation "^2.2.3"
@@ -3169,6 +3248,25 @@
     ethereum-cryptography "^2.2.1"
     uuid "^9.0.1"
 
+"@metamask/keyring-sdk@^5.0.0":
+  version "5.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/keyring-sdk/-/keyring-sdk-5.0.0.tgz#4ecf72e8f6f071935cab0817a2200f76a0087646"
+  integrity sha512-hu8KowkHrBYGeQdfVFKjCdqIRtprFzEcRsEYFAqBEbMF2ZL1H6d2VgV3h6kaMWXj+tIIkAPMe9yRXnij678HwQ==
+  dependencies:
+    "@ethereumjs/common" "^10.1.3"
+    "@ethereumjs/tx" "^10.1.3"
+    "@metamask/eth-sig-util" "^11.0.0"
+    "@metamask/key-derivation-purposes" "^0.1.0"
+    "@metamask/keyring-api" "^24.4.1"
+    "@metamask/keyring-utils" "^6.0.0"
+    "@metamask/scure-bip39" "^2.1.1"
+    "@metamask/superstruct" "^3.4.1"
+    "@metamask/utils" "^11.11.0"
+    "@noble/hashes" "^1.8.0"
+    async-mutex "^0.5.0"
+    ethereum-cryptography "^2.2.1"
+    uuid "^9.0.1"
+
 "@metamask/keyring-snap-client@^10.0.0", "@metamask/keyring-snap-client@^10.0.1":
   version "10.0.1"
   resolved "https://registry.yarnpkg.com/@metamask/keyring-snap-client/-/keyring-snap-client-10.0.1.tgz#707017e9ef38d24ad76761438a5b0a1fe7674c0b"
@@ -3198,6 +3296,16 @@
   integrity sha512-X1C/w5XiY1PXJ5Y6e9WT4IwXt1yOgiRO25qtVCRRNuDmHsfIBrWpH2+YWIj156lxihs0ZrkbV5TtE+XSQ6CbBA==
   dependencies:
     "@ethereumjs/tx" "^5.4.0"
+    "@metamask/superstruct" "^3.4.1"
+    "@metamask/utils" "^11.11.0"
+    bitcoin-address-validation "^2.2.3"
+
+"@metamask/keyring-utils@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/keyring-utils/-/keyring-utils-6.0.0.tgz#642669fcb50445b83d667ff5b31fefd9b81ab7f0"
+  integrity sha512-3sqTFzuhIm3K4z5Z4w0IZpke+WHnT+6aXdCtyfk2ElZ0LIPZlol8i0WhoQglBxl+x3MfZEj4riXlohfgv65fxA==
+  dependencies:
+    "@ethereumjs/tx" "^10.1.3"
     "@metamask/superstruct" "^3.4.1"
     "@metamask/utils" "^11.11.0"
     bitcoin-address-validation "^2.2.3"
@@ -3424,10 +3532,10 @@
     immer "^11.1.18"
     nanoid "^3.3.19"
 
-"@metamask/permission-controller@^15.0.0":
-  version "15.0.0"
-  resolved "https://registry.yarnpkg.com/@metamask/permission-controller/-/permission-controller-15.0.0.tgz#2a5ead194a1b858691b791b78fa0d761a47a8e2d"
-  integrity sha512-oECtAcG0IojnFFYjljlyjbPL7mXDRTiqIFvE3RErY+lN8JDtsYMmjvLyuSRTz1zoTRJdtOOX3qzb1rWooUr5xg==
+"@metamask/permission-controller@^16.0.0":
+  version "16.0.0"
+  resolved "https://registry.yarnpkg.com/@metamask/permission-controller/-/permission-controller-16.0.0.tgz#c0aa50a35588c9bab230186775de71863a53363b"
+  integrity sha512-wHOzhI6wr+H7aBeSf/EsDQzmiDv6IEuCROXv+8piRBFWEu3Jaqk5MFytO0irGbz9XklNYTGGZ6K3ozegVEPwhw==
   dependencies:
     "@metamask/approval-controller" "^10.0.0"
     "@metamask/base-controller" "^10.1.0"
@@ -3439,7 +3547,7 @@
     "@types/deep-freeze-strict" "^1.1.0"
     deep-freeze-strict "^1.1.1"
     fast-deep-equal "^3.1.3"
-    immer "^11.2.10"
+    immer "^11.2.13"
     nanoid "^6.0.2"
 
 "@metamask/phishing-controller@^18.3.1":
@@ -5257,6 +5365,11 @@
   resolved "https://registry.yarnpkg.com/@types/lodash/-/lodash-4.17.27.tgz#15fb73275b64dbfe49e2ae8376bb469b352a47a7"
   integrity sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==
 
+"@types/lodash@^4.17.28":
+  version "4.17.28"
+  resolved "https://registry.yarnpkg.com/@types/lodash/-/lodash-4.17.28.tgz#44ed30e4af5f2a8ff445d977d605322f2a065374"
+  integrity sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==
+
 "@types/ms@*":
   version "2.1.0"
   resolved "https://registry.yarnpkg.com/@types/ms/-/ms-2.1.0.tgz#052aa67a48eccc4309d7f0191b7e41434b90bb78"
@@ -5332,11 +5445,6 @@
   version "8.72.0"
   resolved "https://registry.yarnpkg.com/@typescript-eslint/types/-/types-8.72.0.tgz#d90bb9954fefa13acbcdb43bb7c0155f74d60fca"
   integrity sha512-Adfoy59kxNEjT5E5fnyrp7GpHYuWs8ONbdohu4ez6IU46qDq8LltG90tLmkucZB2uhYL8mqBjtXqGd8yhfjXqQ==
-
-"@typescript-eslint/types@^8.56.0":
-  version "8.76.0"
-  resolved "https://registry.yarnpkg.com/@typescript-eslint/types/-/types-8.76.0.tgz#36d520c0bc722bd506ead95fee46f5a7876cf502"
-  integrity sha512-24hyaXm6fNuSu0vsfyRuhVRqh0EVlKEu0cSswcC2+j/1TwZgEkiP7ubE+u9D4NRO0HyUpdC/I6K+BrFfG4VU+g==
 
 "@unrs/resolver-binding-android-arm-eabi@1.13.0":
   version "1.13.0"
@@ -6308,7 +6416,7 @@ brace-expansion@^1.1.7:
     balanced-match "^1.0.0"
     concat-map "0.0.1"
 
-brace-expansion@^5.0.12, brace-expansion@^5.0.8:
+brace-expansion@^5.0.12:
   version "5.1.6"
   resolved "https://registry.yarnpkg.com/brace-expansion/-/brace-expansion-5.1.6.tgz#a02ee8a59184a210f9af961ee23db89191a1e107"
   integrity sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==
@@ -6689,6 +6797,11 @@ cipher-base@^1.0.0, cipher-base@^1.0.1, cipher-base@^1.0.3:
     inherits "^2.0.4"
     safe-buffer "^5.2.1"
     to-buffer "^1.2.2"
+
+cjs-module-lexer@^2.2.1:
+  version "2.3.0"
+  resolved "https://registry.yarnpkg.com/cjs-module-lexer/-/cjs-module-lexer-2.3.0.tgz#4eb71c63d5f70f0b1d8a39a595c134a6692493f2"
+  integrity sha512-lmNyBzi6iYiqyrExTctfmjd8tInx+dHu9PBomTfH5RXS53c27JMFJgzNv5TyAnm3PgGf+MLy0+Ws41/HlVxdKQ==
 
 classnames@^2.5.1:
   version "2.5.1"
@@ -7692,6 +7805,11 @@ es-module-lexer@^2.1.0:
   resolved "https://registry.yarnpkg.com/es-module-lexer/-/es-module-lexer-2.3.2.tgz#311fa4f40168c1975c505477c51b23234d41ad55"
   integrity sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==
 
+es-module-lexer@^3.0.3:
+  version "3.0.6"
+  resolved "https://registry.yarnpkg.com/es-module-lexer/-/es-module-lexer-3.0.6.tgz#588c80eefe80a20c3279fe70f8ca8e957289155c"
+  integrity sha512-dxejjGGOnn4W1HOwgTTXHJS6aFcjtxe78wgC5RqzukY/OtlU7xkXmWN0EwNfYvMO1obVaWVrghLsyqm8ego/qw==
+
 es-object-atoms@^1.0.0, es-object-atoms@^1.1.1, es-object-atoms@^1.1.2:
   version "1.1.2"
   resolved "https://registry.yarnpkg.com/es-object-atoms/-/es-object-atoms-1.1.2.tgz#a2d0b373205724dfa525d23b0c3e1b1ca582c99b"
@@ -7765,12 +7883,12 @@ eslint-config-prettier@^9.1.2:
   resolved "https://registry.yarnpkg.com/eslint-config-prettier/-/eslint-config-prettier-9.1.2.tgz#90deb4fa0259592df774b600dbd1d2249a78ce91"
   integrity sha512-iI1f+D2ViGn+uvv5HuHVUamg8ll4tN+JRHGc6IJi4TP9Kl976C57fzPXgseXNs8v0iA8aSJpHsTWjDb9QJamGQ==
 
-eslint-import-context@^0.1.9:
-  version "0.1.9"
-  resolved "https://registry.yarnpkg.com/eslint-import-context/-/eslint-import-context-0.1.9.tgz#967b0b2f0a90ef4b689125e088f790f0b7756dbe"
-  integrity sha512-K9Hb+yRaGAGUbwjhFNHvSmmkZs9+zbuoe3kFQ4V1wYjrepUFYM2dZAfNtjbbj3qsPfUfsA68Bx/ICWQMi+C8Eg==
+"eslint-import-context@^0.1.9 || ^0.2.2":
+  version "0.2.2"
+  resolved "https://registry.yarnpkg.com/eslint-import-context/-/eslint-import-context-0.2.2.tgz#f992d14b9f2dbb63af5557ac7f66e50eaa57261e"
+  integrity sha512-YHdR+e47b1f3Ys+MZlgZ4oF+C9R9wJ39gAM0XfIaUyA7/08TfgbxT2vdr7i3CBfsXZDL5EUuvykIKs25sgAAng==
   dependencies:
-    get-tsconfig "^4.10.1"
+    get-tsconfig "^4.14.3"
     stable-hash-x "^0.2.0"
 
 eslint-plugin-es-x@^7.8.0:
@@ -7782,20 +7900,21 @@ eslint-plugin-es-x@^7.8.0:
     "@eslint-community/regexpp" "^4.11.0"
     eslint-compat-utils "^0.5.1"
 
-eslint-plugin-import-x@~4.17.1:
-  version "4.17.1"
-  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.17.1.tgz#6e9211acd8e98d2da11f96c12c9c00aa49e3e035"
-  integrity sha512-4cdstYkKCyjumM2Q9NSI03K8D2a9F4Ssz33K2lv2hQa4KmR9jPLwk3uWGtNvclfqBrPGfGuMBwsGMbe6dMRbfg==
+eslint-plugin-import-x@~4.20.3:
+  version "4.20.3"
+  resolved "https://registry.yarnpkg.com/eslint-plugin-import-x/-/eslint-plugin-import-x-4.20.3.tgz#8974d77baa4e5844db3887ddf6e31e4c09768399"
+  integrity sha512-dxbjBU0dCHzJSFn6x5kaABeJNwuSACgu6P6kVLZSRPuIufHukNKFrxTJQjShvWMEWp3sYoeIkUV0KjzeOuwePg==
   dependencies:
-    "@typescript-eslint/types" "^8.56.0"
+    cjs-module-lexer "^2.2.1"
     comment-parser "^1.4.1"
     debug "^4.4.1"
-    eslint-import-context "^0.1.9"
+    es-module-lexer "^3.0.3"
+    eslint-import-context "^0.1.9 || ^0.2.2"
     is-glob "^4.0.3"
-    minimatch "^9.0.3 || ^10.1.2"
+    minimatch "^9.0.9 || ^10.2.6 || ^11.0.12"
     semver "^7.7.2"
     stable-hash-x "^0.2.0"
-    unrs-resolver "^1.9.2"
+    unrs-resolver "^1.13.0"
 
 eslint-plugin-jsdoc@^50.8.0:
   version "50.8.0"
@@ -8748,7 +8867,7 @@ get-symbol-description@^1.1.0:
     es-errors "^1.3.0"
     get-intrinsic "^1.2.6"
 
-get-tsconfig@^4.10.1:
+get-tsconfig@^4.14.3:
   version "4.14.7"
   resolved "https://registry.yarnpkg.com/get-tsconfig/-/get-tsconfig-4.14.7.tgz#bc56d126392329319f2b1dd761305db0fd9f6a48"
   integrity sha512-uT5DTS9DxGH3MRSl+tqgUAeHHOG9eiJQQS6U3fWoP3W2o3qeo8EZTGXVy97+/0RGZTykasxCr2coaVs/vGsujA==
@@ -9305,7 +9424,7 @@ immer@^11.1.18:
   resolved "https://registry.yarnpkg.com/immer/-/immer-11.2.10.tgz#fe5f3fa0c14882ed2dbca049866e43562247e252"
   integrity sha512-pzANBj+0A9u+prdhBJ14DVi44vCvVUQzBa8DKt6I0AMCokPHtt722BK9IX5bFC70xUSU9TnzLRIJLTGqIzjEFw==
 
-immer@^11.2.10:
+immer@^11.2.13:
   version "11.2.15"
   resolved "https://registry.yarnpkg.com/immer/-/immer-11.2.15.tgz#2a4b5be54ff9496c35b46b74be54da872772a5f7"
   integrity sha512-KbRz5Jw/RH4d3OYZrRLqoSLS6E7/8HP2MN31oxO9ZnLaWgEEHIyR7cByB+JbfTCrir4m3CYsP079x5FVYMN7ug==
@@ -10534,20 +10653,13 @@ minimatch@3.1.5, minimatch@^3.1.2, minimatch@^3.1.5:
   dependencies:
     brace-expansion "^1.1.7"
 
-minimatch@^10.2.2, minimatch@^11.0.13, minimatch@^11.0.8:
+minimatch@^10.2.2, minimatch@^11.0.13, minimatch@^11.0.8, "minimatch@^9.0.9 || ^10.2.6 || ^11.0.12":
   version "11.0.13"
   resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.13.tgz#71d15b63ab3c587fff66f3bbdd4cd23a7b80479d"
   integrity sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==
   dependencies:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"
-
-"minimatch@^9.0.3 || ^10.1.2":
-  version "10.2.6"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-10.2.6.tgz#fd956bbe0b77241e9f15ac5dccb1c638060968ef"
-  integrity sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==
-  dependencies:
-    brace-expansion "^5.0.8"
 
 minimist@^1.2.0:
   version "1.2.8"
@@ -13338,7 +13450,7 @@ universalify@^2.0.0:
   resolved "https://registry.yarnpkg.com/universalify/-/universalify-2.0.1.tgz#168efc2180964e6386d061e094df61afe239b18d"
   integrity sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==
 
-unrs-resolver@^1.9.2:
+unrs-resolver@^1.13.0:
   version "1.13.0"
   resolved "https://registry.yarnpkg.com/unrs-resolver/-/unrs-resolver-1.13.0.tgz#0e20192e945ce2125314558a0e18ab1fb9e68333"
   integrity sha512-mcPQo9Vm6kXd84d/WqMiYBi2CcA57QHBX/ev5PoUEb8b2oQzUvJ6xYsfseQblnCncgnVmCZGWiFwK7KkS5JZJA==

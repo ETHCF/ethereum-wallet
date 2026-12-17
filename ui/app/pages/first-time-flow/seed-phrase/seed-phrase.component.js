@@ -2,8 +2,6 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import ConfirmSeedPhrase from './confirm-seed-phrase';
-import RevealSeedPhrase from './reveal-seed-phrase';
 import Button from '../../../components/ui/button';
 import MetaFoxLogo from '../../../components/ui/metafox-logo';
 import TextField from '../../../components/ui/text-field';
@@ -12,6 +10,8 @@ import {
   INITIALIZE_CONFIRM_SEED_PHRASE_ROUTE,
 } from '../../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../../helpers/utils/routes.util';
+import ConfirmSeedPhrase from './confirm-seed-phrase';
+import RevealSeedPhrase from './reveal-seed-phrase';
 
 export default class SeedPhrase extends PureComponent {
   static contextTypes = {

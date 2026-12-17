@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 
-import { useI18nContext } from './useI18nContext';
 import { getTokens } from '../ducks/ecf-wallet/ecf-wallet';
 import {
   fetchTokenDetails,
   resolveTokenDetails,
 } from '../helpers/utils/token-util';
+import { useI18nContext } from './useI18nContext';
 
 /**
  * Gets the symbol and decimals to show a token's amounts with. A tracked

@@ -1,8 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import NetworksTab from './networks-tab.component';
-import { defaultNetworksData } from './networks-tab.constants';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import {
   setSelectedSettingsRpcUrl,
@@ -11,6 +9,8 @@ import {
   editRpc,
   showModal,
 } from '../../../store/actions';
+import NetworksTab from './networks-tab.component';
+import { defaultNetworksData } from './networks-tab.constants';
 
 const defaultNetworks = defaultNetworksData.map((network) => ({
   ...network,

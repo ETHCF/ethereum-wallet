@@ -12,10 +12,10 @@ import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 import pify from 'pify';
 
-import getSingleCallBalances from './single-call-balances';
-import { bnToHex } from './util';
 import { SINGLE_CALL_BALANCES_ADDRESS } from '../controllers/network/contract-addresses';
 import { MAINNET_NETWORK_ID } from '../controllers/network/enums';
+import getSingleCallBalances from './single-call-balances';
+import { bnToHex } from './util';
 
 export default class AccountTracker {
   /**

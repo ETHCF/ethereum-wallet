@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import EnsInput from './ens-input.component';
 import {
   getCurrentNetwork,
   getSendTo,
@@ -8,6 +7,7 @@ import {
   getAddressBookEntry,
 } from '../../../../selectors';
 import { resolveEnsName } from '../../../../store/actions';
+import EnsInput from './ens-input.component';
 
 export default connect(
   (state) => {

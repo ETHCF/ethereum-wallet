@@ -1,8 +1,8 @@
 import { strict as assert } from 'assert';
 
+import { PermissionsController } from '../../../../../app/scripts/controllers/permissions';
 import { grantPermissions } from './helpers';
 import { getters, getPermControllerOpts, noop } from './mocks';
-import { PermissionsController } from '../../../../../app/scripts/controllers/permissions';
 
 const { ERRORS, PERMS } = getters;
 

@@ -1,10 +1,10 @@
 import assert from 'assert';
 
-import { txMetaStub } from './stubs';
 import {
   createPendingNonceMiddleware,
   createPendingTxMiddleware,
 } from '../../../../../app/scripts/controllers/network/middleware/pending';
+import { txMetaStub } from './stubs';
 
 describe('PendingNonceMiddleware', function () {
   describe('#createPendingNonceMiddleware', function () {

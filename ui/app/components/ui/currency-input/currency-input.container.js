@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
-import CurrencyInput from './currency-input.component';
 import { getNativeCurrency, getSendMaxModeState } from '../../../selectors';
+import CurrencyInput from './currency-input.component';
 
 const mapStateToProps = (state) => ({
   nativeCurrency: getNativeCurrency(state),

@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmTransaction from './confirm-transaction.component';
 import {
   setTransactionToConfirm,
   clearConfirmTransaction,
@@ -12,6 +11,7 @@ import withRouter from '../../helpers/higher-order-components/with-router';
 import { isTokenMethodAction } from '../../helpers/utils/transactions.util';
 import { unconfirmedTransactionsListSelector } from '../../selectors';
 import { getContractMethodData, getTokenParams } from '../../store/actions';
+import ConfirmTransaction from './confirm-transaction.component';
 
 const mapStateToProps = (state, ownProps) => {
   const {

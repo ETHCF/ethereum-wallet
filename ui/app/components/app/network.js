@@ -2,9 +2,9 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import NetworkDropdownIcon from './dropdowns/components/network-dropdown-icon';
 import { BUILT_IN_NETWORKS } from '../../../../app/scripts/controllers/network/enums';
 import { getNetworkDisplayName } from '../../helpers/utils/network-display';
+import NetworkDropdownIcon from './dropdowns/components/network-dropdown-icon';
 
 function NetworkIndicator({ disabled, children, hoverText, onClick }) {
   return (

@@ -9,10 +9,10 @@ import { decode, encode } from '@metamask/abi-utils';
 import { getUniqueId } from '@metamask/json-rpc-engine';
 import { keccak_256 as keccak256 } from '@noble/hashes/sha3.js';
 
-import { fetchOffchainData, offchainLookupFailed } from './ccip-read';
-import { ENS_REGISTRIES, getNetworkEnsSupport } from './networks';
 import { encodeCall } from '../../lib/contract-call';
 import { UNSAFE_TEXT } from '../network/chain-utils';
+import { fetchOffchainData, offchainLookupFailed } from './ccip-read';
+import { ENS_REGISTRIES, getNetworkEnsSupport } from './networks';
 
 const EMPTY_ADDRESS = '0x0000000000000000000000000000000000000000';
 

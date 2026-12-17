@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import JsonImportView from './json';
-import PrivateKeyImportView from './private-key';
 import Dropdown from '../../../components/ui/dropdown';
 import { getHelpUrl } from '../../../helpers/constants/help';
+import JsonImportView from './json';
+import PrivateKeyImportView from './private-key';
 
 // Subviews
 

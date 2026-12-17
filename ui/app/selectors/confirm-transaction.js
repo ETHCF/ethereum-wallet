@@ -1,14 +1,6 @@
 import { createSelector } from 'reselect';
 
 import { getNativeCurrency } from '.';
-import {
-  networkSelector,
-  unapprovedDecryptMsgsSelector,
-  unapprovedEncryptionPublicKeyMsgsSelector,
-  unapprovedPersonalMsgsSelector,
-  unapprovedTxsSelector,
-  unapprovedTypedMessagesSelector,
-} from './transactions';
 import { gasPriceForTransaction } from '../../../app/scripts/lib/transaction-fees';
 import txHelper from '../../lib/tx-helper';
 import {
@@ -20,6 +12,14 @@ import {
 } from '../helpers/utils/confirm-tx.util';
 import { calcTokenAmount } from '../helpers/utils/token-util';
 import { sumHexes } from '../helpers/utils/transactions.util';
+import {
+  networkSelector,
+  unapprovedDecryptMsgsSelector,
+  unapprovedEncryptionPublicKeyMsgsSelector,
+  unapprovedPersonalMsgsSelector,
+  unapprovedTxsSelector,
+  unapprovedTypedMessagesSelector,
+} from './transactions';
 
 export const unconfirmedTransactionsListSelector = createSelector(
   unapprovedTxsSelector,

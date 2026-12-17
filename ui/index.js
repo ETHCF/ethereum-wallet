@@ -3,6 +3,9 @@ import log from 'loglevel';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { ALERT_TYPES } from '../app/scripts/controllers/alert';
+import { ENVIRONMENT_TYPE_POPUP } from '../app/scripts/lib/enums';
+import { getEnvironmentType } from '../app/scripts/lib/util';
 import { ALERT_STATE } from './app/ducks/alerts/unconnected-account';
 import {
   getUnconnectedAccountAlertEnabledness,
@@ -20,9 +23,6 @@ import {
 } from './app/selectors';
 import * as actions from './app/store/actions';
 import configureStore from './app/store/store';
-import { ALERT_TYPES } from '../app/scripts/controllers/alert';
-import { ENVIRONMENT_TYPE_POPUP } from '../app/scripts/lib/enums';
-import { getEnvironmentType } from '../app/scripts/lib/util';
 
 log.setLevel(process.env.ECF_WALLET_DEBUG ? 'debug' : 'warn');
 

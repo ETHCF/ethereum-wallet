@@ -1,11 +1,11 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import CancelTransaction from './cancel-transaction.component';
 import { bumpFee } from '../../../../../../app/scripts/lib/transaction-fees';
 import withModalProps from '../../../../helpers/higher-order-components/with-modal-props';
 import { getHexGasTotal } from '../../../../helpers/utils/confirm-tx.util';
 import { showModal, createCancelTransaction } from '../../../../store/actions';
+import CancelTransaction from './cancel-transaction.component';
 
 const mapStateToProps = (state, ownProps) => {
   const { ecfWallet } = state;

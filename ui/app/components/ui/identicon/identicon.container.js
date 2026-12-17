@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
-import Identicon from './identicon.component';
 import { getNativeCurrencyImage } from '../../../selectors';
+import Identicon from './identicon.component';
 
 const mapStateToProps = (state) => {
   return {

@@ -2,12 +2,12 @@ import * as ethUtil from '@ethereumjs/util';
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import SiweDetails from './siwe-details';
 import { UNSAFE_TEXT } from '../../../../../app/scripts/controllers/network/chain-utils';
 import { MESSAGE_TYPE } from '../../../../../app/scripts/lib/enums';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import ConfirmRequestLayout from '../confirm-request-layout';
 import SecurityAlerts from '../security-alerts';
+import SiweDetails from './siwe-details';
 
 // Line breaks and tabs lay out ordinary messages; every other control,
 // zero-width or bidi character is shown as an escape instead.

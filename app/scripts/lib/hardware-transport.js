@@ -1,5 +1,5 @@
-import { Common, Hardfork } from '@ethereumjs/common-hardware';
-import { TransactionFactory } from '@ethereumjs/tx-hardware';
+import { createCustomCommon, Hardfork, Mainnet } from '@ethereumjs/common';
+import { createTx } from '@ethereumjs/tx';
 import TransportWebHID from '@ledgerhq/hw-transport-webhid';
 import {
   ERC20_WRITE_SELECTORS,
@@ -218,11 +218,12 @@ export function createHardwareRequestHandler({
       // The type was checked when the request arrived.
       const params = args[1];
       const type = Number(params.type || 0);
-      const tx = TransactionFactory.fromTxData(
+      const tx = createTx(
         { ...params, type },
         {
-          common: Common.custom(
+          common: createCustomCommon(
             { chainId: Number(params.chainId) },
+            Mainnet,
             { hardfork: Hardfork.London },
           ),
         },

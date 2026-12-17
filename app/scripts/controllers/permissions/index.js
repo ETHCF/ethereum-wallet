@@ -7,6 +7,8 @@ import { rpcErrors } from '@metamask/rpc-errors';
 import log from 'loglevel';
 import { nanoid } from 'nanoid';
 
+import { createPermissionController } from '../../lib/modern-controllers-implementation';
+import { fetchImageAsDataUrl, isImageDataUrl } from '../../lib/remote-image';
 import PermissionApprovals from './approval-shim';
 import {
   SAFE_METHODS, // methods that do not require any permissions to use
@@ -19,8 +21,6 @@ import {
 } from './enums';
 import PermissionsLogController from './permissionsLog';
 import createPermissionsMethodMiddleware from './permissionsMethodMiddleware';
-import { createPermissionController } from '../../lib/modern-controllers-implementation';
-import { fetchImageAsDataUrl, isImageDataUrl } from '../../lib/remote-image';
 
 export class PermissionsController {
   constructor(

@@ -1,11 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import AdvancedTabContent from './advanced-tab-content';
-import BasicTabContent from './basic-tab-content';
 import FeeMarketInputs from '../../../../pages/confirm-transaction-base/fee-market-inputs';
 import PageContainer from '../../../ui/page-container';
 import { Tabs, Tab } from '../../../ui/tabs';
+import AdvancedTabContent from './advanced-tab-content';
+import BasicTabContent from './basic-tab-content';
 
 export default class GasModalPageContainer extends Component {
   static contextTypes = {

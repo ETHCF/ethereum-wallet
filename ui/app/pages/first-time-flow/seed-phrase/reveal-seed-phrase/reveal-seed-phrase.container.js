@@ -1,12 +1,12 @@
 import { connect } from 'react-redux';
 
-import RevealSeedPhrase from './reveal-seed-phrase.component';
 import withRouter from '../../../../helpers/higher-order-components/with-router';
 import { getOnboardingInitiator } from '../../../../selectors';
 import {
   setCompletedOnboarding,
   setSeedPhraseBackedUp,
 } from '../../../../store/actions';
+import RevealSeedPhrase from './reveal-seed-phrase.component';
 
 const mapStateToProps = (state) => {
   return {

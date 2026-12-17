@@ -3,13 +3,13 @@ const path = require('path');
 const { pipeline } = require('stream/promises');
 const yazl = require('yazl');
 
+const baseManifest = require('../../app/manifest/_base.json');
 const {
   writeBuildInfo,
   listFiles,
   withoutManifestKey,
 } = require('./build-info');
 const { createTask, composeParallel } = require('./task');
-const baseManifest = require('../../app/manifest/_base.json');
 
 module.exports = createEtcTasks;
 

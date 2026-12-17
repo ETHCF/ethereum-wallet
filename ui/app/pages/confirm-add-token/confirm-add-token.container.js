@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 
-import ConfirmAddToken from './confirm-add-token.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { addTokens, clearPendingTokens } from '../../store/actions';
+import ConfirmAddToken from './confirm-add-token.component';
 
 const mapStateToProps = (state) => {
   const {

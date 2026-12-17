@@ -1,12 +1,6 @@
 import * as ethUtil from '@ethereumjs/util';
 import { connect } from 'react-redux';
 
-import SendFooter from './send-footer.component';
-import {
-  addressIsNew,
-  constructTxParams,
-  constructUpdatedTx,
-} from './send-footer.utils';
 import { getMostRecentOverviewPage } from '../../../ducks/history/history';
 import {
   getGasLimit,
@@ -32,6 +26,12 @@ import {
   signTx,
   updateTransaction,
 } from '../../../store/actions';
+import SendFooter from './send-footer.component';
+import {
+  addressIsNew,
+  constructTxParams,
+  constructUpdatedTx,
+} from './send-footer.utils';
 
 export default connect(mapStateToProps, mapDispatchToProps)(SendFooter);
 

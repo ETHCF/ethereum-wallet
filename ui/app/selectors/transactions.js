@@ -1,6 +1,5 @@
 import { createSelector } from 'reselect';
 
-import { getSelectedAddress } from './selectors';
 import {
   TRANSACTION_TYPE_CANCEL,
   TRANSACTION_TYPE_RETRY,
@@ -12,6 +11,7 @@ import {
   PENDING_STATUS_HASH,
 } from '../helpers/constants/transactions';
 import { hexToDecimal } from '../helpers/utils/conversions.util';
+import { getSelectedAddress } from './selectors';
 
 export const unapprovedTxsSelector = (state) => state.ecfWallet.unapprovedTxs;
 export const currentNetworkTxListSelector = (state) =>

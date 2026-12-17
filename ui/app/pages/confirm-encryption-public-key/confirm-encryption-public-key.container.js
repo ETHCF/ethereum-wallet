@@ -1,11 +1,11 @@
 import { connect } from 'react-redux';
 
-import ConfirmEncryptionPublicKey from './confirm-encryption-public-key.component';
 import { mapConfirmRequestStateToProps } from '../../components/app/confirm-request-layout';
 import {
   encryptionPublicKeyMsg,
   cancelEncryptionPublicKeyMsg,
 } from '../../store/actions';
+import ConfirmEncryptionPublicKey from './confirm-encryption-public-key.component';
 
 function mapDispatchToProps(dispatch) {
   return {

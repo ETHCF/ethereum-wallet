@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import UnlockPage from './unlock-page.component';
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import {
@@ -14,6 +13,7 @@ import {
   markPasswordForgotten,
   forceUpdateEcfWalletState,
 } from '../../store/actions';
+import UnlockPage from './unlock-page.component';
 
 const mapStateToProps = (state) => {
   const {

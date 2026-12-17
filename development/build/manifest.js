@@ -2,9 +2,9 @@ const { promises: fs } = require('fs');
 const { merge, cloneDeep } = require('lodash');
 const path = require('path');
 
-const { createTask } = require('./task');
 const baseManifest = require('../../app/manifest/_base.json');
 const chromiumDevKey = require('../../app/manifest/_chromium-dev-key.json');
+const { createTask } = require('./task');
 
 module.exports = createManifestTasks;
 

@@ -3,11 +3,11 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import AssetNavigation from './asset-navigation';
 import TransactionList from '../../../components/app/transaction-list';
 import { EthOverview } from '../../../components/app/wallet-overview';
 import { DEFAULT_ROUTE } from '../../../helpers/constants/routes';
 import { getSelectedIdentity } from '../../../selectors/selectors';
+import AssetNavigation from './asset-navigation';
 
 export default function NativeAsset({ nativeCurrency }) {
   const selectedAccountName = useSelector(

@@ -2,7 +2,6 @@ import * as ethUtil from '@ethereumjs/util';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import FeeMarketInputs from './fee-market-inputs';
 import { ENVIRONMENT_TYPE_NOTIFICATION } from '../../../../app/scripts/lib/enums';
 import { isFeeMarketTransaction } from '../../../../app/scripts/lib/transaction-fees';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
@@ -27,6 +26,7 @@ import {
 } from '../../helpers/constants/transactions';
 import { hexToDecimal } from '../../helpers/utils/conversions.util';
 import { isBalanceSufficient } from '../send/send.utils';
+import FeeMarketInputs from './fee-market-inputs';
 
 export default class ConfirmTransactionBase extends Component {
   static contextTypes = {

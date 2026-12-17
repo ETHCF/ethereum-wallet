@@ -2,6 +2,12 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
+import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
+import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
+import isMobileView from '../../../../lib/is-mobile-view';
+import { resetCustomData as resetCustomGasData } from '../../../ducks/gas/gas.duck';
+import * as actions from '../../../store/actions';
+import ConfirmCustomizeGasModal from '../gas-customization/gas-modal-page-container';
 // Modal Components
 import AccountDetailsModal from './account-details-modal';
 import AddToAddressBookModal from './add-to-addressbook-modal';
@@ -17,12 +23,6 @@ import NotifcationModal from './notification-modal';
 import PostQuantumMigrationModal from './post-quantum-migration';
 import RejectTransactions from './reject-transactions';
 import TransactionConfirmed from './transaction-confirmed';
-import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
-import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
-import isMobileView from '../../../../lib/is-mobile-view';
-import { resetCustomData as resetCustomGasData } from '../../../ducks/gas/gas.duck';
-import * as actions from '../../../store/actions';
-import ConfirmCustomizeGasModal from '../gas-customization/gas-modal-page-container';
 
 const modalContainerBaseStyle = {
   transform: 'translate3d(-50%, 0, 0px)',

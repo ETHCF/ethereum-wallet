@@ -1,12 +1,12 @@
 import { connect } from 'react-redux';
 
-import ConfirmDecryptMessage from './confirm-decrypt-message.component';
 import { mapConfirmRequestStateToProps } from '../../components/app/confirm-request-layout';
 import {
   decryptMsg,
   cancelDecryptMsg,
   decryptMsgInline,
 } from '../../store/actions';
+import ConfirmDecryptMessage from './confirm-decrypt-message.component';
 
 function mapDispatchToProps(dispatch) {
   return {

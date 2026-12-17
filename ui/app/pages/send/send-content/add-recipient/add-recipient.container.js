@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import AddRecipient from './add-recipient.component';
 import {
   getSendEnsResolution,
   getSendEnsResolutionName,
@@ -10,6 +9,7 @@ import {
   getAddressBookEntry,
 } from '../../../../selectors';
 import { updateSendTo } from '../../../../store/actions';
+import AddRecipient from './add-recipient.component';
 
 export default connect(mapStateToProps, mapDispatchToProps)(AddRecipient);
 

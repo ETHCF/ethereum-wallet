@@ -1,10 +1,10 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmAddSuggestedToken from './confirm-add-suggested-token.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { acceptWatchAsset, rejectWatchAsset } from '../../store/actions';
+import ConfirmAddSuggestedToken from './confirm-add-suggested-token.component';
 
 const mapStateToProps = (state) => {
   const {

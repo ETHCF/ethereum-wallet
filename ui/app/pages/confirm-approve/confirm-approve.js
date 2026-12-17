@@ -2,11 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
-import ConfirmApproveContent from './confirm-approve-content';
-import {
-  formatApprovalAmount,
-  getCustomTxParamsData,
-} from './confirm-approve.util';
 import {
   calcTokenAmount,
   getTokenToAddress,
@@ -25,6 +20,11 @@ import { getNativeCurrency } from '../../selectors/send';
 import { unapprovedTxsSelector } from '../../selectors/transactions';
 import { showModal } from '../../store/actions';
 import ConfirmTransactionBase from '../confirm-transaction-base';
+import ConfirmApproveContent from './confirm-approve-content';
+import {
+  formatApprovalAmount,
+  getCustomTxParamsData,
+} from './confirm-approve.util';
 
 export default function ConfirmApprove() {
   const t = useI18nContext();

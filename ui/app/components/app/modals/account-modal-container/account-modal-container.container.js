@@ -1,8 +1,8 @@
 import { connect } from 'react-redux';
 
-import AccountModalContainer from './account-modal-container.component';
 import { getSelectedIdentity } from '../../../../selectors';
 import { hideModal } from '../../../../store/actions';
+import AccountModalContainer from './account-modal-container.component';
 
 function mapStateToProps(state, ownProps) {
   return {

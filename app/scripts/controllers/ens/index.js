@@ -1,9 +1,9 @@
 import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 
+import { toChecksumHexAddress } from '../../lib/checksum-address';
 import Ens, { normalizeEnsName } from './ens';
 import { getNetworkEnsSupport } from './networks';
-import { toChecksumHexAddress } from '../../lib/checksum-address';
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 const ZERO_X_ERROR_ADDRESS = '0x';

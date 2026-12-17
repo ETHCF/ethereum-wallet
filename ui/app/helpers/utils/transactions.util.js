@@ -3,8 +3,6 @@ import { MethodRegistry } from 'eth-method-registry';
 import abi from 'human-standard-token-abi';
 import log from 'loglevel';
 
-import { addCurrencies } from './conversion-util';
-import fetchWithCache from './fetch-with-cache';
 import {
   TRANSACTION_TYPE_CANCEL,
   TRANSACTION_STATUS_CONFIRMED,
@@ -26,6 +24,8 @@ import {
   CONTRACT_INTERACTION_KEY,
   CANCEL_ATTEMPT_ACTION_KEY,
 } from '../constants/transactions';
+import { addCurrencies } from './conversion-util';
+import fetchWithCache from './fetch-with-cache';
 
 const decodeTokenMethod = createMethodDecoder(abi);
 

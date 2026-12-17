@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmDeleteNetwork from './confirm-delete-network.component';
 import withModalProps from '../../../../helpers/higher-order-components/with-modal-props';
 import { delRpcTarget } from '../../../../store/actions';
+import ConfirmDeleteNetwork from './confirm-delete-network.component';
 
 const mapDispatchToProps = (dispatch) => {
   return {

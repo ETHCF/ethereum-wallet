@@ -19,10 +19,6 @@ import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 
 import {
-  frameReceiptSucceeded,
-  ordinaryReceiptSucceeded,
-} from './transactions/post-quantum';
-import {
   ACCOUNT_RUNTIME_HEX,
   ACCOUNT_TEMPLATE_ADDRESS,
   ACCOUNT_TEMPLATE_INITCODE,
@@ -46,6 +42,10 @@ import {
   verifyLeanSphincsProofs,
 } from '../lib/pq/frame-transaction';
 import { verify } from '../lib/pq/leansphincs';
+import {
+  frameReceiptSucceeded,
+  ordinaryReceiptSucceeded,
+} from './transactions/post-quantum';
 
 export { MIGRATION_STEPS } from '../lib/pq/migration-steps';
 

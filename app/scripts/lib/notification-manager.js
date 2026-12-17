@@ -1,7 +1,7 @@
 import EventEmitter from 'events';
 
-import extension from './extension-api';
 import ExtensionPlatform from '../platforms/extension';
+import extension from './extension-api';
 
 const NOTIFICATION_HEIGHT = 620;
 const NOTIFICATION_WIDTH = 360;

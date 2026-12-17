@@ -30,6 +30,7 @@ const log = require('loglevel');
 const path = require('path');
 const { promisify } = require('util');
 
+// eslint-disable-next-line import-x/no-useless-path-segments -- import-x/extensions requires the .json
 const localeIndex = require('../app/_locales/index.json');
 
 const readdir = promisify(fs.readdir);

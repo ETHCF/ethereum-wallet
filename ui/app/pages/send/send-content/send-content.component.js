@@ -1,12 +1,12 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import Dialog from '../../../components/ui/dialog';
+import PageContainerContent from '../../../components/ui/page-container/page-container-content.component';
 import SendAmountRow from './send-amount-row';
 import SendAssetRow from './send-asset-row';
 import SendGasRow from './send-gas-row';
 import SendHexDataRow from './send-hex-data-row';
-import Dialog from '../../../components/ui/dialog';
-import PageContainerContent from '../../../components/ui/page-container/page-container-content.component';
 
 export default class SendContent extends Component {
   static contextTypes = {

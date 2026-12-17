@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
-import SendRowErrorMessage from './send-row-error-message.component';
 import { getSendErrors } from '../../../../../selectors';
+import SendRowErrorMessage from './send-row-error-message.component';
 
 export default connect(mapStateToProps)(SendRowErrorMessage);
 

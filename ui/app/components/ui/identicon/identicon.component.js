@@ -3,8 +3,8 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
-import EcfIdenticon from './ecf-identicon';
 import { checksumAddress } from '../../../helpers/utils/util';
+import EcfIdenticon from './ecf-identicon';
 
 const getStyles = (diameter) => ({
   height: diameter,

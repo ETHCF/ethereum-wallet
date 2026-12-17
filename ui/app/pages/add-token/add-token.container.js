@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 
-import AddToken from './add-token.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { setPendingTokens, clearPendingTokens } from '../../store/actions';
+import AddToken from './add-token.component';
 
 const mapStateToProps = (state) => {
   const {

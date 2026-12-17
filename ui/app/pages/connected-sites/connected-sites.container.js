@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import ConnectedSites from './connected-sites.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import { CONNECT_ROUTE } from '../../helpers/constants/routes';
 import withRouter from '../../helpers/higher-order-components/with-router';
@@ -19,6 +18,7 @@ import {
   removePermissionsFor,
   removePermittedAccount,
 } from '../../store/actions';
+import ConnectedSites from './connected-sites.component';
 
 const mapStateToProps = (state) => {
   const { openEcfWalletTabs } = state.appState;

@@ -1,6 +1,12 @@
 import { strict as assert } from 'assert';
 import sinon from 'sinon';
 
+import { PermissionsController } from '../../../../../app/scripts/controllers/permissions';
+import { METADATA_STORE_KEY } from '../../../../../app/scripts/controllers/permissions/enums';
+import {
+  MAX_ICON_DATA_URL_LENGTH,
+  MAX_SITE_NAME_LENGTH,
+} from '../../../../../app/scripts/controllers/permissions/permissionsMethodMiddleware';
 import {
   getPendingRequests,
   getUserApprovalPromise,
@@ -12,12 +18,6 @@ import {
   getPermControllerOpts,
   getPermissionsMiddleware,
 } from './mocks';
-import { PermissionsController } from '../../../../../app/scripts/controllers/permissions';
-import { METADATA_STORE_KEY } from '../../../../../app/scripts/controllers/permissions/enums';
-import {
-  MAX_ICON_DATA_URL_LENGTH,
-  MAX_SITE_NAME_LENGTH,
-} from '../../../../../app/scripts/controllers/permissions/permissionsMethodMiddleware';
 
 const { CAVEATS, ERRORS, PERMS, RPC_REQUESTS } = getters;
 

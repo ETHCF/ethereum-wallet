@@ -1,7 +1,6 @@
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 
-import PermissionApproval from './permissions-connect.component';
 import {
   CONNECT_ROUTE,
   CONNECT_CONFIRM_PERMISSIONS_ROUTE,
@@ -21,6 +20,7 @@ import {
   rejectPermissionsRequest,
   showModal,
 } from '../../store/actions';
+import PermissionApproval from './permissions-connect.component';
 
 const mapStateToProps = (state, ownProps) => {
   const {

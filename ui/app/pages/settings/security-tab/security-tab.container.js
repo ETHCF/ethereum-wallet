@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import SecurityTab from './security-tab.component';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import {
   changePassword,
@@ -14,6 +13,7 @@ import {
   setUsePostQuantumCanary,
   setUsePhishDetect,
 } from '../../../store/actions';
+import SecurityTab from './security-tab.component';
 
 const mapStateToProps = (state) => {
   const {

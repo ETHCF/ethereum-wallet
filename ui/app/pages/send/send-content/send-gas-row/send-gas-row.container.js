@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import SendGasRow from './send-gas-row.component';
 import {
   resetCustomData,
   setCustomGasPrice,
@@ -38,6 +37,7 @@ import {
 } from '../../../../store/actions';
 import { isBalanceSufficient, calcGasTotal } from '../../send.utils';
 import { calcMaxAmount } from '../send-amount-row/amount-max-button/amount-max-button.utils';
+import SendGasRow from './send-gas-row.component';
 
 export default connect(
   mapStateToProps,

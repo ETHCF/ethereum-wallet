@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
-import SendHexDataRow from './send-hex-data-row.component';
 import { updateSendHexData } from '../../../../store/actions';
+import SendHexDataRow from './send-hex-data-row.component';
 
 export default connect(mapStateToProps, mapDispatchToProps)(SendHexDataRow);
 

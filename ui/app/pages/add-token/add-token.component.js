@@ -2,14 +2,14 @@ import * as ethUtil from '@ethereumjs/util';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import TokenList from './token-list';
-import TokenSearch from './token-search';
 import PageContainer from '../../components/ui/page-container';
 import { Tabs, Tab } from '../../components/ui/tabs';
 import TextField from '../../components/ui/text-field';
 import { CONFIRM_ADD_TOKEN_ROUTE } from '../../helpers/constants/routes';
 import { tokenInfoGetter } from '../../helpers/utils/token-util';
 import { checkExistingAddresses } from '../../helpers/utils/util';
+import TokenList from './token-list';
+import TokenSearch from './token-search';
 
 const emptyAddr = '0x0000000000000000000000000000000000000000';
 

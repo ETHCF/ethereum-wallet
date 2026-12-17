@@ -2,8 +2,8 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import TokenListPlaceholder from './token-list-placeholder';
 import { checkExistingAddresses } from '../../../helpers/utils/util';
+import TokenListPlaceholder from './token-list-placeholder';
 
 export default class InfoBox extends Component {
   static contextTypes = {

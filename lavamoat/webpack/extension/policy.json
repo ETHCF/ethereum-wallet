@@ -27,36 +27,7 @@
         "@ethereumjs/common>eventemitter3": true
       }
     },
-    "@ethereumjs/common-hardware": {
-      "packages": {
-        "@ethereumjs/common-hardware>@ethereumjs/util": true,
-        "events": true
-      }
-    },
-    "@ethereumjs/tx-hardware>@ethereumjs/common": {
-      "packages": {
-        "@ethereumjs/tx-hardware>@ethereumjs/util": true,
-        "events": true
-      }
-    },
-    "@metamask/eth-ledger-bridge-keyring>@ethereumjs/tx>@ethereumjs/common": {
-      "packages": {
-        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": true,
-        "events": true
-      }
-    },
-    "@metamask/eth-trezor-keyring>@ethereumjs/tx>@ethereumjs/common": {
-      "packages": {
-        "@metamask/eth-trezor-keyring>@ethereumjs/util": true,
-        "events": true
-      }
-    },
     "@ethereumjs/rlp": {
-      "globals": {
-        "TextEncoder": true
-      }
-    },
-    "@ethereumjs/tx-hardware>@ethereumjs/rlp": {
       "globals": {
         "TextEncoder": true
       }
@@ -71,12 +42,7 @@
         "TextEncoder": true
       }
     },
-    "@metamask/eth-trezor-keyring>@ethereumjs/tx>@ethereumjs/rlp": {
-      "globals": {
-        "TextEncoder": true
-      }
-    },
-    "@ethereumjs/common-hardware>@ethereumjs/util>@ethereumjs/rlp": {
+    "@metamask/eth-trezor-keyring>@ethereumjs/util>@ethereumjs/rlp": {
       "globals": {
         "TextEncoder": true
       }
@@ -86,7 +52,7 @@
         "TextEncoder": true
       }
     },
-    "@metamask/eth-sig-util>@ethereumjs/rlp": {
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/rlp": {
       "globals": {
         "TextEncoder": true
       }
@@ -105,30 +71,6 @@
         "@noble/hashes": true
       }
     },
-    "@ethereumjs/tx-hardware": {
-      "packages": {
-        "@ethereumjs/tx-hardware>@ethereumjs/common": true,
-        "@ethereumjs/tx-hardware>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>@ethereumjs/util": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true
-      }
-    },
-    "@metamask/eth-ledger-bridge-keyring>@ethereumjs/tx": {
-      "packages": {
-        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/tx>@ethereumjs/common": true,
-        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
-        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true
-      }
-    },
-    "@metamask/eth-trezor-keyring>@ethereumjs/tx": {
-      "packages": {
-        "@metamask/eth-trezor-keyring>@ethereumjs/tx>@ethereumjs/common": true,
-        "@metamask/eth-trezor-keyring>@ethereumjs/tx>@ethereumjs/rlp": true,
-        "@metamask/eth-trezor-keyring>@ethereumjs/util": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true
-      }
-    },
     "@ethereumjs/util": {
       "globals": {
         "TextDecoder": true
@@ -139,117 +81,78 @@
         "@noble/hashes": true
       }
     },
-    "@ethereumjs/common-hardware>@ethereumjs/util": {
-      "meta": {
-        "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
-        ]
-      },
-      "packages": {
-        "@ethereumjs/common-hardware>@ethereumjs/util>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
-        "events": true
-      }
-    },
-    "@ethereumjs/tx-hardware>@ethereumjs/util": {
-      "globals": {
-        "fetch": true
-      },
-      "meta": {
-        "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
-        ]
-      },
-      "packages": {
-        "@ethereumjs/tx-hardware>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
-        "events": true
-      }
-    },
     "@metamask/eth-hd-keyring>@ethereumjs/util": {
       "meta": {
         "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
         "@metamask/eth-hd-keyring>@ethereumjs/tx>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
         "events": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": {
-      "globals": {
-        "fetch": true
-      },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
         "events": true
       }
     },
-    "@metamask/eth-sig-util>@ethereumjs/util": {
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util": {
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography' reexports from '@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography' reexports from '@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography' reexports from '@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography' reexports from '@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
-        "@metamask/eth-sig-util>@ethereumjs/rlp": true,
-        "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves": true,
-        "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true,
-        "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/rlp": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography": true,
         "events": true
       }
     },
     "@metamask/eth-simple-keyring>@ethereumjs/util": {
       "meta": {
         "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
         "@metamask/eth-simple-keyring>@ethereumjs/tx>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
         "events": true
       }
     },
     "@metamask/eth-trezor-keyring>@ethereumjs/util": {
-      "globals": {
-        "fetch": true
-      },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
-        "@metamask/eth-trezor-keyring>@ethereumjs/tx>@ethereumjs/rlp": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
+        "@metamask/eth-trezor-keyring>@ethereumjs/util>@ethereumjs/rlp": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
         "events": true
       }
     },
@@ -599,7 +502,7 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
           "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
         ]
       },
@@ -608,7 +511,7 @@
         "@metamask/eth-token-tracker>@ethersproject/contracts": true,
         "@metamask/nonce-tracker>@ethersproject/providers": true,
         "@metamask/assets-controllers>@metamask/base-controller": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/assets-controllers>@metamask/controller-utils": true,
         "@metamask/assets-controllers>@metamask/phishing-controller": true,
         "@metamask/rpc-errors": true,
@@ -646,7 +549,7 @@
         "buffer": true
       }
     },
-    "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": {
+    "@metamask/eth-json-rpc-filters>@metamask/byte-utils": {
       "globals": {
         "Buffer": true,
         "TextDecoder": true,
@@ -714,7 +617,7 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@ethereumjs/tx-hardware>ethereum-cryptography' reexports from '@ethereumjs/tx-hardware>ethereum-cryptography>@scure/bip32' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
@@ -723,9 +626,9 @@
         "@metamask/eth-hd-keyring>@metamask/key-tree": true,
         "@metamask/scure-bip39": true,
         "@metamask/abi-utils>@metamask/utils": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@scure/bip32": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32": true,
         "buffer": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true
       }
     },
     "@metamask/eth-json-rpc-filters": {
@@ -736,8 +639,7 @@
         "@metamask/eth-query": true,
         "@metamask/eth-json-rpc-filters>@metamask/json-rpc-engine": true,
         "@metamask/safe-event-emitter": true,
-        "@metamask/nonce-tracker>async-mutex": true,
-        "@metamask/eth-json-rpc-filters>pify": true
+        "@metamask/nonce-tracker>async-mutex": true
       }
     },
     "@metamask/eth-json-rpc-middleware": {
@@ -748,12 +650,12 @@
       "meta": {
         "webpack-optimization": [
           "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
-        "@metamask/eth-sig-util": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util": true,
         "@metamask/json-rpc-engine": true,
         "@metamask/rpc-errors": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
@@ -775,15 +677,21 @@
         "console.warn": true,
         "fetch": true
       },
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import."
+        ]
+      },
       "packages": {
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
-        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/tx": true,
+        "@ethereumjs/tx": true,
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-transport": true,
-        "@metamask/eth-sig-util": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util": true,
         "@metamask/eth-trezor-keyring>@metamask/hw-wallet-sdk": true,
-        "@metamask/abi-utils>@metamask/utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils": true,
         "buffer": true,
         "@metamask/eth-trezor-keyring>hdkey": true
       }
@@ -802,20 +710,55 @@
       "meta": {
         "webpack-optimization": [
           "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-sig-util>ethereum-cryptography' reexports from '@metamask/eth-sig-util>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
-        "@metamask/eth-sig-util>@ethereumjs/rlp": true,
-        "@metamask/eth-sig-util>@ethereumjs/util": true,
+        "@ethereumjs/rlp": true,
+        "@ethereumjs/util": true,
         "@metamask/abi-utils": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/eth-sig-util>@metamask/cryptography": true,
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
         "@metamask/eth-sig-util>@metamask/utils": true,
         "@metamask/eth-sig-util>@noble/ciphers": true,
+        "@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": true,
         "buffer": true,
         "@metamask/eth-sig-util>ethereum-cryptography": true
+      }
+    },
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util": {
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
+        ]
+      },
+      "packages": {
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util": true,
+        "@metamask/abi-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/utils": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>ethereum-cryptography": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util": {
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
+        ]
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
+        "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": true,
+        "@metamask/abi-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util>ethereum-cryptography": true
       }
     },
     "@metamask/eth-simple-keyring": {
@@ -828,7 +771,7 @@
         "@metamask/eth-sig-util": true,
         "@metamask/abi-utils>@metamask/utils": true,
         "buffer": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
         "crypto-browserify>randombytes": true
       }
     },
@@ -854,7 +797,7 @@
         "setTimeout": true
       },
       "packages": {
-        "@metamask/eth-trezor-keyring>@ethereumjs/tx": true,
+        "@ethereumjs/tx": true,
         "@metamask/eth-trezor-keyring>@ethereumjs/util": true,
         "@metamask/eth-sig-util": true,
         "@metamask/eth-trezor-keyring>@metamask/hw-wallet-sdk": true,
@@ -930,15 +873,6 @@
         "@metamask/json-rpc-engine>klona": true
       }
     },
-    "@metamask/eth-json-rpc-filters>@metamask/json-rpc-engine": {
-      "packages": {
-        "@metamask/eth-json-rpc-filters>@metamask/json-rpc-engine>@metamask/messenger": true,
-        "@metamask/rpc-errors": true,
-        "@metamask/safe-event-emitter": true,
-        "@metamask/abi-utils>@metamask/utils": true,
-        "@metamask/json-rpc-engine>klona": true
-      }
-    },
     "@metamask/json-rpc-middleware-stream": {
       "packages": {
         "@metamask/json-rpc-middleware-stream>readable-stream": true
@@ -946,18 +880,13 @@
     },
     "@metamask/eth-hd-keyring>@metamask/key-tree": {
       "packages": {
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/eth-sig-util>@metamask/cryptography": true,
         "@metamask/scure-bip39": true,
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true
       }
     },
     "@metamask/messenger": {
-      "globals": {
-        "console.error": true
-      }
-    },
-    "@metamask/eth-json-rpc-filters>@metamask/json-rpc-engine>@metamask/messenger": {
       "globals": {
         "console.error": true
       }
@@ -1057,7 +986,7 @@
         "TextEncoder": true
       },
       "packages": {
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/utils>@noble/hashes": true,
@@ -1067,10 +996,19 @@
     },
     "@metamask/eth-sig-util>@metamask/utils": {
       "packages": {
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/byte-utils": true,
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
         "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": true,
+        "lodash": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils": {
+      "packages": {
+        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/abi-utils>@metamask/superstruct": true,
+        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-sdk>@noble/hashes": true,
         "lodash": true
       }
     },
@@ -1090,26 +1028,40 @@
         "@noble/hashes": true
       }
     },
-    "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": {
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves": {
       "globals": {
         "TextEncoder": true
       },
       "packages": {
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true
       }
     },
-    "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/curves": {
+    "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": {
       "globals": {
         "TextEncoder": true
       },
       "packages": {
-        "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true
+      }
+    },
+    "@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": {
+      "globals": {
+        "TextEncoder": true
+      },
+      "packages": {
+        "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": true
       }
     },
     "@noble/hashes": {
       "globals": {
         "TextEncoder": true,
         "crypto": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-sdk>@noble/hashes": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true
       }
     },
     "@metamask/scure-bip39>@noble/hashes": {
@@ -1134,7 +1086,8 @@
     "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": {
       "globals": {
         "TextDecoder": true,
-        "TextEncoder": true
+        "TextEncoder": true,
+        "crypto": true
       }
     },
     "@spruceid/siwe-parser>@noble/hashes": {
@@ -1144,13 +1097,7 @@
         "crypto": true
       }
     },
-    "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": {
-      "globals": {
-        "TextEncoder": true,
-        "crypto": true
-      }
-    },
-    "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": {
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": {
       "globals": {
         "TextEncoder": true,
         "crypto": true
@@ -1160,6 +1107,12 @@
       "globals": {
         "TextDecoder": true,
         "TextEncoder": true
+      }
+    },
+    "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": {
+      "globals": {
+        "TextEncoder": true,
+        "crypto": true
       }
     },
     "@popperjs/core": {
@@ -1225,17 +1178,17 @@
         "TextEncoder": true
       }
     },
-    "@ethereumjs/tx-hardware>ethereum-cryptography>@scure/bip32>@scure/base": {
+    "@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32>@scure/base": {
       "globals": {
         "TextDecoder": true,
         "TextEncoder": true
       }
     },
-    "@ethereumjs/tx-hardware>ethereum-cryptography>@scure/bip32": {
+    "@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32": {
       "packages": {
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/curves": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true,
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@scure/bip32>@scure/base": true
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32>@scure/base": true
       }
     },
     "@trezor/connect-web>@trezor/connect>@trezor/schema-utils>@sinclair/typebox": {
@@ -1861,24 +1814,14 @@
         "eth-phishing-detect>fast-levenshtein": true
       }
     },
-    "@ethereumjs/tx-hardware>ethereum-cryptography": {
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography": {
       "globals": {
         "TextDecoder": true,
         "crypto": true,
         "module": true
       },
       "packages": {
-        "@ethereumjs/tx-hardware>ethereum-cryptography>@noble/hashes": true
-      }
-    },
-    "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography": {
-      "globals": {
-        "TextDecoder": true,
-        "crypto": true,
-        "module": true
-      },
-      "packages": {
-        "@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util>ethereum-cryptography>@noble/hashes": true
       }
     },
     "@ethereumjs/wallet>ethereum-cryptography": {
@@ -1891,6 +1834,16 @@
         "@ethereumjs/wallet>ethereum-cryptography>@noble/hashes": true
       }
     },
+    "@metamask/eth-hd-keyring>ethereum-cryptography": {
+      "globals": {
+        "TextDecoder": true,
+        "crypto": true,
+        "module": true
+      },
+      "packages": {
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true
+      }
+    },
     "@metamask/eth-sig-util>ethereum-cryptography": {
       "globals": {
         "TextDecoder": true
@@ -1898,6 +1851,24 @@
       "packages": {
         "@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": true,
         "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": true
+      }
+    },
+    "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>ethereum-cryptography": {
+      "globals": {
+        "TextDecoder": true
+      },
+      "packages": {
+        "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-json-rpc-middleware>@metamask/utils>@noble/hashes": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util>ethereum-cryptography": {
+      "globals": {
+        "TextDecoder": true
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-sdk>@noble/hashes": true
       }
     },
     "eth-method-registry>@metamask/ethjs-contract>ethjs-abi": {

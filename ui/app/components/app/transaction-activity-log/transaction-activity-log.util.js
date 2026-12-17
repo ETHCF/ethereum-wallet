@@ -1,4 +1,10 @@
 import {
+  TRANSACTION_TYPE_CANCEL,
+  TRANSACTION_TYPE_RETRY,
+} from '../../../../../app/scripts/controllers/transactions/enums';
+import { gasPriceForTransaction } from '../../../../../app/scripts/lib/transaction-fees';
+import { getHexGasTotal } from '../../../helpers/utils/confirm-tx.util';
+import {
   // event constants
   TRANSACTION_CREATED_EVENT,
   TRANSACTION_SUBMITTED_EVENT,
@@ -14,12 +20,6 @@ import {
   CONFIRMED_STATUS,
   DROPPED_STATUS,
 } from './transaction-activity-log.constants';
-import {
-  TRANSACTION_TYPE_CANCEL,
-  TRANSACTION_TYPE_RETRY,
-} from '../../../../../app/scripts/controllers/transactions/enums';
-import { gasPriceForTransaction } from '../../../../../app/scripts/lib/transaction-fees';
-import { getHexGasTotal } from '../../../helpers/utils/confirm-tx.util';
 
 // path constants
 const STATUS_PATH = '/status';

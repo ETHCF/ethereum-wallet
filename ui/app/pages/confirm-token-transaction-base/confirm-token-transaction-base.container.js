@@ -3,7 +3,6 @@ import React from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmTokenTransactionBase from './confirm-token-transaction-base.component';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import {
   calcTokenAmount,
@@ -17,6 +16,7 @@ import {
   transactionFeeSelector,
 } from '../../selectors';
 import { unapprovedTxsSelector } from '../../selectors/transactions';
+import ConfirmTokenTransactionBase from './confirm-token-transaction-base.component';
 
 const mapStateToProps = (state, ownProps) => {
   const { params = {} } = ownProps;

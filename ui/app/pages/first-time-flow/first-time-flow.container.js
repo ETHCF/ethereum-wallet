@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import FirstTimeFlow from './first-time-flow.component';
 import { INITIALIZE_BACKUP_SEED_PHRASE_ROUTE } from '../../helpers/constants/routes';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { getFirstTimeFlowTypeRoute } from '../../selectors';
@@ -10,6 +9,7 @@ import {
   getSeedPhrase,
   unlockAndGetSeedPhrase,
 } from '../../store/actions';
+import FirstTimeFlow from './first-time-flow.component';
 
 const mapStateToProps = (state, ownProps) => {
   const {

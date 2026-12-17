@@ -3,8 +3,8 @@ import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import FeeMarketInputs from './fee-market-inputs';
 import TextField from '../../components/ui/text-field';
+import FeeMarketInputs from './fee-market-inputs';
 
 describe('EIP-1559 fee editing', function () {
   it('converts Gwei exactly and prevents approving a cap below the priority fee', async function () {

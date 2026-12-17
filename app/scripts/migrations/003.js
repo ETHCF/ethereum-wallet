@@ -10,8 +10,8 @@ type any more, so the wallet would have no name, ticker or RPC endpoint.
 
 import { cloneDeep } from 'lodash';
 
-import moveProviderOffNetworks from './move-provider';
 import { MAINNET, REMOVED_NETWORK_TYPES } from '../controllers/network/enums';
+import moveProviderOffNetworks from './move-provider';
 
 const version = 3;
 

@@ -1,13 +1,13 @@
 import { stripHexPrefix, addHexPrefix } from '@ethereumjs/util';
 import { createSelector } from 'reselect';
 
-import { getPermissionsRequestCount } from './permissions';
 import {
   BUILT_IN_NETWORKS,
   POLYGON,
 } from '../../../app/scripts/controllers/network/enums';
 import { NETWORK_TYPES } from '../helpers/constants/common';
 import { checksumAddress, getAccountByAddress } from '../helpers/utils/util';
+import { getPermissionsRequestCount } from './permissions';
 
 export function getNetworkIdentifier(state) {
   const {

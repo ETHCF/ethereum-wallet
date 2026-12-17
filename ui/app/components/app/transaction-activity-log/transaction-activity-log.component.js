@@ -2,14 +2,14 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
-import TransactionActivityLogIcon from './transaction-activity-log-icon';
-import { CONFIRMED_STATUS } from './transaction-activity-log.constants';
 import { getTxExplorerUrl } from '../../../../../app/scripts/lib/block-explorer';
 import {
   getEthConversionFromWeiHex,
   getValueFromWeiHex,
 } from '../../../helpers/utils/conversions.util';
 import { formatDate } from '../../../helpers/utils/util';
+import TransactionActivityLogIcon from './transaction-activity-log-icon';
+import { CONFIRMED_STATUS } from './transaction-activity-log.constants';
 
 export default class TransactionActivityLog extends PureComponent {
   static contextTypes = {

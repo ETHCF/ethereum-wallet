@@ -1,10 +1,10 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmSendEther from './confirm-send-ether.component';
 import { clearConfirmTransaction } from '../../ducks/confirm-transaction/confirm-transaction.duck';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { updateSend } from '../../store/actions';
+import ConfirmSendEther from './confirm-send-ether.component';
 
 const mapStateToProps = (state) => {
   const {

@@ -8,11 +8,11 @@ Goerli) to Sepolia, since those networks are no longer built in.
 
 import { cloneDeep } from 'lodash';
 
-import moveProviderOffNetworks from './move-provider';
 import {
   DEPRECATED_NETWORK_TYPES,
   SEPOLIA,
 } from '../controllers/network/enums';
+import moveProviderOffNetworks from './move-provider';
 
 const version = 1;
 

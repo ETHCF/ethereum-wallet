@@ -2,10 +2,10 @@ import { debounce } from 'lodash';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
-import AmountMaxButton from './amount-max-button';
 import CurrencyInput from '../../../../components/ui/currency-input';
 import TokenInput from '../../../../components/ui/token-input';
 import SendRowWrapper from '../send-row-wrapper';
+import AmountMaxButton from './amount-max-button';
 
 export default class SendAmountRow extends Component {
   static propTypes = {

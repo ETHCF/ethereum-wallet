@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import AccountOptionsMenu from './account-options-menu';
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
 import extension from '../../../../../app/scripts/lib/extension-api';
 import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
@@ -11,6 +10,7 @@ import { useI18nContext } from '../../../hooks/useI18nContext';
 import { getOriginOfCurrentTab } from '../../../selectors';
 import ConnectedStatusIndicator from '../connected-status-indicator';
 import SelectedAccount from '../selected-account';
+import AccountOptionsMenu from './account-options-menu';
 
 export default function MenuBar() {
   const t = useI18nContext();

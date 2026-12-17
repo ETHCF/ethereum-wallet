@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 
-import CreatePassword from './create-password.component';
 import withRouter from '../../../helpers/higher-order-components/with-router';
+import CreatePassword from './create-password.component';
 
 const mapStateToProps = (state) => {
   const {

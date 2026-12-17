@@ -1,11 +1,11 @@
 import { connect } from 'react-redux';
 
-import ImportWithSeedPhrase from './import-with-seed-phrase.component';
 import withRouter from '../../../../helpers/higher-order-components/with-router';
 import {
   setSeedPhraseBackedUp,
   setCompletedOnboarding,
 } from '../../../../store/actions';
+import ImportWithSeedPhrase from './import-with-seed-phrase.component';
 
 const mapDispatchToProps = (dispatch) => {
   return {

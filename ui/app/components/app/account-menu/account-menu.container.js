@@ -1,7 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import AccountMenu from './account-menu.component';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import {
   getAddressConnectedDomainMap,
@@ -18,6 +17,7 @@ import {
   lockEcfWallet,
   hideWarning,
 } from '../../../store/actions';
+import AccountMenu from './account-menu.component';
 
 /**
  * The min amount of accounts to show search field

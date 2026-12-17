@@ -1,12 +1,12 @@
 import { connect } from 'react-redux';
 
-import SettingsTab from './settings-tab.component';
 import { getPreferences } from '../../../selectors';
 import {
   updateCurrentLocale,
   setThemePreference,
   setAutoLockTimeLimit,
 } from '../../../store/actions';
+import SettingsTab from './settings-tab.component';
 
 const mapStateToProps = (state) => {
   const {

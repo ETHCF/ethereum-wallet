@@ -2,8 +2,6 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import ImportWithSeedPhrase from './import-with-seed-phrase';
-import NewAccount from './new-account';
 import MetaFoxLogo from '../../../components/ui/metafox-logo';
 import {
   INITIALIZE_CREATE_PASSWORD_ROUTE,
@@ -11,6 +9,8 @@ import {
   INITIALIZE_SEED_PHRASE_ROUTE,
 } from '../../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../../helpers/utils/routes.util';
+import ImportWithSeedPhrase from './import-with-seed-phrase';
+import NewAccount from './new-account';
 
 export default class CreatePassword extends PureComponent {
   static propTypes = {

@@ -2,6 +2,15 @@ import { strict as assert } from 'assert';
 import sinon from 'sinon';
 
 import {
+  PermissionsController,
+  addInternalMethodPrefix,
+} from '../../../../../app/scripts/controllers/permissions';
+import {
+  METADATA_STORE_KEY,
+  METADATA_CACHE_MAX_SIZE,
+  WALLET_PREFIX,
+} from '../../../../../app/scripts/controllers/permissions/enums';
+import {
   getPendingRequests,
   getRequestUserApprovalHelper,
   grantPermissions,
@@ -13,15 +22,6 @@ import {
   getNotifyAllDomains,
   getPermControllerOpts,
 } from './mocks';
-import {
-  PermissionsController,
-  addInternalMethodPrefix,
-} from '../../../../../app/scripts/controllers/permissions';
-import {
-  METADATA_STORE_KEY,
-  METADATA_CACHE_MAX_SIZE,
-  WALLET_PREFIX,
-} from '../../../../../app/scripts/controllers/permissions/enums';
 
 const { CAVEATS, ERRORS, NOTIFICATIONS, PERMS } = getters;
 

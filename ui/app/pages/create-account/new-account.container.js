@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 
-import NewAccountCreateForm from './new-account.component';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import * as actions from '../../store/actions';
+import NewAccountCreateForm from './new-account.component';
 
 const mapStateToProps = (state) => {
   const {

@@ -3,8 +3,6 @@ import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import AssetNavigation from './asset-navigation';
-import TokenOptions from './token-options';
 import getAccountLink from '../../../../lib/account-link';
 import TransactionList from '../../../components/app/transaction-list';
 import { TokenOverview } from '../../../components/app/wallet-overview';
@@ -15,6 +13,8 @@ import {
   getSelectedIdentity,
 } from '../../../selectors/selectors';
 import { showModal } from '../../../store/actions';
+import AssetNavigation from './asset-navigation';
+import TokenOptions from './token-options';
 
 export default function TokenAsset({ token }) {
   const dispatch = useDispatch();

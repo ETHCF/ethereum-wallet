@@ -2,8 +2,6 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
-import AccountList from './account-list';
-import SelectHardware from './select-hardware';
 import { getMostRecentOverviewPage } from '../../../ducks/history/history';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import { formatBalance } from '../../../helpers/utils/util';
@@ -12,6 +10,8 @@ import {
   getEcfWalletIdentities,
 } from '../../../selectors';
 import * as actions from '../../../store/actions';
+import AccountList from './account-list';
+import SelectHardware from './select-hardware';
 
 export class ConnectHardwareForm extends Component {
   state = {

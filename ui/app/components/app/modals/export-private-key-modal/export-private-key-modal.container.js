@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import ExportPrivateKeyModal from './export-private-key-modal.component';
 import { getSelectedIdentity } from '../../../../selectors';
 import {
   exportAccount,
@@ -9,6 +8,7 @@ import {
   hideModal,
   clearAccountDetails,
 } from '../../../../store/actions';
+import ExportPrivateKeyModal from './export-private-key-modal.component';
 
 function mapStateToPropsFactory() {
   let selectedIdentity = null;

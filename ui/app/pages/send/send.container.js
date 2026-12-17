@@ -1,8 +1,6 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import SendEther from './send.component';
-import { calcGasTotal } from './send.utils';
 import { getTokens } from '../../ducks/ecf-wallet/ecf-wallet';
 import { fetchBasicGasEstimates } from '../../ducks/gas/gas.duck';
 import { resetSendState, updateSendErrors } from '../../ducks/send/send.duck';
@@ -35,6 +33,8 @@ import {
   updateSendEnsResolution,
   updateSendEnsResolutionError,
 } from '../../store/actions';
+import SendEther from './send.component';
+import { calcGasTotal } from './send.utils';
 
 function mapStateToProps(state) {
   const editingTransactionId = getSendEditingTransactionId(state);

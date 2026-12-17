@@ -2,13 +2,13 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
-import NetworkForm from './network-form';
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
 import NetworkDropdownIcon from '../../../components/app/dropdowns/components/network-dropdown-icon';
 import Button from '../../../components/ui/button';
 import LockIcon from '../../../components/ui/lock-icon';
 import { SETTINGS_ROUTE } from '../../../helpers/constants/routes';
+import NetworkForm from './network-form';
 
 export default class NetworksTab extends PureComponent {
   static contextTypes = {

@@ -5,8 +5,10 @@
  */
 
 import * as ethUtil from '@ethereumjs/util';
-import createFilterMiddleware from '@metamask/eth-json-rpc-filters';
-import createSubscriptionManager from '@metamask/eth-json-rpc-filters/subscriptionManager';
+import {
+  createEthFilterMiddleware,
+  createSubscriptionMiddleware,
+} from '@metamask/eth-json-rpc-filters';
 import { providerAsMiddleware } from '@metamask/eth-json-rpc-middleware';
 import EthQuery from '@metamask/eth-query';
 import {
@@ -2243,10 +2245,13 @@ export default class EcfWalletController extends EventEmitter {
     const { provider, blockTracker } = this;
 
     // create filter polyfill middleware
-    const filterMiddleware = createFilterMiddleware({ provider, blockTracker });
+    const filterMiddleware = createEthFilterMiddleware({
+      provider,
+      blockTracker,
+    });
 
     // create subscription polyfill middleware
-    const subscriptionManager = createSubscriptionManager({
+    const subscriptionManager = createSubscriptionMiddleware({
       provider,
       blockTracker,
     });

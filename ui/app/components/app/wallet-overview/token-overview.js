@@ -3,7 +3,6 @@ import React, { useContext } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import WalletOverview from './wallet-overview';
 import { I18nContext } from '../../../contexts/i18n';
 import { SEND_ROUTE } from '../../../helpers/constants/routes';
 import { formatTokenBalance } from '../../../helpers/utils/util';
@@ -13,6 +12,7 @@ import { updateSendToken } from '../../../store/actions';
 import Button from '../../ui/button';
 import CurrencyDisplay from '../../ui/currency-display';
 import Identicon from '../../ui/identicon';
+import WalletOverview from './wallet-overview';
 
 const TokenOverview = ({ className, token }) => {
   const dispatch = useDispatch();

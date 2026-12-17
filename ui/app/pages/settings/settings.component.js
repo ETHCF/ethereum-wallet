@@ -3,10 +3,6 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import { Route, Routes, matchPath } from 'react-router-dom';
 
-import InfoTab from './info-tab';
-import NetworksTab from './networks-tab';
-import SecurityTab from './security-tab';
-import SettingsTab from './settings-tab';
 import TabBar from '../../components/app/tab-bar';
 import {
   SECURITY_ROUTE,
@@ -16,6 +12,10 @@ import {
   NETWORKS_ROUTE,
 } from '../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../helpers/utils/routes.util';
+import InfoTab from './info-tab';
+import NetworksTab from './networks-tab';
+import SecurityTab from './security-tab';
+import SettingsTab from './settings-tab';
 
 class SettingsPage extends PureComponent {
   static propTypes = {

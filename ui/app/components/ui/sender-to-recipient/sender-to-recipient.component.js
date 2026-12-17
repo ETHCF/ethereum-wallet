@@ -3,16 +3,16 @@ import copyToClipboard from 'copy-to-clipboard';
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 
-import {
-  DEFAULT_VARIANT,
-  CARDS_VARIANT,
-  FLAT_VARIANT,
-} from './sender-to-recipient.constants';
 import { checksumAddress } from '../../../helpers/utils/util';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import AccountMismatchWarning from '../account-mismatch-warning/account-mismatch-warning.component';
 import Identicon from '../identicon';
 import Tooltip from '../tooltip';
+import {
+  DEFAULT_VARIANT,
+  CARDS_VARIANT,
+  FLAT_VARIANT,
+} from './sender-to-recipient.constants';
 
 const variantHash = {
   [DEFAULT_VARIANT]: 'sender-to-recipient--default',

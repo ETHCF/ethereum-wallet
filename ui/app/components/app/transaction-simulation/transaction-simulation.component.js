@@ -2,13 +2,13 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 
+import { useI18nContext } from '../../../hooks/useI18nContext';
 import {
   SIMULATION_STALE_LOADING_MS,
   SIMULATION_STATUS,
   describeSimulation,
   isSimulationLoadingStale,
 } from './transaction-simulation.util';
-import { useI18nContext } from '../../../hooks/useI18nContext';
 
 /**
  * Shows the estimated balance changes from simulating a transaction on the

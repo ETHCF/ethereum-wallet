@@ -1,7 +1,5 @@
 import { connect } from 'react-redux';
 
-import AmountMaxButton from './amount-max-button.component';
-import { calcMaxAmount } from './amount-max-button.utils';
 import { updateSendErrors } from '../../../../../ducks/send/send.duck';
 import {
   getGasTotal,
@@ -12,6 +10,8 @@ import {
   getBasicGasEstimateLoadingStatus,
 } from '../../../../../selectors';
 import { updateSendAmount, setMaxModeTo } from '../../../../../store/actions';
+import AmountMaxButton from './amount-max-button.component';
+import { calcMaxAmount } from './amount-max-button.utils';
 
 export default connect(mapStateToProps, mapDispatchToProps)(AmountMaxButton);
 

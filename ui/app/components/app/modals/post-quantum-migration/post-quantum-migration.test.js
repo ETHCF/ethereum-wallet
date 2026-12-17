@@ -9,7 +9,6 @@ import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
 import PostQuantumMigrationModal from '.';
-import { displayedProgress } from './post-quantum-migration.component';
 import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import {
   canMigrateSelectedAccountToPostQuantum,
@@ -20,6 +19,7 @@ import {
 } from '../../../../selectors';
 import * as actions from '../../../../store/actions';
 import AccountOptionsMenu from '../../menu-bar/account-options-menu';
+import { displayedProgress } from './post-quantum-migration.component';
 
 const ACCOUNT = '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc';
 const KEY_HASH = `0x${'ab'.repeat(32)}`;

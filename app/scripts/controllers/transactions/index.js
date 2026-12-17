@@ -11,19 +11,6 @@ import { cloneDeep, isEqual, omit } from 'lodash';
 import log from 'loglevel';
 import pify from 'pify';
 
-import {
-  TRANSACTION_TYPE_CANCEL,
-  TRANSACTION_TYPE_RETRY,
-  TRANSACTION_TYPE_STANDARD,
-  TRANSACTION_STATUS_UNAPPROVED,
-  TRANSACTION_STATUS_APPROVED,
-  TRANSACTION_STATUS_SIGNED,
-} from './enums';
-import * as txUtils from './lib/util';
-import PendingTransactionTracker from './pending-tx-tracker';
-import { POST_QUANTUM_STATUS, frameReceiptSucceeded } from './post-quantum';
-import TxGasUtil from './tx-gas-utils';
-import TransactionStateManager from './tx-state-manager';
 import { TRANSACTION_NO_CONTRACT_ERROR_KEY } from '../../../../ui/app/helpers/constants/error-keys';
 import {
   TOKEN_METHOD_APPROVE,
@@ -54,6 +41,19 @@ import {
   simulationInputsChanged,
 } from '../../lib/transaction-simulation';
 import { bnToHex, hexToBn } from '../../lib/util';
+import {
+  TRANSACTION_TYPE_CANCEL,
+  TRANSACTION_TYPE_RETRY,
+  TRANSACTION_TYPE_STANDARD,
+  TRANSACTION_STATUS_UNAPPROVED,
+  TRANSACTION_STATUS_APPROVED,
+  TRANSACTION_STATUS_SIGNED,
+} from './enums';
+import * as txUtils from './lib/util';
+import PendingTransactionTracker from './pending-tx-tracker';
+import { POST_QUANTUM_STATUS, frameReceiptSucceeded } from './post-quantum';
+import TxGasUtil from './tx-gas-utils';
+import TransactionStateManager from './tx-state-manager';
 
 const decodeTokenMethod = createMethodDecoder(abi);
 

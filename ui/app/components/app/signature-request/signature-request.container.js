@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 
-import SignatureRequest from './signature-request.component';
 import { clearConfirmTransaction } from '../../../ducks/confirm-transaction/confirm-transaction.duck';
 import { getAccountByAddress } from '../../../helpers/utils/util';
 import { accountsWithSendEtherInfoSelector } from '../../../selectors';
+import SignatureRequest from './signature-request.component';
 
 function mapStateToProps(state) {
   return {

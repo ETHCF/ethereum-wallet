@@ -2,11 +2,11 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
-import TransactionBreakdownRow from './transaction-breakdown-row';
 import { GWEI } from '../../../helpers/constants/common';
 import CurrencyDisplay from '../../ui/currency-display';
 import HexToDecimal from '../../ui/hex-to-decimal';
 import UserPreferencedCurrencyDisplay from '../user-preferenced-currency-display';
+import TransactionBreakdownRow from './transaction-breakdown-row';
 
 export default class TransactionBreakdown extends PureComponent {
   static contextTypes = {

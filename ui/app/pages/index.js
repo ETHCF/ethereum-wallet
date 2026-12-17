@@ -3,9 +3,9 @@ import React, { PureComponent } from 'react';
 import { Provider } from 'react-redux';
 import { HashRouter } from 'react-router-dom';
 
+import { I18nProvider, LegacyI18nProvider } from '../contexts/i18n';
 import ErrorPage from './error';
 import Routes from './routes';
-import { I18nProvider, LegacyI18nProvider } from '../contexts/i18n';
 
 class Index extends PureComponent {
   state = {};

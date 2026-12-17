@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import Lock from './lock.component';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { lockEcfWallet } from '../../store/actions';
+import Lock from './lock.component';
 
 const mapStateToProps = (state) => {
   const {

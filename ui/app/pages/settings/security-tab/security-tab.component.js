@@ -1,10 +1,10 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
-import ChangePassword from './change-password';
 import Button from '../../../components/ui/button';
 import ToggleButton from '../../../components/ui/toggle-button';
 import { REVEAL_SEED_ROUTE } from '../../../helpers/constants/routes';
+import ChangePassword from './change-password';
 
 export default class SecurityTab extends PureComponent {
   static contextTypes = {

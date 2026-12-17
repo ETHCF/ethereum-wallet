@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+// eslint-disable-next-line import-x/no-useless-path-segments -- import-x/extensions requires the .json
 import locales from '../../../../../app/_locales/index.json';
 import SimpleDropdown from '../../../components/app/dropdowns/simple-dropdown';
 import Button from '../../../components/ui/button';

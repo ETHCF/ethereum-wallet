@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
-import { useTokenData } from './useTokenData';
 import { getTokenValue, calcTokenAmount } from '../helpers/utils/token-util';
+import { useTokenData } from './useTokenData';
 
 /**
  * Defines the shape for the Token input parameter for useTokenDisplayValue

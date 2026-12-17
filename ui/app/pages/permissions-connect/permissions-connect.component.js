@@ -2,13 +2,13 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import ChooseAccount from './choose-account';
-import PermissionsRedirect from './redirect';
 import { ENVIRONMENT_TYPE_NOTIFICATION } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import PermissionPageContainer from '../../components/app/permission-page-container';
 import { DEFAULT_ROUTE } from '../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../helpers/utils/routes.util';
+import ChooseAccount from './choose-account';
+import PermissionsRedirect from './redirect';
 
 const APPROVE_TIMEOUT = 1200;
 

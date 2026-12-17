@@ -2,8 +2,8 @@ import { ObservableStore } from '@metamask/obs-store';
 import { strict as assert } from 'assert';
 import { useFakeTimers } from 'sinon';
 
-import { constants, getters, noop } from './mocks';
 import PermissionsLogController from '../../../../../app/scripts/controllers/permissions/permissionsLog';
+import { constants, getters, noop } from './mocks';
 
 const { PERMS, RPC_REQUESTS } = getters;
 

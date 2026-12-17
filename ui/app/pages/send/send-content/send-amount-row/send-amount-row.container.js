@@ -1,6 +1,5 @@
 import { connect } from 'react-redux';
 
-import SendAmountRow from './send-amount-row.component';
 import { updateSendErrors } from '../../../../ducks/send/send.duck';
 import {
   getGasTotal,
@@ -14,6 +13,7 @@ import {
 } from '../../../../selectors';
 import { setMaxModeTo, updateSendAmount } from '../../../../store/actions';
 import { getAmountErrorObject, getGasFeeErrorObject } from '../../send.utils';
+import SendAmountRow from './send-amount-row.component';
 
 export default connect(mapStateToProps, mapDispatchToProps)(SendAmountRow);
 

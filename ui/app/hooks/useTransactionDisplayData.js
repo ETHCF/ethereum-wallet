@@ -1,10 +1,5 @@
 import { useSelector } from 'react-redux';
 
-import { useCurrencyDisplay } from './useCurrencyDisplay';
-import { useI18nContext } from './useI18nContext';
-import { useTokenData } from './useTokenData';
-import { useTokenDisplayValue } from './useTokenDisplayValue';
-import { useUserPreferencedCurrency } from './useUserPreferencedCurrency';
 import { getTokens } from '../ducks/ecf-wallet/ecf-wallet';
 import {
   CONTRACT_INTERACTION_KEY,
@@ -31,6 +26,11 @@ import {
   stripHttpSchemes,
 } from '../helpers/utils/util';
 import { getKnownMethodData } from '../selectors/selectors';
+import { useCurrencyDisplay } from './useCurrencyDisplay';
+import { useI18nContext } from './useI18nContext';
+import { useTokenData } from './useTokenData';
+import { useTokenDisplayValue } from './useTokenDisplayValue';
+import { useUserPreferencedCurrency } from './useUserPreferencedCurrency';
 
 /**
  * @typedef {object} TransactionDisplayData

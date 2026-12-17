@@ -2,7 +2,6 @@ import contractMap from '@metamask/contract-metadata';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
-import ConfirmTransactionBase from './confirm-transaction-base.component';
 import {
   gasPriceForTransaction,
   editedGasParams,
@@ -36,6 +35,7 @@ import {
 } from '../../store/actions';
 import { MIN_GAS_LIMIT_DEC } from '../send/send.constants';
 import { isBalanceSufficient, calcGasTotal } from '../send/send.utils';
+import ConfirmTransactionBase from './confirm-transaction-base.component';
 
 const casedContractMap = Object.keys(contractMap).reduce((acc, base) => {
   return {
