@@ -1,6 +1,6 @@
 {
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -26,7 +26,7 @@
     "description": "Ang deskripsyon ng application"
   },
   "appDescriptionOpera": {
-    "message": "Ang MetaECF ay Ethereum wallet na gumagana lang. Open source, walang ads, walang kalat, walang analytics, at mas pribado."
+    "message": "Ang ECF Wallet ay Ethereum wallet na gumagana lang. Open source, walang ads, walang kalat, walang analytics, at mas pribado."
   },
   "attemptingConnect": {
     "message": "Sinusubukang kumonekta sa blockchain."

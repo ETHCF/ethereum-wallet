@@ -27,7 +27,7 @@
     "message": "Ajoute Token Yo Sikjere W"
   },
   "addAcquiredTokens": {
-    "message": "Ajoute tokens yo ou te achte lè l sèvi avèk MetaECF"
+    "message": "Ajoute tokens yo ou te achte lè l sèvi avèk ECF Wallet"
   },
   "amount": {
     "message": "Kantite lajan"
@@ -37,10 +37,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF se yon pòtfèy Ethereum ki jis mache. Sous louvri, san piblisite, san bagay initil, san analitik, e ak plis konfidansyalite."
+    "message": "ECF Wallet se yon pòtfèy Ethereum ki jis mache. Sous louvri, san piblisite, san bagay initil, san analitik, e ak plis konfidansyalite."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -86,7 +86,7 @@
     "message": "Fèmen"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "Ou bezwen sèvi ak MetaECF sou Google Chrome yo nan lòd yo konekte sou Hardware Wallet."
+    "message": "Ou bezwen sèvi ak ECF Wallet sou Google Chrome yo nan lòd yo konekte sou Hardware Wallet."
   },
   "confirm": {
     "message": "Konfime"
@@ -219,7 +219,7 @@
     "message": "Materyèl Wallet konekte"
   },
   "hardwareWalletsMsg": {
-    "message": "Chwazi yon Materyèl Wallet ou ta renmen itilize ak MetaECF"
+    "message": "Chwazi yon Materyèl Wallet ou ta renmen itilize ak ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "Èske w gen pwoblèm pou konekte?"
@@ -245,7 +245,7 @@
     "message": "Pòte Kont"
   },
   "importAccountMsg": {
-    "message": " Kont pòte pa pral asosye avèk orijinal ou te kreye nan kont MetaECF seed fraz. Aprann plis sou kont enpòte "
+    "message": " Kont pòte pa pral asosye avèk orijinal ou te kreye nan kont ECF Wallet seed fraz. Aprann plis sou kont enpòte "
   },
   "imported": {
     "message": "Pòte",
@@ -316,10 +316,10 @@
     "message": "Mesaje"
   },
   "ecfWalletDescription": {
-    "message": "MetaECF sekirize idantite pou Ethereum."
+    "message": "ECF Wallet sekirize idantite pou Ethereum."
   },
   "ecfWalletVersion": {
-    "message": "MetaECF Vèsyon"
+    "message": "ECF Wallet Vèsyon"
   },
   "myAccounts": {
     "message": "Kont mwen"
@@ -642,7 +642,7 @@
     "message": "Bon Retou!"
   },
   "welcome": {
-    "message": "Byenveni nan MetaECF"
+    "message": "Byenveni nan ECF Wallet"
   },
   "yesLetsTry": {
     "message": "Wi, ann eseye"

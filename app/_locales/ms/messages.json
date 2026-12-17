@@ -57,7 +57,7 @@
     "message": "Tambah Token yang Disyorkan"
   },
   "addAcquiredTokens": {
-    "message": "Tambah token yang anda peroleh menggunakan MetaECF"
+    "message": "Tambah token yang anda peroleh menggunakan ECF Wallet"
   },
   "amount": {
     "message": "Jumlah"
@@ -67,10 +67,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF ialah dompet Ethereum yang terus berfungsi. Sumber terbuka, tiada iklan, tiada lebihan, tiada analitik, privasi lebih baik."
+    "message": "ECF Wallet ialah dompet Ethereum yang terus berfungsi. Sumber terbuka, tiada iklan, tiada lebihan, tiada analitik, privasi lebih baik."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -98,7 +98,7 @@
     "message": "Pemasa Logout Automatik (minit)"
   },
   "autoLockTimeLimitDescription": {
-    "message": "Tetapkan masa melahu dalam minit sebelum MetaECF log keluar secara automatik"
+    "message": "Tetapkan masa melahu dalam minit sebelum ECF Wallet log keluar secara automatik"
   },
   "average": {
     "message": "Purata"
@@ -162,7 +162,7 @@
     "message": "Tutup"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "Anda perlu menggunakan MetaECF di Google Chrome untuk menyambung kepada Dompet Perkakasan anda."
+    "message": "Anda perlu menggunakan ECF Wallet di Google Chrome untuk menyambung kepada Dompet Perkakasan anda."
   },
   "confirm": {
     "message": "Sahkan"
@@ -276,13 +276,13 @@
     "message": "Jangan sesekali kongsi frasa ini dengan sesiapa."
   },
   "endOfFlowMessage5": {
-    "message": "Berhati-hati dengan pemancingan data! MetaECF tidak akan sesekali meminta frasa benih anda secara tiba-tiba."
+    "message": "Berhati-hati dengan pemancingan data! ECF Wallet tidak akan sesekali meminta frasa benih anda secara tiba-tiba."
   },
   "endOfFlowMessage6": {
     "message": "Jika anda perlu membuat sandaran ungkapan benih anda sekali lagi, anda boleh lakukannya melalui Tetapan -> Keselamatan."
   },
   "endOfFlowMessage8": {
-    "message": "MetaECF tidak dapat memulihkan ungkapan benih anda. Ketahui lebih lanjut."
+    "message": "ECF Wallet tidak dapat memulihkan ungkapan benih anda. Ketahui lebih lanjut."
   },
   "endOfFlowMessage9": {
     "message": "Ketahui lebih lanjut."
@@ -382,7 +382,7 @@
     "message": "Sambungkan dompet perkakasan"
   },
   "hardwareWalletsMsg": {
-    "message": "Pilih dompet perkakasan yang anda ingin gunakan dengan MetaECF"
+    "message": "Pilih dompet perkakasan yang anda ingin gunakan dengan ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "Mengalami masalah untuk menyambungkan?"
@@ -407,7 +407,7 @@
     "message": "Import Akaun"
   },
   "importAccountMsg": {
-    "message": "Akaun yang diimport tidak akan dikaitkan dengan frasa benih akaun MetaECF asal yang anda cipta. Ketahui lebih lanjut tentang akaun import"
+    "message": "Akaun yang diimport tidak akan dikaitkan dengan frasa benih akaun ECF Wallet asal yang anda cipta. Ketahui lebih lanjut tentang akaun import"
   },
   "importAccountSeedPhrase": {
     "message": "Import Akaun dengan Frasa Benih"
@@ -508,7 +508,7 @@
     "message": "Menyambungkan anda kepada Ethereum dan Web Ternyahpusat."
   },
   "ecfWalletVersion": {
-    "message": "Versi MetaECF"
+    "message": "Versi ECF Wallet"
   },
   "myAccounts": {
     "message": "Akaun Saya"
@@ -552,7 +552,7 @@
     "message": "Rangkaian Baru"
   },
   "newToEcfWallet": {
-    "message": "Baru mengenali MetaECF?"
+    "message": "Baru mengenali ECF Wallet?"
   },
   "noAlreadyHaveSeed": {
     "message": "Tidak, saya sudah pun memiliki frasa benih"
@@ -924,7 +924,7 @@
     "message": "Cuba lagi"
   },
   "typePassword": {
-    "message": "Taip kata laluan MetaECF anda"
+    "message": "Taip kata laluan ECF Wallet anda"
   },
   "unapproved": {
     "message": "Belum Diluluskan"
@@ -966,7 +966,7 @@
     "message": "Selamat Kembali!"
   },
   "welcome": {
-    "message": "Selamat datang ke MetaECF"
+    "message": "Selamat datang ke ECF Wallet"
   },
   "writePhrase": {
     "message": "Tulis frasa ini di atas kertas dan simpan di tempat yang selamat. JIka anda mahu lebih selamat, tuliskannya di beberapa helai kertas dan simpan setiap satunya di 2 -3 lokasi berbeza."

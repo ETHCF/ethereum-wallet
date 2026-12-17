@@ -6,7 +6,7 @@ const { withFixtures } = require('../helpers');
 // A look-alike of metamask.io, which the phishing list matches loosely, so it
 // stays flagged as the list is updated. Served here by the local dapp server.
 const PHISHING_SITE = 'http://metamaskk.io:8080/';
-const WARNING_TITLE = 'Ethereum Phishing Detection - MetaECF';
+const WARNING_TITLE = 'Ethereum Phishing Detection - ECF Wallet';
 // The local dapp frames WalletConnect's verify page, which refuses to be framed
 // by this look-alike host and logs a console error. Keep the test off that host.
 const HOST_RESOLVER_RULES =

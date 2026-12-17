@@ -25,10 +25,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF je Ethereum peněženka, která prostě funguje. Open source, bez reklam, bez balastu, bez analytiky a s vylepšeným soukromím."
+    "message": "ECF Wallet je Ethereum peněženka, která prostě funguje. Open source, bez reklam, bez balastu, bez analytiky a s vylepšeným soukromím."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -151,7 +151,7 @@
     "message": "Import účtu"
   },
   "importAccountMsg": {
-    "message": "Importované účty nebudou spojeny s vaší původní MetaECFovou klíčovou frází. Zjistěte více o importovaných účtech "
+    "message": "Importované účty nebudou spojeny s vaší původní ECF Walletovou klíčovou frází. Zjistěte více o importovaných účtech "
   },
   "imported": {
     "message": "Importováno",
@@ -210,7 +210,7 @@
     "message": "Zpráva"
   },
   "ecfWalletDescription": {
-    "message": "MetaECF je bezpečný osobní trezor pro Ethereum."
+    "message": "ECF Wallet je bezpečný osobní trezor pro Ethereum."
   },
   "myAccounts": {
     "message": "Moje účty"
@@ -389,7 +389,7 @@
     "message": "Klíčová fráze peněženky"
   },
   "welcome": {
-    "message": "Vítejte v MetaECF"
+    "message": "Vítejte v ECF Wallet"
   },
   "yourSigRequested": {
     "message": "Je vyžadován váš podpis"

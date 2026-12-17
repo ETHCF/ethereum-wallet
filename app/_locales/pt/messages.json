@@ -25,10 +25,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF é uma carteira Ethereum que funciona. Código aberto, sem anúncios, sem excessos, sem análises e com mais privacidade."
+    "message": "ECF Wallet é uma carteira Ethereum que funciona. Código aberto, sem anúncios, sem excessos, sem análises e com mais privacidade."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -143,7 +143,7 @@
     "message": "Importar Conta"
   },
   "importAccountMsg": {
-    "message": "Contas importadas não irão ser associadas com a frase seed da conta criada originalmente pelo MetaECF. Saiba mais sobre contas importadas."
+    "message": "Contas importadas não irão ser associadas com a frase seed da conta criada originalmente pelo ECF Wallet. Saiba mais sobre contas importadas."
   },
   "imported": {
     "message": "Importado",
@@ -196,7 +196,7 @@
     "message": "Mensagem"
   },
   "ecfWalletDescription": {
-    "message": "O MetaECF é um lugar seguro para guardar a sua identidade em em Ethereum."
+    "message": "O ECF Wallet é um lugar seguro para guardar a sua identidade em em Ethereum."
   },
   "myAccounts": {
     "message": "As minhas contas"
@@ -348,7 +348,7 @@
     "message": "Visite o nosso site"
   },
   "welcome": {
-    "message": "Bem-vindo ao MetaECF"
+    "message": "Bem-vindo ao ECF Wallet"
   },
   "yourSigRequested": {
     "message": "A sua assinatura está a ser pedida"

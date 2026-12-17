@@ -22,10 +22,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF là ví Ethereum hoạt động trơn tru. Mã nguồn mở, không quảng cáo, không rườm rà, không phân tích, riêng tư hơn."
+    "message": "ECF Wallet là ví Ethereum hoạt động trơn tru. Mã nguồn mở, không quảng cáo, không rườm rà, không phân tích, riêng tư hơn."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {

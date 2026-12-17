@@ -12,7 +12,7 @@ if (
   )
 ) {
   throw new Error(
-    'MetaECF: SES lockdown has not run. Refusing to start without it.',
+    'ECF Wallet: SES lockdown has not run. Refusing to start without it.',
   );
 }
 

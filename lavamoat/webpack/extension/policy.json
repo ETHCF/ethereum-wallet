@@ -478,7 +478,7 @@
     },
     "@ledgerhq/hw-transport-webhid>@ledgerhq/devices": {
       "packages": {
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/devices>semver": true
+        "addons-linter>semver": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/domain-service": {
@@ -523,7 +523,7 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>bignumber.js": true,
         "buffer": true,
-        "eslint-plugin-n>semver": true
+        "addons-linter>semver": true
       }
     },
     "@ledgerhq/hw-transport-webhid": {
@@ -1006,8 +1006,8 @@
         "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
         "@metamask/permission-controller>@metamask/utils": true,
         "deep-freeze-strict": true,
-        "@metamask/assets-controllers>immer": true,
-        "@metamask/permission-controller>nanoid": true
+        "@metamask/permission-controller>immer": true,
+        "nanoid": true
       }
     },
     "@metamask/rpc-errors": {
@@ -1049,7 +1049,7 @@
         "debug": true,
         "lodash": true,
         "@metamask/abi-utils>@metamask/utils>pony-cause": true,
-        "eslint-plugin-n>semver": true
+        "addons-linter>semver": true
       }
     },
     "@metamask/eth-json-rpc-middleware>@metamask/utils": {
@@ -2051,6 +2051,12 @@
         "process.env.NODE_ENV": true
       }
     },
+    "@metamask/permission-controller>immer": {
+      "globals": {
+        "Iterator": true,
+        "process.env.NODE_ENV": true
+      }
+    },
     "@reduxjs/toolkit>immer": {
       "globals": {
         "Iterator": true,
@@ -2271,11 +2277,6 @@
       }
     },
     "@metamask/eth-json-rpc-provider>nanoid": {
-      "globals": {
-        "crypto.getRandomValues": true
-      }
-    },
-    "@metamask/permission-controller>nanoid": {
       "globals": {
         "crypto.getRandomValues": true
       }
@@ -2763,16 +2764,7 @@
         "crypto-browserify>create-ecdh>elliptic": true
       }
     },
-    "@ledgerhq/hw-transport-webhid>@ledgerhq/devices>semver": {
-      "globals": {
-        "console.error": true,
-        "process": true
-      },
-      "packages": {
-        "process": true
-      }
-    },
-    "eslint-plugin-n>semver": {
+    "addons-linter>semver": {
       "globals": {
         "console.error": true,
         "process": true

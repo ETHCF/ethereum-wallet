@@ -6,7 +6,7 @@ const icon = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
 export default function announceProvider(provider) {
   const info = Object.freeze({
     uuid: createUuid(),
-    name: 'MetaECF',
+    name: 'ECF Wallet',
     icon,
     rdns: 'org.ethcf.wallet',
   });

@@ -8,7 +8,7 @@ import edge from '../../../app/manifest/edge.json';
 import firefox from '../../../app/manifest/firefox.json';
 import opera from '../../../app/manifest/opera.json';
 
-describe('MetaECF extension identity', function () {
+describe('ECF Wallet extension identity', function () {
   it('pins unpacked Chromium builds to the Chrome Web Store ID', function () {
     const publicKey = Buffer.from(chromiumDevKey.key, 'base64');
     assert.equal(

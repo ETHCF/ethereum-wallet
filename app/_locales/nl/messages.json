@@ -22,10 +22,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF is een Ethereum-wallet die gewoon werkt. Open source, geen advertenties, geen ballast, geen analyses en betere privacy."
+    "message": "ECF Wallet is een Ethereum-wallet die gewoon werkt. Open source, geen advertenties, geen ballast, geen analyses en betere privacy."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -137,7 +137,7 @@
     "message": "Account importeren"
   },
   "importAccountMsg": {
-    "message": " Geïmporteerde accounts worden niet gekoppeld aan de seedphrase van uw oorspronkelijk gemaakte MetaECF-account. Meer informatie over geïmporteerde accounts"
+    "message": " Geïmporteerde accounts worden niet gekoppeld aan de seedphrase van uw oorspronkelijk gemaakte ECF Wallet-account. Meer informatie over geïmporteerde accounts"
   },
   "imported": {
     "message": "geïmporteerde",
@@ -190,7 +190,7 @@
     "message": "Bericht"
   },
   "ecfWalletDescription": {
-    "message": "MetaECF is een veilige identiteitskluis voor Ethereum."
+    "message": "ECF Wallet is een veilige identiteitskluis voor Ethereum."
   },
   "myAccounts": {
     "message": "Mijn accounts"
@@ -338,7 +338,7 @@
     "message": "Bezoek onze website"
   },
   "welcome": {
-    "message": "Welkom bij MetaECF"
+    "message": "Welkom bij ECF Wallet"
   },
   "yourSigRequested": {
     "message": "Uw handtekening wordt aangevraagd"

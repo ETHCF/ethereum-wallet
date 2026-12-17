@@ -524,7 +524,7 @@ describe('ecf-wallet', function () {
 
       windowHandles = await driver.getAllWindowHandles();
       await driver.switchToWindowWithTitle(
-        'MetaECF Notification',
+        'ECF Wallet Notification',
         windowHandles,
       );
       await driver.delay(regularDelayMs);

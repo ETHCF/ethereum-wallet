@@ -25,10 +25,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF, sorunsuz çalışan bir Ethereum cüzdanıdır. Açık kaynaklı, reklamsız, gereksiz yük yok, analitik yok ve gelişmiş gizlilik."
+    "message": "ECF Wallet, sorunsuz çalışan bir Ethereum cüzdanıdır. Açık kaynaklı, reklamsız, gereksiz yük yok, analitik yok ve gelişmiş gizlilik."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -158,7 +158,7 @@
     "message": "Hesap Al"
   },
   "importAccountMsg": {
-    "message": " Alınan hesaplar orjinal kaynakifadenizle yarattığınız MetaECF hesabınızla ilişkilendirilmez. Alınan hesaplar ile ilgili daha fazla bilgi edinin "
+    "message": " Alınan hesaplar orjinal kaynakifadenizle yarattığınız ECF Wallet hesabınızla ilişkilendirilmez. Alınan hesaplar ile ilgili daha fazla bilgi edinin "
   },
   "imported": {
     "message": "Alındı",
@@ -220,7 +220,7 @@
     "message": "Mesaj"
   },
   "ecfWalletDescription": {
-    "message": "MetaECF Ethereum için güvenli bir kimlik kasasıdır."
+    "message": "ECF Wallet Ethereum için güvenli bir kimlik kasasıdır."
   },
   "myAccounts": {
     "message": "Hesaplarım"
@@ -399,7 +399,7 @@
     "message": "Cüzdan Kaynağı"
   },
   "welcome": {
-    "message": "MetaECF'ya Hoşgeldiniz"
+    "message": "ECF Wallet'ya Hoşgeldiniz"
   },
   "yourSigRequested": {
     "message": "İmzanız isteniyor"

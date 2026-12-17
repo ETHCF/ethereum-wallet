@@ -57,7 +57,7 @@
     "message": "הוסף/י אסימונים מוצעים"
   },
   "addAcquiredTokens": {
-    "message": "הוספת הטוקנים שהשגת באמצעות MetaECF"
+    "message": "הוספת הטוקנים שהשגת באמצעות ECF Wallet"
   },
   "amount": {
     "message": "כמות"
@@ -67,10 +67,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF הוא ארנק Ethereum שפשוט עובד. קוד פתוח, ללא פרסומות, ללא עומס מיותר, ללא ניתוח נתונים ועם פרטיות משופרת."
+    "message": "ECF Wallet הוא ארנק Ethereum שפשוט עובד. קוד פתוח, ללא פרסומות, ללא עומס מיותר, ללא ניתוח נתונים ועם פרטיות משופרת."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -98,7 +98,7 @@
     "message": "טיימר התנתקות אוטומטית (דקות)"
   },
   "autoLockTimeLimitDescription": {
-    "message": "הגדר/י את זמן היעדר הפעילות בדקות לפני ש-MetaECF יתנתק אוטומטית."
+    "message": "הגדר/י את זמן היעדר הפעילות בדקות לפני ש-ECF Wallet יתנתק אוטומטית."
   },
   "average": {
     "message": "ממוצע"
@@ -165,7 +165,7 @@
     "message": "סגירה"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "עליך להשתמש ב-MetaECF בגוגל כרום כדי להתחבר לארנק החומרה שלך."
+    "message": "עליך להשתמש ב-ECF Wallet בגוגל כרום כדי להתחבר לארנק החומרה שלך."
   },
   "confirm": {
     "message": "אישור"
@@ -282,13 +282,13 @@
     "message": "לעולם אל תשתפ/י את הצירוף עם אף אחד."
   },
   "endOfFlowMessage5": {
-    "message": "היזהר/י מהתחזות! MetaECF לעולם לא יבקש באופן ספונטני את צירוף הגרעין שלך."
+    "message": "היזהר/י מהתחזות! ECF Wallet לעולם לא יבקש באופן ספונטני את צירוף הגרעין שלך."
   },
   "endOfFlowMessage6": {
     "message": "אם עליך לגבות את צירוף הגרעין שלך שוב, תוכל/י למצוא זאת בהגדרות -> אבטחה."
   },
   "endOfFlowMessage8": {
-    "message": "MetaECF לא הצליח לשחזר את ה-seedphrase שלך. למד/י עוד."
+    "message": "ECF Wallet לא הצליח לשחזר את ה-seedphrase שלך. למד/י עוד."
   },
   "endOfFlowMessage9": {
     "message": "למד עוד."
@@ -388,7 +388,7 @@
     "message": "חבר ארנק חומרה"
   },
   "hardwareWalletsMsg": {
-    "message": "בחר/י ארנק חומרה שבו תרצה להשתמש עם MetaECF"
+    "message": "בחר/י ארנק חומרה שבו תרצה להשתמש עם ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "חווה קשיים בהתחברות?"
@@ -417,7 +417,7 @@
     "message": "יבא חשבון"
   },
   "importAccountMsg": {
-    "message": "חשבונות מיובאים לא ישויכו לצירוף הגרעין (seed) שנוצר במקור עבור חשבון ה-MetaECF שלך. למד/י עוד על חשבונות מיובאים"
+    "message": "חשבונות מיובאים לא ישויכו לצירוף הגרעין (seed) שנוצר במקור עבור חשבון ה-ECF Wallet שלך. למד/י עוד על חשבונות מיובאים"
   },
   "importAccountSeedPhrase": {
     "message": "יבא חשבון באמצעות Seed Phrase"
@@ -518,7 +518,7 @@
     "message": "מחבר אותך לאתריום ולרשת המבוזרת."
   },
   "ecfWalletVersion": {
-    "message": "גרסת MetaECF"
+    "message": "גרסת ECF Wallet"
   },
   "myAccounts": {
     "message": "החשבונות שלי"
@@ -562,7 +562,7 @@
     "message": "רשת חדשה"
   },
   "newToEcfWallet": {
-    "message": "חדש/ה ב- MetaECF?"
+    "message": "חדש/ה ב- ECF Wallet?"
   },
   "noAlreadyHaveSeed": {
     "message": "לא, כבר יש לי צירוף גרעין"
@@ -937,7 +937,7 @@
     "message": "ניסיון חוזר"
   },
   "typePassword": {
-    "message": "נא להקליד את סיסמת MetaECF שלך"
+    "message": "נא להקליד את סיסמת ECF Wallet שלך"
   },
   "unapproved": {
     "message": "לא אושר"
@@ -979,7 +979,7 @@
     "message": "ברוך שובך!"
   },
   "welcome": {
-    "message": "ברוכים הבאים ל- MetaECF"
+    "message": "ברוכים הבאים ל- ECF Wallet"
   },
   "writePhrase": {
     "message": "יש לכתוב צירוף זה על פיסת נייר ולשמור במקום מאובטח. אם הנך מעוניינ/ת ביותר אבטחה, רשמ/י אותו על גבי מספר פיסות נייר ואחסני כל אחת מהן ב- 2-3 מקומות שונים."

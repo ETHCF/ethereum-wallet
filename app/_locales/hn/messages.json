@@ -28,10 +28,10 @@
     "description": "आवेदन का विवरण"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF एक Ethereum वॉलेट है जो बस काम करता है। ओपन सोर्स, विज्ञापन नहीं, फ़ालतू चीज़ें नहीं, एनालिटिक्स नहीं, और बेहतर प्राइवेसी।"
+    "message": "ECF Wallet एक Ethereum वॉलेट है जो बस काम करता है। ओपन सोर्स, विज्ञापन नहीं, फ़ालतू चीज़ें नहीं, एनालिटिक्स नहीं, और बेहतर प्राइवेसी।"
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "एप्लिकेशन का नाम"
   },
   "attemptingConnect": {

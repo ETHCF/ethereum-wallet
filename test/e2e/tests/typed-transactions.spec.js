@@ -80,7 +80,7 @@ describe('Typed transactions on a Prague chain', function () {
           );
           await driver.waitUntilXWindowHandles(3);
           await driver.switchToWindowWithTitle(
-            'MetaECF Notification',
+            'ECF Wallet Notification',
             await driver.getAllWindowHandles(),
           );
           await driver.findElement(

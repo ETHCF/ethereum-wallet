@@ -38,7 +38,7 @@ describe('Automatic transaction confirmation', function () {
       `);
         await driver.waitUntilXWindowHandles(3);
         await driver.switchToWindowWithTitle(
-          'MetaECF Notification',
+          'ECF Wallet Notification',
           await driver.getAllWindowHandles(),
         );
         await driver.findElement(

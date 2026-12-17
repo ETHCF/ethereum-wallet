@@ -34,7 +34,7 @@ describe('Personal sign', function () {
 
         const windowHandles = await driver.getAllWindowHandles();
         await driver.switchToWindowWithTitle(
-          'MetaECF Notification',
+          'ECF Wallet Notification',
           windowHandles,
         );
 

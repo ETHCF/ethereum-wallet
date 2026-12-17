@@ -1,14 +1,14 @@
-# MetaECF Browser Extension
+# ECF Wallet Browser Extension
 
-MetaECF is an Ethereum browser wallet based on MetaMask. Visit [Ethereum Community Foundation](https://ethcf.org/).
+ECF Wallet is an Ethereum browser wallet based on MetaMask. Visit [Ethereum Community Foundation](https://ethcf.org/).
 
-MetaECF supports Firefox, Google Chrome, Microsoft Edge, and other Chromium-based browsers.
+ECF Wallet supports Firefox, Google Chrome, Microsoft Edge, and other Chromium-based browsers.
 
-Websites can discover **MetaECF** through [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963), using the stable wallet identifier `org.ethcf.wallet`. Discovery works alongside other installed wallets. For older sites, MetaECF also supplies `window.ethereum` when another provider has not already claimed it. Sites with hardcoded wallet lists may need to add MetaECF explicitly.
+Websites can discover **ECF Wallet** through [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963), using the stable wallet identifier `org.ethcf.wallet`. Discovery works alongside other installed wallets. For older sites, ECF Wallet also supplies `window.ethereum` when another provider has not already claimed it. Sites with hardcoded wallet lists may need to add ECF Wallet explicitly.
 
 The wallet icon uses the [ECF favicon](https://ethcf.org/favicon.svg). The icon and wordmark place the white symbol on a dark background; the PNG toolbar icons are rendered from `ecf-wallet-icon.svg`.
 
-Wallet state and session keys use the browser's extension-scoped storage. MetaECF has its own extension identities, separate from MetaMask:
+Wallet state and session keys use the browser's extension-scoped storage. ECF Wallet has its own extension identities, separate from MetaMask:
 
 - Chrome, Brave, and Opera: `gcbminekfcgfihncdagcainadkogbflf`, assigned by the ECF Chrome Web Store listing. Every build, `yarn dist` included, adds the listing's public key from `app/manifest/_chromium-dev-key.json` to the manifests in `dist/`, so unpacked builds always get this ID. The zips in `builds/` leave it out, since the store does not accept a manifest `key`. The build hash ignores `key`, so it is the same either way.
 - Edge Add-ons: the Edge store assigns its own ID when the listing is created; record it here. Unpacked dev builds loaded in Edge use the Chrome ID above. A wallet installed from the Chrome Web Store in Edge does not share storage with the Edge Add-ons install; users switching must restore from their recovery phrase.
@@ -47,7 +47,7 @@ open `edge://extensions` and load `dist/edge` the same way.
 
 Fresh ecf-wallet storage starts at `meta.version: 0`. Historical MetaMask
 migrations and fixtures have been removed; upgrading a MetaMask wallet profile
-is not supported. MetaECF's own migrations live in `app/scripts/migrations`.
+is not supported. ECF Wallet's own migrations live in `app/scripts/migrations`.
 To add a schema change, run `yarn generate:migration <next version>`, implement
 the change and its test, then register it in `app/scripts/migrations/index.js`.
 
@@ -116,7 +116,7 @@ to download dependencies during `yarn install`.
 - [How to add custom build to Chrome](./docs/add-to-chrome.md)
 - [How to add custom build to Edge](./docs/add-to-edge.md)
 - [How to add custom build to Firefox](./docs/add-to-firefox.md)
-- [How to add a new translation to MetaECF](./docs/translating-guide.md)
+- [How to add a new translation to ECF Wallet](./docs/translating-guide.md)
 - [Publishing Guide](./docs/publishing.md)
 - [How to use the TREZOR emulator](./docs/trezor-emulator.md)
 - [How to generate a visualization of this repository's development](./development/gource-viz.sh)

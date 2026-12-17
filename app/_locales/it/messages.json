@@ -26,7 +26,7 @@
     "description": "$1 is the number of accounts"
   },
   "connectedAccountsEmptyDescription": {
-    "message": "MetaECF non è connesso a questo sito. Per connetterti ad un sito web3, trova il pulsante di connessione."
+    "message": "ECF Wallet non è connesso a questo sito. Per connetterti ad un sito web3, trova il pulsante di connessione."
   },
   "currentAccountNotConnected": {
     "message": "Il tuo account corrente non è connesso"
@@ -68,7 +68,7 @@
     "message": "Connessione..."
   },
   "connectWithEcfWallet": {
-    "message": "Connetti con MetaECF"
+    "message": "Connetti con ECF Wallet"
   },
   "connectTo": {
     "message": "Connettiti a $1",
@@ -158,7 +158,7 @@
     "message": "Aggiungi Token Suggeriti"
   },
   "addAcquiredTokens": {
-    "message": "Aggiungi i token che hai acquistato usando MetaECF"
+    "message": "Aggiungi i token che hai acquistato usando ECF Wallet"
   },
   "allowOriginSpendToken": {
     "message": "Vuoi consentire a $1 di spendere $2?",
@@ -185,10 +185,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF è un wallet Ethereum che funziona e basta. Open source, senza pubblicità, senza fronzoli, senza analisi e più privacy."
+    "message": "ECF Wallet è un wallet Ethereum che funziona e basta. Open source, senza pubblicità, senza fronzoli, senza analisi e più privacy."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -219,7 +219,7 @@
     "message": "Timer di logout automatico (minuti)"
   },
   "autoLockTimeLimitDescription": {
-    "message": "Imposta il tempo di inattività dopo il quale MetaECF fa il log out automaticamente"
+    "message": "Imposta il tempo di inattività dopo il quale ECF Wallet fa il log out automaticamente"
   },
   "average": {
     "message": "Media"
@@ -286,7 +286,7 @@
     "message": "Chiudi"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "Devi usare MetaECF con Google Chrome per connettere il tuo Portafoglio Hardware"
+    "message": "Devi usare ECF Wallet con Google Chrome per connettere il tuo Portafoglio Hardware"
   },
   "confirm": {
     "message": "Conferma"
@@ -418,13 +418,13 @@
     "message": "Non condividerla mai con nessuno."
   },
   "endOfFlowMessage5": {
-    "message": "Stai attento al phishing! MetaECF non ti chiederà mai spontaneamente la tua frase seed."
+    "message": "Stai attento al phishing! ECF Wallet non ti chiederà mai spontaneamente la tua frase seed."
   },
   "endOfFlowMessage6": {
     "message": "Se vorrai fare nuovamente un backup della frase, la puoi trovare in Impostazioni -> Sicurezza & Privacy."
   },
   "endOfFlowMessage8": {
-    "message": "MetaECF non può recuperare la tua frase seed. Impara di più."
+    "message": "ECF Wallet non può recuperare la tua frase seed. Impara di più."
   },
   "endOfFlowMessage9": {
     "message": "Scopri di più."
@@ -474,7 +474,7 @@
     "description": "Displayed error name for debugging purposes. $1 is the error name"
   },
   "errorPageTitle": {
-    "message": "MetaECF ha riscontrato un errore",
+    "message": "ECF Wallet ha riscontrato un errore",
     "description": "Title of generic error page"
   },
   "errorStack": {
@@ -567,7 +567,7 @@
     "message": "Connetti portafoglio hardware"
   },
   "hardwareWalletsMsg": {
-    "message": "Selezione un portafoglio hardware che vuoi utilizzare con MetaECF"
+    "message": "Selezione un portafoglio hardware che vuoi utilizzare con ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "Problemi di connessione?"
@@ -600,7 +600,7 @@
     "message": "Importa Account"
   },
   "importAccountMsg": {
-    "message": " Gli account importati non saranno associati alla frase seed originariamente creata con MetaECF. Scopri di più sugli account importati "
+    "message": " Gli account importati non saranno associati alla frase seed originariamente creata con ECF Wallet. Scopri di più sugli account importati "
   },
   "importAccountSeedPhrase": {
     "message": "Importa un Account con una Frase Seed"
@@ -713,10 +713,10 @@
     "message": "Messaggio"
   },
   "ecfWalletDescription": {
-    "message": "MetaECF è una cassaforte sicura per identità su Ethereum."
+    "message": "ECF Wallet è una cassaforte sicura per identità su Ethereum."
   },
   "ecfWalletVersion": {
-    "message": "versione di MetaECF"
+    "message": "versione di ECF Wallet"
   },
   "myAccounts": {
     "message": "Miei Account"
@@ -760,7 +760,7 @@
     "message": "Nuova Rete"
   },
   "newToEcfWallet": {
-    "message": "Nuovo su MetaECF?"
+    "message": "Nuovo su ECF Wallet?"
   },
   "noAlreadyHaveSeed": {
     "message": "No, ho già una frase seed"
@@ -1287,7 +1287,7 @@
     "message": "Bentornato!"
   },
   "welcome": {
-    "message": "Benvenuto nella Beta di MetaECF"
+    "message": "Benvenuto nella Beta di ECF Wallet"
   },
   "writePhrase": {
     "message": "Scrivi questa frase su un foglio di carta e conservala in un posto sicuro. Se vuoi ancora più sicurezza, scrivila su più fogli e conserva ognuno in 2 o 3 posti diversi. "

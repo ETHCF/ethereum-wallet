@@ -57,7 +57,7 @@
     "message": "Добавете препоръчани жетони"
   },
   "addAcquiredTokens": {
-    "message": "Добавете жетоните, които сте придобили с помощта на MetaECF"
+    "message": "Добавете жетоните, които сте придобили с помощта на ECF Wallet"
   },
   "amount": {
     "message": "Сума"
@@ -67,10 +67,10 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF е Ethereum портфейл, който просто работи. Отворен код, без реклами, без излишества, без анализи и с подобрена поверителност."
+    "message": "ECF Wallet е Ethereum портфейл, който просто работи. Отворен код, без реклами, без излишества, без анализи и с подобрена поверителност."
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "approve": {
@@ -98,7 +98,7 @@
     "message": "Таймер за автоматично излизане (минути)"
   },
   "autoLockTimeLimitDescription": {
-    "message": "Задайте времето на неактивност в минути, преди MetaECF автоматично да Ви отпише от акаунта"
+    "message": "Задайте времето на неактивност в минути, преди ECF Wallet автоматично да Ви отпише от акаунта"
   },
   "average": {
     "message": "Средно аритметично"
@@ -165,7 +165,7 @@
     "message": "Затваряне"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "За да се свържете с хардуерния си портфейл, трябва да използвате MetaECF в Google Chrome."
+    "message": "За да се свържете с хардуерния си портфейл, трябва да използвате ECF Wallet в Google Chrome."
   },
   "confirm": {
     "message": "Потвърждаване"
@@ -282,13 +282,13 @@
     "message": "Никога не споделяйте фразата с никого."
   },
   "endOfFlowMessage5": {
-    "message": "Внимавайте с фишинга! MetaECF никога няма да поиска спонтанно вашата фраза зародиш."
+    "message": "Внимавайте с фишинга! ECF Wallet никога няма да поиска спонтанно вашата фраза зародиш."
   },
   "endOfFlowMessage6": {
     "message": "Ако отново трябва да архивирате основната си фраза, можете да я намерите в Настройки -> Защита."
   },
   "endOfFlowMessage8": {
-    "message": "MetaECF не може да възстанови ключовата Ви фраза. Научете повече."
+    "message": "ECF Wallet не може да възстанови ключовата Ви фраза. Научете повече."
   },
   "endOfFlowMessage9": {
     "message": "Научете повече."
@@ -388,7 +388,7 @@
     "message": "Свържете хардуерен портфейл"
   },
   "hardwareWalletsMsg": {
-    "message": "Изберете хардуерен портфейл, който искате да използвате с MetaECF"
+    "message": "Изберете хардуерен портфейл, който искате да използвате с ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "Имате проблеми със свързването?"
@@ -521,7 +521,7 @@
     "message": "Свързва ви с Ethereum и децентрализираната мрежа."
   },
   "ecfWalletVersion": {
-    "message": "Версия на MetaECF"
+    "message": "Версия на ECF Wallet"
   },
   "myAccounts": {
     "message": "Моите акаунти"
@@ -565,7 +565,7 @@
     "message": "Нова мрежа"
   },
   "newToEcfWallet": {
-    "message": "Нови ли сте в MetaECF?"
+    "message": "Нови ли сте в ECF Wallet?"
   },
   "noAlreadyHaveSeed": {
     "message": "Не, вече имам фраза зародиш"
@@ -940,7 +940,7 @@
     "message": "Нов опит"
   },
   "typePassword": {
-    "message": "Въведете паролата си за MetaECF"
+    "message": "Въведете паролата си за ECF Wallet"
   },
   "unapproved": {
     "message": "Неодобрено"
@@ -982,7 +982,7 @@
     "message": "Добре дошли отново!"
   },
   "welcome": {
-    "message": "Добре дошли в MetaECF"
+    "message": "Добре дошли в ECF Wallet"
   },
   "writePhrase": {
     "message": "Напишете тази фраза на лист хартия и я съхранявайте на сигурно място. Ако искате още по-голяма сигурност, запишете я на няколко листа хартия и ги съхранявайте на 2 - 3 различни места."

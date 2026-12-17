@@ -3,7 +3,7 @@
     "message": "Līguma mijiedarbības"
   },
   "appName": {
-    "message": "MetaECF",
+    "message": "ECF Wallet",
     "description": "The name of the application"
   },
   "reject": {
@@ -61,7 +61,7 @@
     "message": "Pievienot ieteiktos marķierus"
   },
   "addAcquiredTokens": {
-    "message": "Pievienojiet marķierus, ko ieguvāt, izmantojot MetaECF"
+    "message": "Pievienojiet marķierus, ko ieguvāt, izmantojot ECF Wallet"
   },
   "amount": {
     "message": "Apjoms"
@@ -71,7 +71,7 @@
     "description": "The description of the application"
   },
   "appDescriptionOpera": {
-    "message": "MetaECF ir Ethereum maks, kas vienkārši darbojas. Atvērtais kods, bez reklāmām, bez liekā, bez analītikas un ar uzlabotu privātumu."
+    "message": "ECF Wallet ir Ethereum maks, kas vienkārši darbojas. Atvērtais kods, bez reklāmām, bez liekā, bez analītikas un ar uzlabotu privātumu."
   },
   "approve": {
     "message": "Apstiprināt"
@@ -98,7 +98,7 @@
     "message": "Automātiskās izrakstīšanās taimeris (minūtes)"
   },
   "autoLockTimeLimitDescription": {
-    "message": "Iestatiet bezdarbības laiku minūtēs, pēc kura MetaECF veiks automātisku izrakstīšanu"
+    "message": "Iestatiet bezdarbības laiku minūtēs, pēc kura ECF Wallet veiks automātisku izrakstīšanu"
   },
   "average": {
     "message": "Vidēji"
@@ -165,7 +165,7 @@
     "message": "Aizvērt"
   },
   "chromeRequiredForHardwareWallets": {
-    "message": "MetaECF ir jāpalaiž pārlūkprogrammā Google Chrome, lai varētu pievienot aparatūras maku."
+    "message": "ECF Wallet ir jāpalaiž pārlūkprogrammā Google Chrome, lai varētu pievienot aparatūras maku."
   },
   "confirm": {
     "message": "Apstiprināt"
@@ -282,13 +282,13 @@
     "message": "Nekad neizpaudiet šo frāzi citiem cilvēkiem."
   },
   "endOfFlowMessage5": {
-    "message": "Uzmanieties no pikšķerēšanas! MetaECF nekad pēkšņi nelūgs norādīt atkopšanas frāzi."
+    "message": "Uzmanieties no pikšķerēšanas! ECF Wallet nekad pēkšņi nelūgs norādīt atkopšanas frāzi."
   },
   "endOfFlowMessage6": {
     "message": "Ja nepieciešams atkārtoti dublēt atkopšanas frāzi, varat to atrast, dodoties uz Iestatījumi -> Drošība."
   },
   "endOfFlowMessage8": {
-    "message": "MetaECF nevar atjaunot jūsu atkopšanas frāzi. Uzzināt vairāk."
+    "message": "ECF Wallet nevar atjaunot jūsu atkopšanas frāzi. Uzzināt vairāk."
   },
   "endOfFlowMessage9": {
     "message": "Uzzināt vairāk."
@@ -388,7 +388,7 @@
     "message": "Pieslēdziet aparatūras maku"
   },
   "hardwareWalletsMsg": {
-    "message": "Atlasiet aparatūras maku lietošanai ar MetaECF"
+    "message": "Atlasiet aparatūras maku lietošanai ar ECF Wallet"
   },
   "havingTroubleConnecting": {
     "message": "Neizdodas pieslēgties?"
@@ -417,7 +417,7 @@
     "message": "Importēt kontu"
   },
   "importAccountMsg": {
-    "message": "Importētie konti netiks piesaistīti sākotnēji izveidotā MetaECF konta atkopšanas frāzei. Uzziniet vairāk par importētajiem kontiem"
+    "message": "Importētie konti netiks piesaistīti sākotnēji izveidotā ECF Wallet konta atkopšanas frāzei. Uzziniet vairāk par importētajiem kontiem"
   },
   "importAccountSeedPhrase": {
     "message": "Importēt kontu ar atkopšanas frāzi"
@@ -521,7 +521,7 @@
     "message": "Veido savienojumu ar Ethereum un decentralizēto tīmekli."
   },
   "ecfWalletVersion": {
-    "message": "MetaECF versija"
+    "message": "ECF Wallet versija"
   },
   "myAccounts": {
     "message": "Mani konti"
@@ -565,7 +565,7 @@
     "message": "Jauns tīkls"
   },
   "newToEcfWallet": {
-    "message": "Nepazīstat MetaECF?"
+    "message": "Nepazīstat ECF Wallet?"
   },
   "noAlreadyHaveSeed": {
     "message": "Nē, man jau ir atkopšanas frāze"
@@ -940,7 +940,7 @@
     "message": "Mēģināt vēlreiz"
   },
   "typePassword": {
-    "message": "Ievadiet savu MetaECF paroli"
+    "message": "Ievadiet savu ECF Wallet paroli"
   },
   "unapproved": {
     "message": "Nav apstiprināts"
@@ -982,7 +982,7 @@
     "message": "Ar atgriešanos!"
   },
   "welcome": {
-    "message": "Laipni lūgti MetaECF"
+    "message": "Laipni lūgti ECF Wallet"
   },
   "writePhrase": {
     "message": "Pierakstiet šo frāzi uz lapiņas, un noglabājiet to drošā vietā! Ja vēlaties stiprināt drošību, pierakstiet to uz vairākām lapiņām un glabājiet tās 2–3 dažādās vietās."
