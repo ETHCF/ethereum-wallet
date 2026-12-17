@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Button from '../../button';
 
 export default class PageContainerFooter extends Component {
@@ -20,9 +21,7 @@ export default class PageContainerFooter extends Component {
     buttonSizeLarge: PropTypes.bool,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const {
@@ -53,7 +52,7 @@ export default class PageContainerFooter extends Component {
               onClick={(e) => onCancel(e)}
               data-testid={cancelTestId}
             >
-              {cancelText || this.context.t('cancel')}
+              {cancelText || this.context('cancel')}
             </Button>
           )}
 
@@ -65,7 +64,7 @@ export default class PageContainerFooter extends Component {
             onClick={(e) => onSubmit(e)}
             data-testid={submitTestId}
           >
-            {submitText || this.context.t('next')}
+            {submitText || this.context('next')}
           </Button>
         </footer>
 

@@ -2,14 +2,14 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
+
 export default class SignatureRequestMessage extends PureComponent {
   static propTypes = {
     data: PropTypes.object.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   renderNode(data) {
     return (
@@ -44,11 +44,11 @@ export default class SignatureRequestMessage extends PureComponent {
     return (
       <div className="signature-request-message">
         <div className="signature-request-message__title">
-          {this.context.t('signatureRequest1')}
+          {this.context('signatureRequest1')}
         </div>
         <div className="signature-request-message--root">
           <div className="signature-request-message__type-title">
-            {this.context.t('signatureRequest1')}
+            {this.context('signatureRequest1')}
           </div>
           {this.renderNode(data)}
         </div>

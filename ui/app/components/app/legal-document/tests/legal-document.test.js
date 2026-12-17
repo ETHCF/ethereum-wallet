@@ -1,5 +1,5 @@
+import { render } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 
 import LegalDocument from '..';
@@ -31,22 +31,25 @@ const DOCUMENTS = [
 describe('LegalDocument', function () {
   for (const { name, titleKey, lastUpdated, sections } of DOCUMENTS) {
     it(`renders every ${name} section`, function () {
-      const wrapper = mount(
+      const { container } = render(
         <LegalDocument
           title={name}
           lastUpdated={lastUpdated}
           sections={sections}
         />,
       );
-      assert.equal(wrapper.find('.legal-document__title').text(), name);
       assert.equal(
-        wrapper.find('.legal-document__updated').text(),
+        container.querySelector('.legal-document__title').textContent,
+        name,
+      );
+      assert.equal(
+        container.querySelector('.legal-document__updated').textContent,
         '[legalLastUpdated]',
       );
       assert.deepEqual(
-        wrapper
-          .find('.legal-document__heading')
-          .map((heading) => heading.text()),
+        [...container.querySelectorAll('.legal-document__heading')].map(
+          (heading) => heading.textContent,
+        ),
         sections.map(({ heading }) => heading),
       );
     });

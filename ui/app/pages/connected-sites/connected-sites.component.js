@@ -4,11 +4,10 @@ import React, { Component } from 'react';
 import ConnectedSitesList from '../../components/app/connected-sites-list';
 import Button from '../../components/ui/button';
 import Popover from '../../components/ui/popover/popover.component';
+import { I18nContext } from '../../contexts/i18n';
 
 export default class ConnectedSites extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     tabToConnect: null,
@@ -86,7 +85,7 @@ export default class ConnectedSites extends Component {
       tabToConnect,
       requestAccountsPermission,
     } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <Popover
@@ -117,7 +116,7 @@ export default class ConnectedSites extends Component {
 
   renderDisconnectPopover() {
     const { closePopover, permittedAccountsByOrigin } = this.props;
-    const { t } = this.context;
+    const t = this.context;
     const {
       sitePendingDisconnect: { domainKey },
     } = this.state;

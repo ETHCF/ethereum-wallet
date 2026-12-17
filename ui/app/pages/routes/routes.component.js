@@ -19,6 +19,7 @@ import NetworkConnectionBanner from '../../components/app/network-connection-ban
 import Sidebar from '../../components/app/sidebars';
 import Alert from '../../components/ui/alert';
 import Loading from '../../components/ui/loading-screen';
+import { I18nContext } from '../../contexts/i18n';
 import {
   PRIVACY_POLICY_LAST_UPDATED,
   PRIVACY_POLICY_SECTIONS,
@@ -93,9 +94,7 @@ export default class Routes extends Component {
     theme: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   componentDidMount() {
     applyTheme(this.props.theme);
@@ -121,7 +120,7 @@ export default class Routes extends Component {
   }
 
   renderRoutes() {
-    const { t } = this.context;
+    const t = this.context;
     const { autoLockTimeLimit, setLastActiveTime } = this.props;
 
     const routes = (

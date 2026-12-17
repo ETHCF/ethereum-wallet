@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Modal from '../../modal';
 
 export default class RejectTransactionsModal extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     onSubmit: PropTypes.func.isRequired,
@@ -22,7 +21,7 @@ export default class RejectTransactionsModal extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { hideModal, unapprovedTxCount } = this.props;
 
     return (

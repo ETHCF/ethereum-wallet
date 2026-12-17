@@ -4,10 +4,10 @@ import React, { useCallback } from 'react';
 
 const Dropdown = ({
   className,
-  disabled,
+  disabled = false,
   onChange,
   options,
-  selectedOption,
+  selectedOption = null,
   style,
   title,
 }) => {
@@ -53,14 +53,6 @@ Dropdown.propTypes = {
   ).isRequired,
   selectedOption: PropTypes.string,
   style: PropTypes.object,
-};
-
-Dropdown.defaultProps = {
-  className: undefined,
-  disabled: false,
-  title: undefined,
-  selectedOption: null,
-  style: undefined,
 };
 
 export default Dropdown;

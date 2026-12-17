@@ -1,16 +1,21 @@
+import { fireEvent, render } from '@testing-library/react';
 import { strict as assert } from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import TextField from '../../components/ui/text-field';
 import FeeMarketInputs from './fee-market-inputs';
 
 describe('EIP-1559 fee editing', function () {
+  const type = (container, name, value) =>
+    fireEvent.change(container.querySelector(`input[name="${name}"]`), {
+      target: { value },
+    });
+  const alerts = (container) => container.querySelectorAll('[role="alert"]');
+
   it('converts Gwei exactly and prevents approving a cap below the priority fee', async function () {
     const onChange = sinon.spy();
     const onValidityChange = sinon.spy();
-    const wrapper = shallow(
+    const { container } = render(
       <FeeMarketInputs
         params={{
           maxFeePerGas: '0x77359400',
@@ -21,15 +26,11 @@ describe('EIP-1559 fee editing', function () {
         onValidityChange={onValidityChange}
       />,
     );
-    wrapper.find(TextField).at(0).prop('onChange')({
-      target: { value: '0.5' },
-    });
+    type(container, 'maxFeePerGas', '0.5');
     assert.equal(onChange.callCount, 0);
     assert.equal(onValidityChange.lastCall.args[0], false);
-    assert.equal(wrapper.find('[role="alert"]').length, 1);
-    wrapper.find(TextField).at(0).prop('onChange')({
-      target: { value: '1.500000001' },
-    });
+    assert.equal(alerts(container).length, 1);
+    type(container, 'maxFeePerGas', '1.500000001');
     assert.equal(
       onValidityChange.lastCall.args[0],
       false,
@@ -42,16 +43,14 @@ describe('EIP-1559 fee editing', function () {
       maxPriorityFeePerGas: '0x3b9aca00',
       gasLimit: '0x5208',
     });
-    wrapper.find(TextField).at(2).prop('onChange')({
-      target: { value: '20000' },
-    });
+    type(container, 'gasLimit', '20000');
     assert.equal(onValidityChange.lastCall.args[0], false);
   });
 
   it('blocks approval when a field holds text that is not a plain number', async function () {
     const onChange = sinon.spy();
     const onValidityChange = sinon.spy();
-    const wrapper = shallow(
+    const { container } = render(
       <FeeMarketInputs
         params={{
           maxFeePerGas: '0x5d21dba00',
@@ -62,21 +61,18 @@ describe('EIP-1559 fee editing', function () {
         onValidityChange={onValidityChange}
       />,
     );
-    const maxFee = () => wrapper.find(TextField).at(0);
     // A valid fee is saved and approval allowed...
-    maxFee().prop('onChange')({ target: { value: '2' } });
+    type(container, 'maxFeePerGas', '2');
     await Promise.resolve();
     assert.equal(onValidityChange.lastCall.args[0], true);
     // ...then the user keeps typing, with a decimal comma, or clears the field.
     for (const value of ['2,', '2,5', '', ' ', '.', '1e9', '-2']) {
       const saves = onChange.callCount;
-      assert.doesNotThrow(() =>
-        maxFee().prop('onChange')({ target: { value } }),
-      );
+      assert.doesNotThrow(() => type(container, 'maxFeePerGas', value));
       await Promise.resolve();
       assert.equal(onValidityChange.lastCall.args[0], false, value);
       assert.equal(onChange.callCount, saves, `${value} is not saved`);
-      assert.equal(wrapper.find('[role="alert"]').length, 1, value);
+      assert.equal(alerts(container).length, 1, value);
     }
   });
 });

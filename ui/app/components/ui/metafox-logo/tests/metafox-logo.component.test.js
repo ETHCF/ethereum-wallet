@@ -1,33 +1,24 @@
+import { render } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 
 import MetaFoxLogo from '..';
 
 describe('MetaFoxLogo', function () {
-  it('sets icon height and width to 42 by default', function () {
-    const wrapper = mount(<MetaFoxLogo />);
+  const icon = (container) =>
+    container.querySelector('img.app-header__metafox-logo--icon');
 
-    assert.equal(
-      wrapper.find('img.app-header__metafox-logo--icon').prop('width'),
-      42,
-    );
-    assert.equal(
-      wrapper.find('img.app-header__metafox-logo--icon').prop('height'),
-      42,
-    );
+  it('sets icon height and width to 42 by default', function () {
+    const { container } = render(<MetaFoxLogo />);
+
+    assert.equal(icon(container).getAttribute('width'), '42');
+    assert.equal(icon(container).getAttribute('height'), '42');
   });
 
   it('does not set icon height and width when unsetIconHeight is true', function () {
-    const wrapper = mount(<MetaFoxLogo unsetIconHeight />);
+    const { container } = render(<MetaFoxLogo unsetIconHeight />);
 
-    assert.equal(
-      wrapper.find('img.app-header__metafox-logo--icon').prop('width'),
-      null,
-    );
-    assert.equal(
-      wrapper.find('img.app-header__metafox-logo--icon').prop('height'),
-      null,
-    );
+    assert.equal(icon(container).getAttribute('width'), null);
+    assert.equal(icon(container).getAttribute('height'), null);
   });
 });

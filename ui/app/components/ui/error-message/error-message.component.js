@@ -1,9 +1,12 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 
-const ErrorMessage = (props, context) => {
+import { useI18nContext } from '../../../hooks/useI18nContext';
+
+const ErrorMessage = (props) => {
+  const t = useI18nContext();
   const { errorMessage, errorKey } = props;
-  const error = errorKey ? context.t(errorKey) : errorMessage;
+  const error = errorKey ? t(errorKey) : errorMessage;
 
   return (
     <div className="error-message">
@@ -16,10 +19,6 @@ const ErrorMessage = (props, context) => {
 ErrorMessage.propTypes = {
   errorMessage: PropTypes.string,
   errorKey: PropTypes.string,
-};
-
-ErrorMessage.contextTypes = {
-  t: PropTypes.func,
 };
 
 export default ErrorMessage;

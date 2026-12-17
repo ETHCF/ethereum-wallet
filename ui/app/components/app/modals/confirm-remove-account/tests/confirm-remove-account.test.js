@@ -1,65 +1,49 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
-import PropTypes from 'prop-types';
 import React from 'react';
-import { Provider } from 'react-redux';
 import createMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
 import ConfirmRemoveAccount from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Confirm Remove Account', function () {
-  let wrapper;
-
   const state = {
     ecfWallet: {},
-  };
-
-  const props = {
-    hideModal: sinon.spy(),
-    removeAccount: sinon.stub().resolves(),
-    network: '101',
-    identity: {
-      address: '0xAddress',
-      name: 'Account 1',
-    },
   };
 
   const mockStore = createMockStore();
   const store = mockStore(state);
 
-  beforeEach(function () {
-    wrapper = mount(
-      <Provider store={store}>
-        <ConfirmRemoveAccount.WrappedComponent {...props} />
-      </Provider>,
-      {
-        context: {
-          t: (str) => str,
-          store,
-        },
-        childContextTypes: {
-          t: PropTypes.func,
-          store: PropTypes.object,
-        },
-      },
-    );
-  });
+  let props;
+  let container;
+  let getByText;
 
-  afterEach(function () {
-    props.hideModal.resetHistory();
+  beforeEach(function () {
+    props = {
+      hideModal: sinon.spy(),
+      removeAccount: sinon.stub().resolves(),
+      network: '101',
+      identity: {
+        address: '0xAddress',
+        name: 'Account 1',
+      },
+    };
+    ({ container, getByText } = renderWithProvider(
+      <ConfirmRemoveAccount.WrappedComponent {...props} />,
+      store,
+      { t: (str) => str },
+    ));
   });
 
   it('nevermind', function () {
-    const nevermind = wrapper.find({ type: 'default' });
-    nevermind.simulate('click');
+    fireEvent.click(getByText('nevermind'));
 
     assert(props.hideModal.calledOnce);
   });
 
-  it('remove', function (done) {
-    const remove = wrapper.find({ type: 'secondary' });
-    remove.simulate('click');
+  it('remove', async function () {
+    fireEvent.click(getByText('remove'));
 
     assert(props.removeAccount.calledOnce);
     assert.equal(
@@ -67,15 +51,11 @@ describe('Confirm Remove Account', function () {
       props.identity.address,
     );
 
-    setImmediate(() => {
-      assert(props.hideModal.calledOnce);
-      done();
-    });
+    await waitFor(() => assert(props.hideModal.calledOnce));
   });
 
   it('closes', function () {
-    const close = wrapper.find('.modal-container__header-close');
-    close.simulate('click');
+    fireEvent.click(container.querySelector('.modal-container__header-close'));
 
     assert(props.hideModal.calledOnce);
   });

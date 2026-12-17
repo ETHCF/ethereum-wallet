@@ -1,47 +1,44 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
-import UserPreferencedCurrencyDisplay from '../../../../../../components/app/user-preferenced-currency-display';
+import { renderWithProvider } from '../../../../../../../../test/lib/render-helpers';
 import GasFeeDisplay from '../gas-fee-display.component';
 
-const propsMethodSpies = {
-  showCustomizeGasModal: sinon.spy(),
-  onReset: sinon.spy(),
-};
-
 describe('GasFeeDisplay Component', function () {
-  let wrapper;
-
   describe('render', function () {
+    let onReset;
+    let result;
+
     beforeEach(function () {
-      wrapper = shallow(
-        <GasFeeDisplay
-          gasTotal="mockGasTotal"
-          showGasButtonGroup={propsMethodSpies.showCustomizeGasModal}
-          onReset={propsMethodSpies.onReset}
-        />,
-        { context: { t: (str) => `${str}_t` } },
+      onReset = sinon.spy();
+      result = renderWithProvider(
+        // 0.0001 ETH
+        <GasFeeDisplay gasTotal="0x5af3107a4000" onReset={onReset} />,
+        configureMockStore([thunk])({
+          ecfWallet: { network: '1', provider: { type: 'mainnet' } },
+        }),
+        { t: (str) => `${str}_t` },
       );
     });
 
-    afterEach(function () {
-      propsMethodSpies.showCustomizeGasModal.resetHistory();
-    });
-
-    it('should render the CurrencyDisplay with the correct props', function () {
-      const props = wrapper.find(UserPreferencedCurrencyDisplay).at(0).props();
-      assert.equal(props.value, 'mockGasTotal');
-      assert.equal(props.type, undefined);
+    it('should render the CurrencyDisplay with the gas total', function () {
+      const display = result.container.querySelector(
+        '.currency-display .currency-display-component',
+      );
+      assert.equal(display.textContent, '0.0001ETH');
     });
 
     it('should render the reset button with the correct props', function () {
-      const { onClick, className } = wrapper.find('button').props();
-      assert.equal(className, 'gas-fee-reset');
-      assert.equal(propsMethodSpies.onReset.callCount, 0);
-      onClick();
-      assert.equal(propsMethodSpies.onReset.callCount, 1);
+      const button = result.getByText('reset_t');
+      assert.equal(button.tagName, 'BUTTON');
+      assert.equal(button.className, 'gas-fee-reset');
+      assert.equal(onReset.callCount, 0);
+      fireEvent.click(button);
+      assert.equal(onReset.callCount, 1);
     });
   });
 });

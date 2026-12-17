@@ -198,8 +198,8 @@ export default function SenderToRecipient({
   onRecipientClick,
   onSenderClick,
   recipientAddress,
-  variant,
-  warnUserOnAccountMismatch,
+  variant = DEFAULT_VARIANT,
+  warnUserOnAccountMismatch = true,
 }) {
   const t = useI18nContext();
   const checksummedSenderAddress = checksumAddress(senderAddress);
@@ -235,11 +235,6 @@ export default function SenderToRecipient({
     </div>
   );
 }
-
-SenderToRecipient.defaultProps = {
-  variant: DEFAULT_VARIANT,
-  warnUserOnAccountMismatch: true,
-};
 
 SenderToRecipient.propTypes = {
   senderName: PropTypes.string,

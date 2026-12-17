@@ -1,18 +1,19 @@
+import { act, fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
+import PropTypes from 'prop-types';
 import proxyquire from 'proxyquire';
 import React from 'react';
+import { Provider } from 'react-redux';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
-import timeout from '../../../../lib/test-timeout';
-import AddRecipient from '../send-content/add-recipient/add-recipient.container';
-import SendContent from '../send-content/send-content.container';
-import SendFooter from '../send-footer/send-footer.container';
-import SendHeader from '../send-header/send-header.container';
+import mockState from '../../../../../test/data/mock-state.json';
+import { I18nContext } from '../../../contexts/i18n';
+import gasReducer from '../../../ducks/gas/gas.duck';
+import sendReducer from '../../../ducks/send/send.duck';
 
 describe('Send Component', function () {
-  let wrapper;
-
   const mockBasicGasEstimates = {};
 
   const propsMethodSpies = {
@@ -37,52 +38,90 @@ describe('Send Component', function () {
     './send.utils': utilsMethodStubs,
   }).default;
 
-  before(function () {
-    sinon.spy(SendTransactionScreen.prototype, 'updateGas');
+  const mockSendToken = {
+    address: 'mockTokenAddress',
+    decimals: 18,
+    symbol: 'TST',
+  };
+
+  const defaultProps = {
+    amount: 'mockAmount',
+    blockGasLimit: 'mockBlockGasLimit',
+    editingTransactionId: 'mockEditingTransactionId',
+    fetchBasicGasEstimates: propsMethodSpies.fetchBasicGasEstimates,
+    from: { address: 'mockAddress', balance: 'mockBalance' },
+    gasLimit: 'mockGasLimit',
+    gasPrice: 'mockGasPrice',
+    gasTotal: 'mockGasTotal',
+    navigate: () => undefined,
+    network: '3',
+    selectedAddress: 'mockSelectedAddress',
+    sendToken: mockSendToken,
+    showHexData: true,
+    tokenBalance: 'mockTokenBalance',
+    tokenContract: { method: 'mockTokenMethod' },
+    updateAndSetGasLimit: propsMethodSpies.updateAndSetGasLimit,
+    updateSendEnsResolution: () => undefined,
+    updateSendEnsResolutionError: () => undefined,
+    updateSendErrors: propsMethodSpies.updateSendErrors,
+    updateSendTo: () => undefined,
+    updateSendTokenBalance: propsMethodSpies.updateSendTokenBalance,
+    resetSendState: propsMethodSpies.resetSendState,
+    updateToNicknameIfNecessary: propsMethodSpies.updateToNicknameIfNecessary,
+  };
+
+  // The header, recipient field, recipient list and form are connected to
+  // the send form's state. The address book is empty so recipient errors and
+  // warnings are not hidden behind matching contacts.
+  const store = configureMockStore([thunk])({
+    ...mockState,
+    ecfWallet: { ...mockState.ecfWallet, addressBook: {} },
+    send: sendReducer(undefined, { type: '' }),
+    gas: gasReducer(undefined, { type: '' }),
+    history: { mostRecentOverviewPage: '/' },
   });
 
-  beforeEach(function () {
-    wrapper = shallow(
-      <SendTransactionScreen
-        amount="mockAmount"
-        blockGasLimit="mockBlockGasLimit"
-        editingTransactionId="mockEditingTransactionId"
-        fetchBasicGasEstimates={propsMethodSpies.fetchBasicGasEstimates}
-        from={{ address: 'mockAddress', balance: 'mockBalance' }}
-        gasLimit="mockGasLimit"
-        gasPrice="mockGasPrice"
-        gasTotal="mockGasTotal"
-        navigate={{ mockProp: 'history-abc' }}
-        network="3"
-        selectedAddress="mockSelectedAddress"
-        sendToken={{ address: 'mockTokenAddress', decimals: 18, symbol: 'TST' }}
-        showHexData
-        tokenBalance="mockTokenBalance"
-        tokenContract={{ method: 'mockTokenMethod' }}
-        updateAndSetGasLimit={propsMethodSpies.updateAndSetGasLimit}
-        updateSendEnsResolution={() => undefined}
-        updateSendEnsResolutionError={() => undefined}
-        updateSendErrors={propsMethodSpies.updateSendErrors}
-        updateSendTo={() => undefined}
-        updateSendTokenBalance={propsMethodSpies.updateSendTokenBalance}
-        resetSendState={propsMethodSpies.resetSendState}
-        updateToNicknameIfNecessary={
-          propsMethodSpies.updateToNicknameIfNecessary
-        }
-      />,
-    );
-  });
+  const Providers = ({ children }) => (
+    <Provider store={store}>
+      <I18nContext.Provider value={(key) => key}>
+        {children}
+      </I18nContext.Provider>
+    </Provider>
+  );
 
-  afterEach(function () {
-    SendTransactionScreen.prototype.updateGas.resetHistory();
-    utilsMethodStubs.doesAmountErrorRequireUpdate.resetHistory();
+  Providers.propTypes = { children: PropTypes.node };
+
+  const resetHistories = () => {
+    Object.values(propsMethodSpies).forEach((spy) => spy.resetHistory());
     utilsMethodStubs.getAmountErrorObject.resetHistory();
     utilsMethodStubs.getGasFeeErrorObject.resetHistory();
-    propsMethodSpies.fetchBasicGasEstimates.resetHistory();
-    propsMethodSpies.updateAndSetGasLimit.resetHistory();
-    propsMethodSpies.updateSendErrors.resetHistory();
-    propsMethodSpies.updateSendTokenBalance.resetHistory();
-    propsMethodSpies.updateToNicknameIfNecessary.resetHistory();
+    utilsMethodStubs.doesAmountErrorRequireUpdate.resetHistory();
+  };
+
+  // Renders the screen, lets the gas estimate that mounting fetches finish,
+  // and forgets the calls mounting made. `rerender` keeps the providers.
+  const renderMounted = async (props = {}) => {
+    const result = render(
+      <SendTransactionScreen {...defaultProps} {...props} />,
+      { wrapper: Providers },
+    );
+    await act(async () => undefined);
+    resetHistories();
+    return {
+      ...result,
+      rerender: (nextProps = {}) =>
+        result.rerender(
+          <SendTransactionScreen {...defaultProps} {...nextProps} />,
+        ),
+    };
+  };
+
+  const recipientInput = ({ getByTestId }) => getByTestId('ens-input');
+  const recipientDialog = ({ container }) =>
+    container.querySelector('.send__error-dialog');
+
+  beforeEach(function () {
+    resetHistories();
   });
 
   after(function () {
@@ -91,39 +130,40 @@ describe('Send Component', function () {
 
   describe('componentDidMount', function () {
     it('should call props.fetchBasicGasEstimates', function () {
-      propsMethodSpies.fetchBasicGasEstimates.resetHistory();
       assert.equal(propsMethodSpies.fetchBasicGasEstimates.callCount, 0);
-      wrapper.instance().componentDidMount();
+      render(<SendTransactionScreen {...defaultProps} />, {
+        wrapper: Providers,
+      });
       assert.equal(propsMethodSpies.fetchBasicGasEstimates.callCount, 1);
     });
 
     it('should call this.updateGas', async function () {
-      SendTransactionScreen.prototype.updateGas.resetHistory();
-      propsMethodSpies.updateSendErrors.resetHistory();
-      assert.equal(SendTransactionScreen.prototype.updateGas.callCount, 0);
-      wrapper.instance().componentDidMount();
-      await timeout(250);
-      assert.equal(SendTransactionScreen.prototype.updateGas.callCount, 1);
+      render(<SendTransactionScreen {...defaultProps} />, {
+        wrapper: Providers,
+      });
+      assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 0);
+      await act(async () => undefined);
+      assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 1);
     });
   });
 
   describe('componentWillUnmount', function () {
-    it('should call this.props.resetSendState', function () {
-      propsMethodSpies.resetSendState.resetHistory();
+    it('should call this.props.resetSendState', async function () {
+      const { unmount } = await renderMounted();
       assert.equal(propsMethodSpies.resetSendState.callCount, 0);
-      wrapper.instance().componentWillUnmount();
+      unmount();
       assert.equal(propsMethodSpies.resetSendState.callCount, 1);
     });
   });
 
   describe('componentDidUpdate', function () {
-    it('should call doesAmountErrorRequireUpdate with the expected params', function () {
-      utilsMethodStubs.getAmountErrorObject.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: '',
-        },
+    it('should call doesAmountErrorRequireUpdate with the expected params', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: '' },
+        gasTotal: undefined,
+        tokenBalance: undefined,
       });
+      rerender();
       assert(utilsMethodStubs.doesAmountErrorRequireUpdate.calledOnce);
       assert.deepEqual(
         utilsMethodStubs.doesAmountErrorRequireUpdate.getCall(0).args[0],
@@ -133,33 +173,23 @@ describe('Send Component', function () {
           prevBalance: '',
           prevGasTotal: undefined,
           prevTokenBalance: undefined,
-          sendToken: {
-            address: 'mockTokenAddress',
-            decimals: 18,
-            symbol: 'TST',
-          },
+          sendToken: mockSendToken,
           tokenBalance: 'mockTokenBalance',
         },
       );
     });
 
-    it('should not call getAmountErrorObject if doesAmountErrorRequireUpdate returns false', function () {
-      utilsMethodStubs.getAmountErrorObject.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'mockBalance',
-        },
-      });
+    it('should not call getAmountErrorObject if doesAmountErrorRequireUpdate returns false', async function () {
+      const { rerender } = await renderMounted();
+      rerender();
       assert.equal(utilsMethodStubs.getAmountErrorObject.callCount, 0);
     });
 
-    it('should call getAmountErrorObject if doesAmountErrorRequireUpdate returns true', function () {
-      utilsMethodStubs.getAmountErrorObject.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
+    it('should call getAmountErrorObject if doesAmountErrorRequireUpdate returns true', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
       });
+      rerender();
       assert.equal(utilsMethodStubs.getAmountErrorObject.callCount, 1);
       assert.deepEqual(
         utilsMethodStubs.getAmountErrorObject.getCall(0).args[0],
@@ -167,65 +197,49 @@ describe('Send Component', function () {
           amount: 'mockAmount',
           balance: 'mockBalance',
           gasTotal: 'mockGasTotal',
-          sendToken: {
-            address: 'mockTokenAddress',
-            decimals: 18,
-            symbol: 'TST',
-          },
+          sendToken: mockSendToken,
           tokenBalance: 'mockTokenBalance',
         },
       );
     });
 
-    it('should call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns true and sendToken is truthy', function () {
-      utilsMethodStubs.getGasFeeErrorObject.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
+    it('should call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns true and sendToken is truthy', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
       });
+      rerender();
       assert.equal(utilsMethodStubs.getGasFeeErrorObject.callCount, 1);
       assert.deepEqual(
         utilsMethodStubs.getGasFeeErrorObject.getCall(0).args[0],
         {
           balance: 'mockBalance',
           gasTotal: 'mockGasTotal',
-          sendToken: {
-            address: 'mockTokenAddress',
-            decimals: 18,
-            symbol: 'TST',
-          },
+          sendToken: mockSendToken,
         },
       );
     });
 
-    it('should not call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns false', function () {
-      utilsMethodStubs.getGasFeeErrorObject.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: { address: 'mockAddress', balance: 'mockBalance' },
-      });
+    it('should not call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns false', async function () {
+      const { rerender } = await renderMounted();
+      rerender();
       assert.equal(utilsMethodStubs.getGasFeeErrorObject.callCount, 0);
     });
 
-    it('should not call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns true but sendToken is falsy', function () {
-      utilsMethodStubs.getGasFeeErrorObject.resetHistory();
-      wrapper.setProps({ sendToken: null });
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
+    it('should not call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns true but sendToken is falsy', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
+        sendToken: null,
       });
+      rerender({ sendToken: null });
       assert.equal(utilsMethodStubs.getGasFeeErrorObject.callCount, 0);
     });
 
-    it('should call updateSendErrors with the expected params if sendToken is falsy', function () {
-      propsMethodSpies.updateSendErrors.resetHistory();
-      wrapper.setProps({ sendToken: null });
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
+    it('should call updateSendErrors with the expected params if sendToken is falsy', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
+        sendToken: null,
       });
+      rerender({ sendToken: null });
       assert.equal(propsMethodSpies.updateSendErrors.callCount, 1);
       assert.deepEqual(propsMethodSpies.updateSendErrors.getCall(0).args[0], {
         amount: 'mockAmountError',
@@ -233,16 +247,11 @@ describe('Send Component', function () {
       });
     });
 
-    it('should call updateSendErrors with the expected params if sendToken is truthy', function () {
-      propsMethodSpies.updateSendErrors.resetHistory();
-      wrapper.setProps({
-        sendToken: { address: 'mockTokenAddress', decimals: 18, symbol: 'TST' },
+    it('should call updateSendErrors with the expected params if sendToken is truthy', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
       });
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
-      });
+      rerender();
       assert.equal(propsMethodSpies.updateSendErrors.callCount, 1);
       assert.deepEqual(propsMethodSpies.updateSendErrors.getCall(0).args[0], {
         amount: 'mockAmountError',
@@ -250,94 +259,86 @@ describe('Send Component', function () {
       });
     });
 
-    it('should not call updateSendTokenBalance or this.updateGas if network === prevNetwork', function () {
-      SendTransactionScreen.prototype.updateGas.resetHistory();
-      propsMethodSpies.updateSendTokenBalance.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
-        network: '3',
-        sendToken: { address: 'mockTokenAddress', decimals: 18, symbol: 'TST' }, // Make sure not to hit updateGas when changing asset
+    it('should not call updateSendTokenBalance or this.updateGas if network === prevNetwork', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
       });
+      rerender();
       assert.equal(propsMethodSpies.updateSendTokenBalance.callCount, 0);
-      assert.equal(SendTransactionScreen.prototype.updateGas.callCount, 0);
+      assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 0);
     });
 
-    it('should not call updateSendTokenBalance or this.updateGas if network === loading', function () {
-      wrapper.setProps({ network: 'loading' });
-      SendTransactionScreen.prototype.updateGas.resetHistory();
-      propsMethodSpies.updateSendTokenBalance.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
-        network: '3',
-        sendToken: { address: 'mockTokenAddress', decimals: 18, symbol: 'TST' }, // Make sure not to hit updateGas when changing asset
+    it('should not call updateSendTokenBalance or this.updateGas if network === loading', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
       });
+      rerender({ network: 'loading' });
       assert.equal(propsMethodSpies.updateSendTokenBalance.callCount, 0);
-      assert.equal(SendTransactionScreen.prototype.updateGas.callCount, 0);
+      assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 0);
     });
 
-    it('should call updateSendTokenBalance and this.updateGas with the correct params', function () {
-      SendTransactionScreen.prototype.updateGas.resetHistory();
-      propsMethodSpies.updateSendTokenBalance.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balanceChanged',
-        },
+    it('should call updateSendTokenBalance and this.updateGas with the correct params', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balanceChanged' },
         network: '2',
-        sendToken: { address: 'mockTokenAddress', decimals: 18, symbol: 'TST' }, // Make sure not to hit updateGas when changing asset
       });
+      rerender();
       assert.equal(propsMethodSpies.updateSendTokenBalance.callCount, 1);
       assert.deepEqual(
         propsMethodSpies.updateSendTokenBalance.getCall(0).args[0],
         {
-          sendToken: {
-            address: 'mockTokenAddress',
-            decimals: 18,
-            symbol: 'TST',
-          }, // Make sure not to hit updateGas when changing asset
+          sendToken: mockSendToken,
           tokenContract: { method: 'mockTokenMethod' },
           address: 'mockAddress',
         },
       );
-      assert.equal(SendTransactionScreen.prototype.updateGas.callCount, 1);
-      assert.deepEqual(
-        SendTransactionScreen.prototype.updateGas.getCall(0).args,
-        [],
-      );
+      // The gas is estimated again for the current recipient, and the
+      // transaction being edited is kept.
+      assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 1);
+      const [gasUpdate] = propsMethodSpies.updateAndSetGasLimit.getCall(0).args;
+      assert.equal(gasUpdate.to, '');
+      assert.equal(gasUpdate.editingTransactionId, 'mockEditingTransactionId');
     });
 
-    it('should call updateGas when sendToken.address is changed', function () {
-      SendTransactionScreen.prototype.updateGas.resetHistory();
-      propsMethodSpies.updateAndSetGasLimit.resetHistory();
-      wrapper.instance().componentDidUpdate({
-        from: {
-          balance: 'balancedChanged',
-        },
-        network: '3', // Make sure not to hit updateGas when changing network
+    it('should call updateGas when sendToken.address is changed', async function () {
+      const { rerender } = await renderMounted({
+        from: { address: 'mockAddress', balance: 'balancedChanged' },
         sendToken: { address: 'newSelectedToken' },
       });
+      rerender();
       assert.equal(propsMethodSpies.updateToNicknameIfNecessary.callCount, 0); // Network did not change
       assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 1);
     });
   });
 
   describe('updateGas', function () {
-    it('estimates for each new ETH recipient, including manual input and editing', function () {
+    it('estimates for each new ETH recipient, including manual input and editing', async function () {
       const { updateAndSetGasLimit } = propsMethodSpies;
       const first = '0x80F061544cC398520615B5d3e7A3BedD70cd4510';
-      const second = '0x70F061544cC398520615B5d3e7A3BedD70cd4510';
-      wrapper.setProps({
-        sendToken: null,
-        updateSendTo: (to) => wrapper.setProps({ to }),
+      // Pasted text is only taken if it is a valid, checksummed address.
+      const second = '0x70F061544Cc398520615B5D3E7a3bEdD70CD4510';
+      const updateSendTo = sinon.spy();
+      const props = { sendToken: null, updateSendTo };
+      const screen = await renderMounted(props);
+
+      // Typing a valid address commits it as the recipient.
+      fireEvent.change(recipientInput(screen), { target: { value: first } });
+      assert.deepEqual(updateSendTo.lastCall.args, [first, '']);
+      screen.rerender({ ...props, to: first });
+      screen.rerender({ ...props, to: first, toNickname: 'Alice' });
+
+      // So does pasting one.
+      fireEvent.paste(recipientInput(screen), {
+        clipboardData: {
+          items: [{ getAsString: (callback) => callback(second) }],
+        },
       });
-      updateAndSetGasLimit.resetHistory();
-      wrapper.instance().renderInput().props.onValidAddressTyped(first);
-      wrapper.setProps({ toNickname: 'Alice' });
-      wrapper.instance().renderInput().props.onPaste(second);
-      wrapper.setProps({ to: first, toNickname: 'alice.eth' });
+      assert.deepEqual(updateSendTo.lastCall.args, [second]);
+      screen.rerender({ ...props, to: second });
+
+      // Choosing a contact or an ENS name commits its address.
+      screen.rerender({ ...props, to: first, toNickname: 'alice.eth' });
+
       assert.deepEqual(
         updateAndSetGasLimit.args.map(([args]) => args.to),
         [first, second, first].map((address) => address.toLowerCase()),
@@ -348,9 +349,11 @@ describe('Send Component', function () {
       );
     });
 
-    it('should call updateAndSetGasLimit with the correct params if no to prop is passed', function () {
-      propsMethodSpies.updateAndSetGasLimit.resetHistory();
-      wrapper.instance().updateGas();
+    it('should call updateAndSetGasLimit with the correct params if no to prop is passed', async function () {
+      render(<SendTransactionScreen {...defaultProps} />, {
+        wrapper: Providers,
+      });
+      await act(async () => undefined);
       assert.equal(propsMethodSpies.updateAndSetGasLimit.callCount, 1);
       assert.deepEqual(
         propsMethodSpies.updateAndSetGasLimit.getCall(0).args[0],
@@ -360,11 +363,7 @@ describe('Send Component', function () {
           gasLimit: 'mockGasLimit',
           gasPrice: 'mockGasPrice',
           selectedAddress: 'mockSelectedAddress',
-          sendToken: {
-            address: 'mockTokenAddress',
-            decimals: 18,
-            symbol: 'TST',
-          },
+          sendToken: mockSendToken,
           to: '',
           value: 'mockAmount',
           data: undefined,
@@ -372,19 +371,20 @@ describe('Send Component', function () {
       );
     });
 
-    it('should call updateAndSetGasLimit with the correct params if a to prop is passed', function () {
-      propsMethodSpies.updateAndSetGasLimit.resetHistory();
-      wrapper.setProps({ to: 'someAddress' });
-      wrapper.instance().updateGas();
+    it('should call updateAndSetGasLimit with the correct params if a to prop is passed', async function () {
+      render(<SendTransactionScreen {...defaultProps} to="someAddress" />, {
+        wrapper: Providers,
+      });
+      await act(async () => undefined);
       assert.equal(
         propsMethodSpies.updateAndSetGasLimit.getCall(0).args[0].to,
         'someaddress',
       );
     });
 
-    it('should call updateAndSetGasLimit with to set to lowercase if passed', function () {
-      propsMethodSpies.updateAndSetGasLimit.resetHistory();
-      wrapper.instance().updateGas({ to: '0xABC' });
+    it('should call updateAndSetGasLimit with to set to lowercase if passed', async function () {
+      const { rerender } = await renderMounted();
+      rerender({ to: '0xABC' });
       assert.equal(
         propsMethodSpies.updateAndSetGasLimit.getCall(0).args[0].to,
         '0xabc',
@@ -393,21 +393,45 @@ describe('Send Component', function () {
   });
 
   describe('render', function () {
-    it('should render SendHeader and AddRecipient', function () {
-      assert.equal(wrapper.find(SendHeader).length, 1);
-      assert.equal(wrapper.find(AddRecipient).length, 1);
+    it('should render SendHeader and AddRecipient', async function () {
+      const { container } = await renderMounted();
+      assert.equal(container.querySelectorAll('.send__header').length, 1);
+      assert.equal(
+        container.querySelectorAll('.send__select-recipient-wrapper').length,
+        1,
+      );
+      assert.equal(container.querySelectorAll('.send-v2__form').length, 0);
     });
 
-    it('should pass the navigate prop to SendHeader and SendFooter', function () {
-      wrapper.setProps({
+    it('should pass the navigate prop to SendHeader and SendFooter', async function () {
+      const navigate = sinon.spy();
+      const { container } = await renderMounted({
+        navigate,
         to: '0x80F061544cC398520615B5d3e7A3BedD70cd4510',
       });
-      assert.equal(wrapper.find(SendHeader).length, 1);
-      assert.equal(wrapper.find(SendContent).length, 1);
-      assert.equal(wrapper.find(SendFooter).length, 1);
-      assert.deepEqual(wrapper.find(SendFooter).props(), {
-        navigate: { mockProp: 'history-abc' },
-      });
+      assert.equal(container.querySelectorAll('.send__header').length, 1);
+      assert.equal(container.querySelectorAll('.send-v2__form').length, 1);
+      assert.equal(
+        container.querySelectorAll('.page-container__footer').length,
+        1,
+      );
+      assert.equal(
+        container.querySelectorAll('.send__select-recipient-wrapper').length,
+        0,
+      );
+
+      fireEvent.click(
+        container.querySelector(
+          '.send__header .page-container__header-close-text',
+        ),
+      );
+      assert.deepEqual(navigate.args, [['/']]);
+      fireEvent.click(
+        container.querySelector(
+          '.page-container__footer .page-container__footer-button',
+        ),
+      );
+      assert.deepEqual(navigate.args, [['/'], ['/']]);
     });
   });
 
@@ -422,83 +446,84 @@ describe('Send Component', function () {
       clock.restore();
     });
 
-    it('should validate when input changes', function () {
-      const instance = wrapper.instance();
-      instance.onRecipientInputChange(
-        '0x80F061544cC398520615B5d3e7A3BedD70cd4510',
-      );
-
-      assert.deepEqual(instance.state, {
-        query: '0x80F061544cC398520615B5d3e7A3BedD70cd4510',
-        toError: null,
-        toWarning: null,
+    const renderSend = (props = {}) =>
+      render(<SendTransactionScreen {...defaultProps} {...props} />, {
+        wrapper: Providers,
       });
+    const typeRecipient = (screen, value) =>
+      fireEvent.change(recipientInput(screen), { target: { value } });
+    // The recipient list shows a valid typed address as the one to choose.
+    const shownAddresses = ({ container }) =>
+      [
+        ...container.querySelectorAll(
+          '.send__select-recipient-wrapper__group-item__title',
+        ),
+      ].map((title) => title.textContent);
+
+    it('should validate when input changes', function () {
+      const screen = renderSend();
+      typeRecipient(screen, '0x80F061544cC398520615B5d3e7A3BedD70cd4510');
+
+      assert.deepEqual(shownAddresses(screen), [
+        '0x80F061544cC398520615B5d3e7A3BedD70cd4510',
+      ]);
+      act(() => clock.tick(1001));
+      assert.equal(recipientDialog(screen), null);
     });
 
     it('should validate when input changes and has error', function () {
-      const instance = wrapper.instance();
-      instance.onRecipientInputChange(
+      const screen = renderSend();
+      typeRecipient(screen, '0x80F061544cC398520615B5d3e7a3BedD70cd4510');
+      assert.equal(recipientDialog(screen), null);
+
+      act(() => clock.tick(1001));
+      assert.equal(
+        recipientInput(screen).value,
         '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
       );
-
-      clock.tick(1001);
-      assert.deepEqual(instance.state, {
-        query: '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
-        toError: 'invalidAddressRecipient',
-        toWarning: null,
-      });
+      assert.equal(
+        recipientDialog(screen).textContent,
+        'invalidAddressRecipient',
+      );
+      assert.ok(recipientDialog(screen).classList.contains('dialog--error'));
     });
 
     it('should validate when input changes and has error on a bad network', function () {
-      wrapper.setProps({ network: 'bad' });
-      const instance = wrapper.instance();
-      instance.onRecipientInputChange(
-        '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
-      );
+      const screen = renderSend({ network: 'bad' });
+      typeRecipient(screen, '0x80F061544cC398520615B5d3e7a3BedD70cd4510');
 
-      clock.tick(1001);
-      assert.deepEqual(instance.state, {
-        query: '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
-        toError: 'invalidAddressRecipientNotEthNetwork',
-        toWarning: null,
-      });
+      act(() => clock.tick(1001));
+      assert.equal(
+        recipientDialog(screen).textContent,
+        'invalidAddressRecipientNotEthNetwork',
+      );
     });
 
     it('should synchronously validate when input changes to ""', function () {
-      wrapper.setProps({ network: 'bad' });
-      const instance = wrapper.instance();
-      instance.onRecipientInputChange(
-        '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
+      const screen = renderSend({ network: 'bad' });
+      typeRecipient(screen, '0x80F061544cC398520615B5d3e7a3BedD70cd4510');
+
+      act(() => clock.tick(1001));
+      assert.equal(
+        recipientDialog(screen).textContent,
+        'invalidAddressRecipientNotEthNetwork',
       );
 
-      clock.tick(1001);
-      assert.deepEqual(instance.state, {
-        query: '0x80F061544cC398520615B5d3e7a3BedD70cd4510',
-        toError: 'invalidAddressRecipientNotEthNetwork',
-        toWarning: null,
-      });
-
-      instance.onRecipientInputChange('');
-      assert.deepEqual(instance.state, {
-        query: '',
-        toError: '',
-        toWarning: '',
-      });
+      typeRecipient(screen, '');
+      assert.equal(recipientInput(screen).value, '');
+      assert.equal(recipientDialog(screen), null);
     });
 
     it('should warn when send to a known token contract address', function () {
-      wrapper.setProps({ address: '0x888', decimals: 18, symbol: '888' });
-      const instance = wrapper.instance();
-      instance.onRecipientInputChange(
-        '0x13cb85823f78Cff38f0B0E90D3e975b8CB3AAd64',
-      );
+      const screen = renderSend();
+      typeRecipient(screen, '0x13cb85823f78Cff38f0B0E90D3e975b8CB3AAd64');
 
-      clock.tick(1001);
-      assert.deepEqual(instance.state, {
-        query: '0x13cb85823f78Cff38f0B0E90D3e975b8CB3AAd64',
-        toError: null,
-        toWarning: 'knownAddressRecipient',
-      });
+      act(() => clock.tick(1001));
+      assert.equal(
+        recipientDialog(screen).textContent,
+        'knownAddressRecipient',
+      );
+      assert.ok(recipientDialog(screen).classList.contains('dialog--warning'));
     });
   });
 });

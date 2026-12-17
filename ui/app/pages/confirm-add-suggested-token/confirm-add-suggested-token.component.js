@@ -6,6 +6,7 @@ import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import Button from '../../components/ui/button';
 import Identicon from '../../components/ui/identicon';
 import TokenBalance from '../../components/ui/token-balance';
+import { I18nContext } from '../../contexts/i18n';
 import { closeNotificationWindow } from '../../store/actions';
 
 // Compares symbols as a reader would: ignoring case and differences in the
@@ -17,9 +18,7 @@ function sameSymbol(a, b) {
 }
 
 export default class ConfirmAddSuggestedToken extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -93,7 +92,7 @@ export default class ConfirmAddSuggestedToken extends Component {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { acceptWatchAsset, rejectWatchAsset, suggestion, tokens } =
       this.props;
     if (!suggestion) {

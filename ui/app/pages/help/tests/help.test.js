@@ -1,5 +1,5 @@
+import { render } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -9,8 +9,8 @@ import { HELP_TOPICS, getHelpUrl } from '../../../helpers/constants/help';
 import { HELP_ROUTE } from '../../../helpers/constants/routes';
 
 describe('Help page', function () {
-  function mountAt(pathname) {
-    return mount(
+  function renderAt(pathname) {
+    return render(
       <MemoryRouter initialEntries={[pathname]}>
         <Routes>
           <Route path={`${HELP_ROUTE}/:topic?`} element={<Help />} />
@@ -20,25 +20,31 @@ describe('Help page', function () {
   }
 
   it('renders the requested topic and links to the others', function () {
-    const wrapper = mountAt(`${HELP_ROUTE}/add-tokens`);
-    assert.equal(wrapper.find('.help__title').text(), '[helpAddTokensTitle]');
+    const { container } = renderAt(`${HELP_ROUTE}/add-tokens`);
     assert.equal(
-      wrapper.find('.help__paragraph').length,
+      container.querySelector('.help__title').textContent,
+      '[helpAddTokensTitle]',
+    );
+    assert.equal(
+      container.querySelectorAll('.help__paragraph').length,
       HELP_TOPICS['add-tokens'].paragraphs.length,
     );
     assert.deepEqual(
-      wrapper.find('a.help__topic-link').map((link) => link.prop('href')),
+      [...container.querySelectorAll('a.help__topic-link')].map((link) =>
+        link.getAttribute('href'),
+      ),
       ['/help/imported-accounts', '/help/import-json', '/help/safety-tips'],
     );
   });
 
   it('shows the safety tips for a missing or unknown topic', function () {
     for (const pathname of [HELP_ROUTE, `${HELP_ROUTE}/no-such-topic`]) {
-      const wrapper = mountAt(pathname);
+      const { container, unmount } = renderAt(pathname);
       assert.equal(
-        wrapper.find('.help__title').text(),
+        container.querySelector('.help__title').textContent,
         '[helpSafetyTipsTitle]',
       );
+      unmount();
     }
   });
 

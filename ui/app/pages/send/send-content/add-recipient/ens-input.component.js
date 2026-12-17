@@ -6,6 +6,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import { getNetworkEnsSupport } from '../../../../../../app/scripts/controllers/ens/networks';
+import { I18nContext } from '../../../../contexts/i18n';
 import {
   isValidDomainName,
   isValidAddress,
@@ -16,9 +17,7 @@ import {
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 export default class EnsInput extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     className: PropTypes.string,
@@ -108,15 +107,13 @@ export default class EnsInput extends Component {
       .catch((reason) => {
         log.error(reason);
         if (isCurrent()) {
-          this.props.updateEnsResolutionError(
-            this.context.t('ensLookupFailed'),
-          );
+          this.props.updateEnsResolutionError(this.context('ensLookupFailed'));
         }
       });
   };
 
   ensErrorMessage(error, recipient) {
-    const { t } = this.context;
+    const t = this.context;
     switch (error) {
       case 'networkChanged':
         // A lookup on the new network follows.
@@ -184,7 +181,7 @@ export default class EnsInput extends Component {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { className, selectedAddress } = this.props;
     const { input } = this.state;
 
@@ -224,7 +221,7 @@ export default class EnsInput extends Component {
   }
 
   renderSelected() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       className,
       selectedAddress,

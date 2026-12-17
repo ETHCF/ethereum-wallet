@@ -1,45 +1,46 @@
+import { fireEvent, within } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import SettingsTab from '..';
-import TextField from '../../../../components/ui/text-field';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 
 describe('Settings Tab', function () {
-  const props = {
-    displayWarning: sinon.spy(),
-    updateCurrentLocale: sinon.spy(),
-    warning: '',
-    currentLocale: 'en',
-    setAutoLockTimeLimit: sinon.spy(),
-  };
+  let props;
 
-  it('selects locale', async function () {
-    const wrapper = mount(<SettingsTab.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
+  const renderTab = () =>
+    renderWithProvider(<SettingsTab.WrappedComponent {...props} />, undefined, {
+      t: (str) => str,
     });
-    const selectLocale = wrapper.find({ placeholder: 'selectLocale' });
 
-    await selectLocale.props().onSelect('ja');
-    assert(props.updateCurrentLocale.calledOnce);
+  beforeEach(function () {
+    props = {
+      displayWarning: sinon.spy(),
+      updateCurrentLocale: sinon.spy(),
+      warning: '',
+      currentLocale: 'en',
+      setAutoLockTimeLimit: sinon.spy(),
+    };
+  });
+
+  it('selects locale', function () {
+    const { container } = renderTab();
+    const selectLocale = container.querySelectorAll('.simple-dropdown')[0];
+
+    fireEvent.click(selectLocale);
+    fireEvent.click(within(selectLocale).getByText('日本語'));
+    assert(props.updateCurrentLocale.calledOnceWithExactly('ja'));
   });
 
   it('updates autoLockTimeLimit', function () {
-    const wrapper = mount(<SettingsTab.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    const { container, getByText } = renderTab();
+    const input = container.querySelector('input#autoTimeout');
 
-    wrapper
-      .find('input#autoTimeout')
-      .simulate('change', { target: { value: '1440' } });
-    assert.equal(wrapper.find(TextField).props().value, 1440);
+    fireEvent.change(input, { target: { value: '1440' } });
+    assert.equal(input.value, '1440');
 
-    wrapper.find('button.settings-tab__rpc-save-button').simulate('click');
+    fireEvent.click(getByText('save'));
     assert(props.setAutoLockTimeLimit.calledOnceWithExactly(1440));
   });
 });

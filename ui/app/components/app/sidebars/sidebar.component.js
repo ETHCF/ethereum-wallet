@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { Component } from 'react';
+import React, { Component, createRef } from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
 
 import CustomizeGas from '../gas-customization/gas-modal-page-container';
@@ -12,6 +12,8 @@ export default class Sidebar extends Component {
     type: PropTypes.string,
     sidebarProps: PropTypes.object,
   };
+
+  contentRef = createRef();
 
   renderOverlay() {
     return (
@@ -27,11 +29,7 @@ export default class Sidebar extends Component {
     const { transaction = {} } = sidebarProps;
     switch (type) {
       case 'customize-gas':
-        return (
-          <div className="sidebar-left">
-            <CustomizeGas transaction={transaction} />
-          </div>
-        );
+        return <CustomizeGas transaction={transaction} />;
       default:
         return null;
     }
@@ -47,10 +45,13 @@ export default class Sidebar extends Component {
           {content && (
             <CSSTransition
               key="sidebar"
+              nodeRef={this.contentRef}
               classNames={transitionName}
               timeout={{ enter: 300, exit: 200 }}
             >
-              {content}
+              <div ref={this.contentRef} className="sidebar-left">
+                {content}
+              </div>
             </CSSTransition>
           )}
         </TransitionGroup>

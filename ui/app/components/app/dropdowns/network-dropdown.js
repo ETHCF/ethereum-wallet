@@ -7,6 +7,7 @@ import {
   BUILT_IN_NETWORKS,
   BUILT_IN_NETWORK_TYPES,
 } from '../../../../../app/scripts/controllers/network/enums';
+import { I18nContext } from '../../../contexts/i18n';
 import { NETWORKS_ROUTE } from '../../../helpers/constants/routes';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import * as actions from '../../../store/actions';
@@ -61,9 +62,7 @@ function mapDispatchToProps(dispatch) {
 }
 
 class NetworkDropdown extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     provider: PropTypes.shape({
@@ -227,16 +226,16 @@ class NetworkDropdown extends Component {
       >
         <div className="network-dropdown-header">
           <div className="network-dropdown-title">
-            {this.context.t('networks')}
+            {this.context('networks')}
           </div>
           <div className="network-dropdown-divider" />
           <div className="network-dropdown-content">
-            {this.context.t('defaultNetwork')}
+            {this.context('defaultNetwork')}
           </div>
         </div>
         {MAINNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
         <div className="network-dropdown-content network-dropdown-content--section">
-          {this.context.t('testNetworks')}
+          {this.context('testNetworks')}
         </div>
         {TESTNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
         {/* Localhost 8545 exists only in test builds. */}
@@ -251,7 +250,7 @@ class NetworkDropdown extends Component {
                 innerBorder="1px solid var(--color-border-muted)"
               />
             ),
-            name: this.context.t('localhost'),
+            name: this.context('localhost'),
           })}
         {this.renderCustomOption(this.props.provider)}
         {this.renderCommonRpc(rpcListDetail, this.props.provider)}
@@ -265,7 +264,7 @@ class NetworkDropdown extends Component {
           icon: (
             <NetworkDropdownIcon innerBorder="1px solid var(--color-border-muted)" />
           ),
-          name: this.context.t('customRPC'),
+          name: this.context('customRPC'),
         })}
       </Dropdown>
     );

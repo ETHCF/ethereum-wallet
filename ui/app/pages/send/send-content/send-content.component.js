@@ -3,15 +3,14 @@ import React, { Component } from 'react';
 
 import Dialog from '../../../components/ui/dialog';
 import PageContainerContent from '../../../components/ui/page-container/page-container-content.component';
+import { I18nContext } from '../../../contexts/i18n';
 import SendAmountRow from './send-amount-row';
 import SendAssetRow from './send-asset-row';
 import SendGasRow from './send-gas-row';
 import SendHexDataRow from './send-hex-data-row';
 
 export default class SendContent extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     updateGas: PropTypes.func,
@@ -40,7 +39,7 @@ export default class SendContent extends Component {
   }
 
   maybeRenderAddContact() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       isOwnedAccount,
       showAddToAddressBookModal,

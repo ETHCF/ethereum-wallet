@@ -4,6 +4,7 @@ import React, { Component } from 'react';
 import UserPreferencedCurrencyDisplay from '../../../../components/app/user-preferenced-currency-display';
 import Identicon from '../../../../components/ui/identicon/identicon.component';
 import TokenBalance from '../../../../components/ui/token-balance';
+import { I18nContext } from '../../../../contexts/i18n';
 import SendRowWrapper from '../send-row-wrapper';
 
 export default class SendAssetRow extends Component {
@@ -21,9 +22,7 @@ export default class SendAssetRow extends Component {
     setSendToken: PropTypes.func.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     isShowingDropdown: false,
@@ -45,7 +44,7 @@ export default class SendAssetRow extends Component {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <SendRowWrapper label={`${t('asset')}:`}>
@@ -90,7 +89,7 @@ export default class SendAssetRow extends Component {
   }
 
   renderEth(insideDropdown = false) {
-    const { t } = this.context;
+    const t = this.context;
     const { accounts, selectedAddress } = this.props;
 
     const balanceValue = accounts[selectedAddress]
@@ -125,7 +124,7 @@ export default class SendAssetRow extends Component {
 
   renderAsset(token, insideDropdown = false) {
     const { address, symbol } = token;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div

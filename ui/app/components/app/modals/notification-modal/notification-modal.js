@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import { hideModal } from '../../../../store/actions';
 
 class NotificationModal extends Component {
@@ -20,7 +21,7 @@ class NotificationModal extends Component {
       onConfirm,
     } = this.props;
 
-    const { t } = this.context;
+    const t = this.context;
 
     const showButtons = showCancelButton || showConfirmButton;
 
@@ -28,11 +29,11 @@ class NotificationModal extends Component {
       <div>
         <div className="notification-modal__wrapper">
           <div className="notification-modal__header">
-            {this.context.t(header)}
+            {this.context(header)}
           </div>
           <div className="notification-modal__message-wrapper">
             <div className="notification-modal__message">
-              {this.context.t(message)}
+              {this.context(message)}
             </div>
           </div>
           <div className="modal-close-x" onClick={hideModal} />
@@ -82,8 +83,6 @@ const mapDispatchToProps = (dispatch) => {
   };
 };
 
-NotificationModal.contextTypes = {
-  t: PropTypes.func,
-};
+NotificationModal.contextType = I18nContext;
 
 export default connect(null, mapDispatchToProps)(NotificationModal);

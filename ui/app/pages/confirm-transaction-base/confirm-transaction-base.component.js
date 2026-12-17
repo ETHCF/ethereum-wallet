@@ -14,6 +14,7 @@ import SecurityAlerts, {
 } from '../../components/app/security-alerts';
 import TransactionSimulation from '../../components/app/transaction-simulation';
 import UserPreferencedCurrencyDisplay from '../../components/app/user-preferenced-currency-display';
+import { I18nContext } from '../../contexts/i18n';
 import {
   INSUFFICIENT_FUNDS_ERROR_KEY,
   TRANSACTION_ERROR_KEY,
@@ -29,9 +30,7 @@ import { isBalanceSufficient } from '../send/send.utils';
 import FeeMarketInputs from './fee-market-inputs';
 
 export default class ConfirmTransactionBase extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     sendMaxModeOn: PropTypes.bool,
@@ -302,9 +301,9 @@ export default class ConfirmTransactionBase extends Component {
                   data-testid="wallet-purpose"
                 >
                   <strong>
-                    {this.context.t('postQuantumMigrationTransaction')}
+                    {this.context('postQuantumMigrationTransaction')}
                   </strong>
-                  <p>{this.context.t(this.props.txData.walletPurpose)}</p>
+                  <p>{this.context(this.props.txData.walletPurpose)}</p>
                 </div>
               )}
             {this.props.txData?.postQuantum && (
@@ -312,27 +311,27 @@ export default class ConfirmTransactionBase extends Component {
                 className="confirm-page-container-content__post-quantum"
                 data-testid="post-quantum-badge"
               >
-                <strong>{this.context.t('postQuantumBadge')}</strong>
+                <strong>{this.context('postQuantumBadge')}</strong>
                 {this.props.txData.frameReplacement && (
                   <p>
-                    {this.context.t(
+                    {this.context(
                       this.props.txData.type === 'cancel'
                         ? 'postQuantumCancel'
                         : 'postQuantumSpeedUp',
                     )}
                   </p>
                 )}
-                <p>{this.context.t('postQuantumFeeNote')}</p>
+                <p>{this.context('postQuantumFeeNote')}</p>
                 {this.props.txData.postQuantum.signatureHistoryUncertain ? (
                   <p role="alert">
-                    {this.context.t('postQuantumSignatureHistoryUncertain')}
+                    {this.context('postQuantumSignatureHistoryUncertain')}
                   </p>
                 ) : (
-                  <p>{this.context.t('postQuantumSingleDevice')}</p>
+                  <p>{this.context('postQuantumSingleDevice')}</p>
                 )}
                 {this.props.txData.postQuantum.nearSignatureLimit ? (
                   <p role="alert">
-                    {this.context.t('postQuantumNearSignatureLimit')}
+                    {this.context('postQuantumNearSignatureLimit')}
                   </p>
                 ) : null}
               </div>
@@ -396,7 +395,7 @@ export default class ConfirmTransactionBase extends Component {
   }
 
   renderData(functionType) {
-    const { t } = this.context;
+    const t = this.context;
     const {
       txData: { txParams: { data } = {} } = {},
       methodData: { params } = {},
@@ -582,8 +581,8 @@ export default class ConfirmTransactionBase extends Component {
       showNavigation: enumUnapprovedTxs.length > 1,
       firstTx: enumUnapprovedTxs[0],
       lastTx: enumUnapprovedTxs[enumUnapprovedTxs.length - 1],
-      ofText: this.context.t('ofTextNofM'),
-      requestsWaitingText: this.context.t('requestsAwaitingAcknowledgement'),
+      ofText: this.context('ofTextNofM'),
+      requestsWaitingText: this.context('requestsAwaitingAcknowledgement'),
     };
   }
 
@@ -617,7 +616,7 @@ export default class ConfirmTransactionBase extends Component {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       isTxReprice,
       fromName,

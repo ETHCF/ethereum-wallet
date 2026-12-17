@@ -1,13 +1,12 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../contexts/i18n';
 import { SEND_ROUTE } from '../../helpers/constants/routes';
 import ConfirmTransactionBase from '../confirm-transaction-base';
 
 export default class ConfirmSendEther extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     editTransaction: PropTypes.func,

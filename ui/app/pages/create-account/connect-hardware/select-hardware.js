@@ -5,11 +5,10 @@ import React, { Component } from 'react';
 import Button from '../../../components/ui/button';
 import LogoLedger from '../../../components/ui/logo/logo-ledger';
 import LogoTrezor from '../../../components/ui/logo/logo-trezor';
+import { I18nContext } from '../../../contexts/i18n';
 
 export default class SelectHardware extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     connectToHardwareWallet: PropTypes.func.isRequired,
@@ -67,7 +66,7 @@ export default class SelectHardware extends Component {
           onClick={this.connect}
           disabled={!this.state.selectedDevice}
         >
-          {this.context.t('connect')}
+          {this.context('connect')}
         </Button>
       </>
     );
@@ -78,10 +77,10 @@ export default class SelectHardware extends Component {
       <div className="new-external-account-form unsupported-browser">
         <div className="hw-connect">
           <h3 className="hw-connect__title">
-            {this.context.t('browserNotSupported')}
+            {this.context('browserNotSupported')}
           </h3>
           <p className="hw-connect__msg">
-            {this.context.t('chromeRequiredForHardwareWallets')}
+            {this.context('chromeRequiredForHardwareWallets')}
           </p>
         </div>
         <Button
@@ -93,7 +92,7 @@ export default class SelectHardware extends Component {
             })
           }
         >
-          {this.context.t('downloadGoogleChrome')}
+          {this.context('downloadGoogleChrome')}
         </Button>
       </div>
     );
@@ -103,10 +102,10 @@ export default class SelectHardware extends Component {
     return (
       <div className="hw-connect__header">
         <h3 className="hw-connect__header__title">
-          {this.context.t('hardwareWallets')}
+          {this.context('hardwareWallets')}
         </h3>
         <p className="hw-connect__header__msg">
-          {this.context.t('hardwareWalletsMsg')}
+          {this.context('hardwareWalletsMsg')}
         </p>
       </div>
     );
@@ -127,7 +126,7 @@ export default class SelectHardware extends Component {
 
     return (
       <div className="hw-connect__get-hw__msg">
-        {this.context.t('orderOneHere', [
+        {this.context('orderOneHere', [
           storeLink('Trezor', 'https://shop.trezor.io/'),
           storeLink('Ledger', 'https://shop.ledger.com/'),
         ])}
@@ -139,7 +138,7 @@ export default class SelectHardware extends Component {
     return (
       <div className="hw-connect__get-hw">
         <p className="hw-connect__get-hw__msg">
-          {this.context.t('dontHaveAHardwareWallet')}
+          {this.context('dontHaveAHardwareWallet')}
         </p>
         {this.getStoreLinks()}
       </div>
@@ -149,16 +148,16 @@ export default class SelectHardware extends Component {
   renderTutorialSteps() {
     const steps = [
       {
-        title: this.context.t('step1HardwareWallet'),
-        message: this.context.t('step1HardwareWalletMsg'),
+        title: this.context('step1HardwareWallet'),
+        message: this.context('step1HardwareWalletMsg'),
       },
       {
-        title: this.context.t('step2HardwareWallet'),
-        message: this.context.t('step2HardwareWalletMsg'),
+        title: this.context('step2HardwareWallet'),
+        message: this.context('step2HardwareWalletMsg'),
       },
       {
-        title: this.context.t('step3HardwareWallet'),
-        message: this.context.t('step3HardwareWalletMsg'),
+        title: this.context('step3HardwareWallet'),
+        message: this.context('step3HardwareWalletMsg'),
       },
     ];
 
@@ -178,18 +177,18 @@ export default class SelectHardware extends Component {
     return (
       <div className="hw-connect__footer">
         <h3 className="hw-connect__footer__title">
-          {this.context.t('readyToConnect')}
+          {this.context('readyToConnect')}
         </h3>
         {this.renderButtons()}
         <p className="hw-connect__footer__msg">
-          {this.context.t('havingTroubleConnecting')}
+          {this.context('havingTroubleConnecting')}
           <a
             className="hw-connect__footer__link"
             href="https://github.com/ETHCF/ethereum-wallet/issues/"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {this.context.t('getHelp')}
+            {this.context('getHelp')}
           </a>
         </p>
       </div>

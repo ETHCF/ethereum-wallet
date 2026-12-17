@@ -1,9 +1,10 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import TransactionConfirmed from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Transaction Confirmed', function () {
   it('clicks ok to submit and hide modal', function () {
@@ -11,18 +12,14 @@ describe('Transaction Confirmed', function () {
       onSubmit: sinon.spy(),
       hideModal: sinon.spy(),
     };
-    const wrapper = mount(
+    const { container } = renderWithProvider(
       <TransactionConfirmed.WrappedComponent {...props} />,
-      {
-        context: {
-          t: (str) => str,
-        },
-      },
+      undefined,
+      { t: (str) => str },
     );
-    const submit = wrapper.find(
-      '.btn-secondary.modal-container__footer-button',
+    fireEvent.click(
+      container.querySelector('.btn-secondary.modal-container__footer-button'),
     );
-    submit.simulate('click');
 
     assert(props.onSubmit.calledOnce);
     assert(props.hideModal.calledOnce);

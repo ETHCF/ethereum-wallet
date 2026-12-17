@@ -1,38 +1,38 @@
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
-import * as reactRedux from 'react-redux';
-import sinon from 'sinon';
+import configureMockStore from 'redux-mock-store';
 
-import { getSelectedAccount } from '../../../../selectors';
-import InfoIcon from '../../icon/info-icon.component';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import AccountMismatchWarning from '../account-mismatch-warning.component';
 
 describe('AccountMismatchWarning', function () {
-  before(function () {
-    sinon.stub(reactRedux, 'useSelector').callsFake((selector) => {
-      if (selector === getSelectedAccount) {
-        return { address: 'mockedAddress' };
-      }
-      throw new Error(
-        `${selector.name} is not cared for in the AccountMismatchWarning test useSelector stub`,
-      );
-    });
+  const store = configureMockStore()({
+    ecfWallet: {
+      network: '1',
+      selectedAddress: 'mockedAddress',
+      accounts: {
+        mockedAddress: { address: 'mockedAddress', balance: '0x0' },
+      },
+      cachedBalances: {},
+    },
   });
 
   it('renders nothing when the addresses match', function () {
-    const wrapper = shallow(<AccountMismatchWarning address="mockedAddress" />);
-    assert.equal(wrapper.find(InfoIcon).length, 0);
+    const { container } = renderWithProvider(
+      <AccountMismatchWarning address="mockedAddress" />,
+      store,
+    );
+    assert.equal(container.querySelector('.info-icon'), null);
   });
 
   it('renders a warning info icon when addresses do not match', function () {
-    const wrapper = shallow(
+    const { container } = renderWithProvider(
       <AccountMismatchWarning address="mockedAddress2" />,
+      store,
     );
-    assert.equal(wrapper.find(InfoIcon).length, 1);
-  });
-
-  after(function () {
-    sinon.restore();
+    assert.equal(
+      container.querySelectorAll('.info-icon.info-icon--warning').length,
+      1,
+    );
   });
 });

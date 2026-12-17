@@ -3,13 +3,12 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import Identicon from '../../../components/ui/identicon';
+import { I18nContext } from '../../../contexts/i18n';
 import { checksumAddress } from '../../../helpers/utils/util';
 import { formatApprovalAmount } from '../confirm-approve.util';
 
 export default class ConfirmApproveContent extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     decimals: PropTypes.number,
@@ -71,7 +70,7 @@ export default class ConfirmApproveContent extends Component {
   }
 
   renderTransactionDetailsContent() {
-    const { t } = this.context;
+    const t = this.context;
     const { nativeCurrency, ethTransactionTotal } = this.props;
     return (
       <div className="confirm-approve-content__transaction-details-content">
@@ -90,7 +89,7 @@ export default class ConfirmApproveContent extends Component {
   }
 
   renderPermissionContent() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       customTokenAmount,
       decimals,
@@ -124,7 +123,7 @@ export default class ConfirmApproveContent extends Component {
   }
 
   renderDataContent() {
-    const { t } = this.context;
+    const t = this.context;
     const { data } = this.props;
     return (
       <div className="flex-column">
@@ -139,7 +138,7 @@ export default class ConfirmApproveContent extends Component {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       decimals,
       siteImage,

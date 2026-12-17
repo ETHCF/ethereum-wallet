@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Button from '../../../ui/button/button.component';
 
 export default class NewAccountModal extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     hideModal: PropTypes.func.isRequired,
@@ -15,9 +14,7 @@ export default class NewAccountModal extends Component {
   };
 
   state = {
-    alias: this.context.t('newAccountNumberName', [
-      this.props.newAccountNumber,
-    ]),
+    alias: this.context('newAccountNumberName', [this.props.newAccountNumber]),
   };
 
   onChange = (e) => {
@@ -37,7 +34,7 @@ export default class NewAccountModal extends Component {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div className="new-account-modal">

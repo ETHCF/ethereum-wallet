@@ -6,6 +6,7 @@ import React, { Component } from 'react';
 
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
+import { I18nContext } from '../../../contexts/i18n';
 import {
   SETTINGS_ROUTE,
   ABOUT_US_ROUTE,
@@ -51,9 +52,7 @@ AccountMenuItem.propTypes = {
 };
 
 export default class AccountMenu extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     shouldShowAccountsSearch: PropTypes.bool,
@@ -118,7 +117,7 @@ export default class AccountMenu extends Component {
       <TextField
         key="search-text-field"
         id="search-accounts"
-        placeholder={this.context.t('searchAccounts')}
+        placeholder={this.context('searchAccounts')}
         type="text"
         value={this.state.searchQuery}
         onChange={(e) => this.setSearchQuery(e.target.value)}
@@ -152,7 +151,7 @@ export default class AccountMenu extends Component {
     if (filteredIdentities.length === 0) {
       return (
         <p className="account-menu__no-accounts">
-          {this.context.t('noAccountsFound')}
+          {this.context('noAccountsFound')}
         </p>
       );
     }
@@ -209,7 +208,7 @@ export default class AccountMenu extends Component {
   }
 
   renderKeyringType(keyring) {
-    const { t } = this.context;
+    const t = this.context;
 
     // Sometimes keyrings aren't loaded yet
     if (!keyring) {
@@ -244,7 +243,7 @@ export default class AccountMenu extends Component {
         className="keyring-label keyring-label--post-quantum allcaps"
         data-testid="account-menu__post-quantum"
       >
-        {this.context.t('postQuantumTag')}
+        {this.context('postQuantumTag')}
       </div>
     );
   }
@@ -296,7 +295,7 @@ export default class AccountMenu extends Component {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       shouldShowAccountsSearch,
       isAccountMenuOpen,

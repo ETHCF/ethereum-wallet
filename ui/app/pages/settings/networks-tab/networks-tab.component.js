@@ -7,13 +7,12 @@ import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
 import NetworkDropdownIcon from '../../../components/app/dropdowns/components/network-dropdown-icon';
 import Button from '../../../components/ui/button';
 import LockIcon from '../../../components/ui/lock-icon';
+import { I18nContext } from '../../../contexts/i18n';
 import { SETTINGS_ROUTE } from '../../../helpers/constants/routes';
 import NetworkForm from './network-form';
 
 export default class NetworksTab extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     editRpc: PropTypes.func.isRequired,
@@ -64,7 +63,7 @@ export default class NetworksTab extends PureComponent {
           }
         />
         <span className="settings-page__sub-header-text">
-          {this.context.t('networks')}
+          {this.context('networks')}
         </span>
         <div className="networks-tab__add-network-header-button-wrapper">
           <Button
@@ -75,7 +74,7 @@ export default class NetworksTab extends PureComponent {
               setNetworksTabAddMode(true);
             }}
           >
-            {this.context.t('addNetwork')}
+            {this.context('addNetwork')}
           </Button>
         </div>
       </div>
@@ -133,7 +132,7 @@ export default class NetworksTab extends PureComponent {
               !displayNetworkListItemAsSelected,
           })}
         >
-          {label || this.context.t(labelKey)}
+          {label || this.context(labelKey)}
           {currentProviderType !== 'rpc' && (
             <LockIcon width="14px" height="17px" fill="#cdcdcd" />
           )}
@@ -170,7 +169,7 @@ export default class NetworksTab extends PureComponent {
               innerBorder="1px solid rgb(106, 115, 125)"
             />
             <div className="networks-tab__networks-list-name networks-tab__networks-list-name--selected">
-              {this.context.t('newNetwork')}
+              {this.context('newNetwork')}
             </div>
             <div className="networks-tab__networks-list-arrow" />
           </div>
@@ -180,7 +179,7 @@ export default class NetworksTab extends PureComponent {
   }
 
   renderNetworksTabContent() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       setRpcTarget,
       showConfirmDeleteNetworkModal,
@@ -260,7 +259,7 @@ export default class NetworksTab extends PureComponent {
                 setNetworksTabAddMode(true);
               }}
             >
-              {this.context.t('addNetwork')}
+              {this.context('addNetwork')}
             </Button>
           </div>
         ) : null}

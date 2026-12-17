@@ -1,14 +1,15 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import sinon from 'sinon';
 
-import shallow from '../../../../../../lib/shallow-with-context';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 import GasPriceButtonGroup from '../gas-price-button-group.component';
 
+const t = (str1, str2) => (str2 ? str1 + str2 : str1);
+
 describe('GasPriceButtonGroup Component', function () {
-  let mockButtonPropsAndFlags;
   let mockGasPriceButtonGroupProps;
-  let wrapper;
 
   beforeEach(function () {
     mockGasPriceButtonGroupProps = {
@@ -33,71 +34,69 @@ describe('GasPriceButtonGroup Component', function () {
       defaultActiveButtonIndex: 2,
       showCheck: true,
     };
-
-    mockButtonPropsAndFlags = {
-      className: mockGasPriceButtonGroupProps.className,
-      handleGasPriceSelection:
-        mockGasPriceButtonGroupProps.handleGasPriceSelection,
-      showCheck: mockGasPriceButtonGroupProps.showCheck,
-    };
-
-    sinon.spy(GasPriceButtonGroup.prototype, 'renderButton');
-    sinon.spy(GasPriceButtonGroup.prototype, 'renderButtonContent');
-
-    wrapper = shallow(
-      <GasPriceButtonGroup {...mockGasPriceButtonGroupProps} />,
-    );
   });
 
   afterEach(function () {
     sinon.restore();
   });
 
-  describe('render', function () {
-    function renderButtonArgsTest(i, mockPropsAndFlags) {
-      assert.deepEqual(
-        GasPriceButtonGroup.prototype.renderButton.getCall(i).args,
-        [
-          { ...mockGasPriceButtonGroupProps.gasButtonInfo[i] },
-          mockPropsAndFlags,
-          i,
-        ],
-      );
-    }
+  function renderGroup(props = {}) {
+    return renderWithProvider(
+      <GasPriceButtonGroup {...mockGasPriceButtonGroupProps} {...props} />,
+      undefined,
+      { t },
+    );
+  }
 
-    it('should call this.renderButton 3 times, with the correct args', function () {
-      assert.equal(GasPriceButtonGroup.prototype.renderButton.callCount, 3);
-      renderButtonArgsTest(0, mockButtonPropsAndFlags);
-      renderButtonArgsTest(1, mockButtonPropsAndFlags);
-      renderButtonArgsTest(2, mockButtonPropsAndFlags);
+  // The content GasPriceButtonGroup renders inside each button.
+  function buttonContents(container) {
+    return [...container.querySelectorAll('button')].map(
+      (button) => button.firstElementChild,
+    );
+  }
+
+  describe('render', function () {
+    it('should render a button for each gas price, with its fee and a check', function () {
+      const { container, getAllByRole } = renderGroup();
+      assert.ok(container.querySelector('div.gas-price-button-group'));
+      const buttons = getAllByRole('button');
+      assert.equal(buttons.length, 3);
+      buttons.forEach((button, i) => {
+        assert.equal(
+          button.querySelector('.gas-price-button-group__primary-currency')
+            .textContent,
+          mockGasPriceButtonGroupProps.gasButtonInfo[i].feeInPrimaryCurrency,
+        );
+        assert.equal(
+          button.querySelector('.gas-price-button-group__label'),
+          null,
+        );
+        assert.equal(button.querySelectorAll('.fa-check').length, 1);
+      });
     });
 
     it('should show loading if buttonDataLoading', function () {
-      wrapper.setProps({ buttonDataLoading: true });
-      assert(wrapper.is('div'));
-      assert(wrapper.hasClass('gas-price-button-group__loading-container'));
-      assert.equal(wrapper.text(), 'loading');
+      const { container, queryAllByRole } = renderGroup({
+        buttonDataLoading: true,
+      });
+      const loading = container.firstElementChild;
+      assert.equal(loading.tagName, 'DIV');
+      assert.ok(
+        loading.classList.contains('gas-price-button-group__loading-container'),
+      );
+      assert.equal(loading.textContent, 'loading');
+      assert.equal(queryAllByRole('button').length, 0);
     });
   });
 
-  describe('renderButton', function () {
-    let wrappedRenderButtonResult;
-
-    beforeEach(function () {
-      GasPriceButtonGroup.prototype.renderButtonContent.resetHistory();
-      const renderButtonResult = GasPriceButtonGroup.prototype.renderButton(
-        { ...mockGasPriceButtonGroupProps.gasButtonInfo[0] },
-        mockButtonPropsAndFlags,
-      );
-      wrappedRenderButtonResult = shallow(renderButtonResult);
-    });
-
-    it('should call the correct method when clicked', function () {
+  describe('button', function () {
+    it('should call handleGasPriceSelection with its price when clicked', function () {
+      const { getAllByRole } = renderGroup();
       assert.equal(
         mockGasPriceButtonGroupProps.handleGasPriceSelection.callCount,
         0,
       );
-      wrappedRenderButtonResult.props().onClick();
+      fireEvent.click(getAllByRole('button')[0]);
       assert.equal(
         mockGasPriceButtonGroupProps.handleGasPriceSelection.callCount,
         1,
@@ -107,120 +106,70 @@ describe('GasPriceButtonGroup Component', function () {
         [mockGasPriceButtonGroupProps.gasButtonInfo[0].priceInHexWei],
       );
     });
-
-    it('should call this.renderButtonContent with the correct args', function () {
-      assert.equal(
-        GasPriceButtonGroup.prototype.renderButtonContent.callCount,
-        1,
-      );
-      const { feeInPrimaryCurrency } =
-        mockGasPriceButtonGroupProps.gasButtonInfo[0];
-      const { showCheck, className } = mockGasPriceButtonGroupProps;
-      assert.deepEqual(
-        GasPriceButtonGroup.prototype.renderButtonContent.getCall(0).args,
-        [
-          {
-            feeInPrimaryCurrency,
-          },
-          {
-            showCheck,
-            className,
-          },
-        ],
-      );
-    });
   });
 
-  describe('renderButtonContent', function () {
+  describe('button content', function () {
     it('should render a label if passed a gasEstimateType', function () {
-      const renderButtonContentResult = wrapper.instance().renderButtonContent(
-        {
-          gasEstimateType: 'SLOW',
-        },
-        {
-          className: 'someClass',
-        },
-      );
-      const wrappedRenderButtonContentResult = shallow(
-        renderButtonContentResult,
-      );
+      const { container } = renderGroup({
+        className: 'someClass',
+        showCheck: false,
+        gasButtonInfo: [{ gasEstimateType: 'SLOW' }],
+      });
+      const [content] = buttonContents(container);
+      assert.equal(content.children.length, 1);
       assert.equal(
-        wrappedRenderButtonContentResult.childAt(0).children().length,
-        1,
-      );
-      assert.equal(
-        wrappedRenderButtonContentResult.find('.someClass__label').text(),
+        content.querySelector('.someClass__label').textContent,
         'slow',
       );
     });
 
     it('should render a feeInPrimaryCurrency if passed a feeInPrimaryCurrency', function () {
-      const renderButtonContentResult =
-        GasPriceButtonGroup.prototype.renderButtonContent(
-          {
-            feeInPrimaryCurrency: 'mockFeeInPrimaryCurrency',
-          },
-          {
-            className: 'someClass',
-          },
-        );
-      const wrappedRenderButtonContentResult = shallow(
-        renderButtonContentResult,
-      );
+      const { container } = renderGroup({
+        className: 'someClass',
+        showCheck: false,
+        gasButtonInfo: [{ feeInPrimaryCurrency: 'mockFeeInPrimaryCurrency' }],
+      });
+      const [content] = buttonContents(container);
+      assert.equal(content.children.length, 1);
       assert.equal(
-        wrappedRenderButtonContentResult.childAt(0).children().length,
-        1,
-      );
-      assert.equal(
-        wrappedRenderButtonContentResult
-          .find('.someClass__primary-currency')
-          .text(),
+        content.querySelector('.someClass__primary-currency').textContent,
         'mockFeeInPrimaryCurrency',
       );
     });
 
     it('should render a check if showCheck is true', function () {
-      const renderButtonContentResult =
-        GasPriceButtonGroup.prototype.renderButtonContent(
-          {},
-          {
-            className: 'someClass',
-            showCheck: true,
-          },
-        );
-      const wrappedRenderButtonContentResult = shallow(
-        renderButtonContentResult,
-      );
-      assert.equal(
-        wrappedRenderButtonContentResult.find('.fa-check').length,
-        1,
-      );
+      const { container } = renderGroup({
+        className: 'someClass',
+        showCheck: true,
+        gasButtonInfo: [{}],
+      });
+      const [content] = buttonContents(container);
+      assert.equal(content.querySelectorAll('.fa-check').length, 1);
     });
 
     it('should render all elements if all args passed', function () {
-      const renderButtonContentResult = wrapper.instance().renderButtonContent(
-        {
-          gasEstimateType: 'SLOW',
-          feeInPrimaryCurrency: 'mockFeeInPrimaryCurrency',
-        },
-        {
-          className: 'someClass',
-          showCheck: true,
-        },
-      );
-      const wrappedRenderButtonContentResult = shallow(
-        renderButtonContentResult,
-      );
-      assert.equal(wrappedRenderButtonContentResult.children().length, 3);
+      const { container } = renderGroup({
+        className: 'someClass',
+        showCheck: true,
+        gasButtonInfo: [
+          {
+            gasEstimateType: 'SLOW',
+            feeInPrimaryCurrency: 'mockFeeInPrimaryCurrency',
+          },
+        ],
+      });
+      const [content] = buttonContents(container);
+      assert.equal(content.children.length, 3);
     });
 
-    it('should render no elements if all args passed', function () {
-      const renderButtonContentResult =
-        GasPriceButtonGroup.prototype.renderButtonContent({}, {});
-      const wrappedRenderButtonContentResult = shallow(
-        renderButtonContentResult,
-      );
-      assert.equal(wrappedRenderButtonContentResult.children().length, 0);
+    it('should render no elements if no args passed', function () {
+      const { container } = renderGroup({
+        className: undefined,
+        showCheck: undefined,
+        gasButtonInfo: [{}],
+      });
+      const [content] = buttonContents(container);
+      assert.equal(content.children.length, 0);
     });
   });
 });

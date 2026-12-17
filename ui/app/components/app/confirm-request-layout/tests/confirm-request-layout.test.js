@@ -1,5 +1,6 @@
+import { act, fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import React, { act } from 'react';
+import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
@@ -9,7 +10,7 @@ import ConfirmRequestLayout, {
   mapConfirmRequestStateToProps,
 } from '..';
 import * as util from '../../../../../../app/scripts/lib/util';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import { clearConfirmTransaction } from '../../../../ducks/confirm-transaction/confirm-transaction.duck';
 
 const ADDRESS = '0xd8f6a2ffb0fc5952d16c9768b71cfd35b6399aa5';
@@ -35,8 +36,8 @@ describe('confirm-request-layout', function () {
     let store;
     let props;
 
-    const mountLayout = (extraProps = {}) =>
-      mountWithRouter(
+    const renderLayout = (extraProps = {}) =>
+      renderWithProvider(
         <Routes>
           <Route
             path="/"
@@ -49,6 +50,7 @@ describe('confirm-request-layout', function () {
           <Route path="/overview" element={<div className="test-overview" />} />
         </Routes>,
         store,
+        { t: (str) => str, pathname: '/' },
       );
 
     beforeEach(function () {
@@ -67,57 +69,60 @@ describe('confirm-request-layout', function () {
     });
 
     it('shows the title, account, balance and body', function () {
-      const wrapper = mountLayout();
+      const { container } = renderLayout();
       assert.equal(
-        wrapper.find('.confirm-request-layout__header__text').text(),
+        container.querySelector('.confirm-request-layout__header__text')
+          .textContent,
         'Request title',
       );
       assert.equal(
-        wrapper.find('.account-list-item__account-name').text(),
+        container.querySelector('.account-list-item__account-name').textContent,
         'Account 1',
       );
       assert.equal(
-        wrapper.find('.confirm-request-layout__balance-value').text(),
+        container.querySelector('.confirm-request-layout__balance-value')
+          .textContent,
         '1 ETH',
       );
-      assert.equal(wrapper.find('.test-body').length, 1);
+      assert.equal(container.querySelectorAll('.test-body').length, 1);
     });
 
     it('confirms, clears the request and returns to the overview', async function () {
-      const wrapper = mountLayout();
-      wrapper
-        .find('button.confirm-request-layout__footer__confirm-button')
-        .simulate('click');
+      const { container } = renderLayout();
+      fireEvent.click(
+        container.querySelector(
+          'button.confirm-request-layout__footer__confirm-button',
+        ),
+      );
       await flush();
-      wrapper.update();
 
       assert(props.onConfirm.calledOnce);
       assert(props.onCancel.notCalled);
       assert.deepEqual(store.getActions(), [clearConfirmTransaction()]);
-      assert.equal(wrapper.find('.test-overview').length, 1);
+      assert.equal(container.querySelectorAll('.test-overview').length, 1);
     });
 
     it('cancels, clears the request and returns to the overview', async function () {
-      const wrapper = mountLayout({
+      const { container } = renderLayout({
         cancelButtonClassName: 'page__cancel',
       });
-      wrapper.find('button.page__cancel').simulate('click');
+      fireEvent.click(container.querySelector('button.page__cancel'));
       await flush();
-      wrapper.update();
 
       assert(props.onCancel.calledOnce);
       assert(props.onConfirm.notCalled);
       assert.deepEqual(store.getActions(), [clearConfirmTransaction()]);
-      assert.equal(wrapper.find('.test-overview').length, 1);
+      assert.equal(container.querySelectorAll('.test-overview').length, 1);
     });
 
     it('disables the confirm button and sets its test id', function () {
-      const wrapper = mountLayout({
+      const { getByTestId } = renderLayout({
         confirmDisabled: true,
         confirmButtonTestId: 'page__confirm',
       });
-      const button = wrapper.find('button[data-testid="page__confirm"]');
-      assert.equal(button.prop('disabled'), true);
+      const button = getByTestId('page__confirm');
+      assert.equal(button.tagName, 'BUTTON');
+      assert.equal(button.disabled, true);
     });
 
     describe('in the notification popup', function () {
@@ -126,31 +131,33 @@ describe('confirm-request-layout', function () {
       });
 
       it('cancels the request when the popup closes', async function () {
-        const wrapper = mountLayout();
+        const { unmount } = renderLayout();
         window.dispatchEvent(new window.Event('beforeunload'));
         await flush();
 
         assert(props.onCancel.calledOnce);
         assert.deepEqual(store.getActions(), [clearConfirmTransaction()]);
-        wrapper.unmount();
+        unmount();
       });
 
       it('stops listening for the close once a button is pressed', async function () {
-        const wrapper = mountLayout();
-        wrapper
-          .find('button.confirm-request-layout__footer__confirm-button')
-          .simulate('click');
+        const { container, unmount } = renderLayout();
+        fireEvent.click(
+          container.querySelector(
+            'button.confirm-request-layout__footer__confirm-button',
+          ),
+        );
         await flush();
         window.dispatchEvent(new window.Event('beforeunload'));
         await flush();
 
         assert(props.onCancel.notCalled);
-        wrapper.unmount();
+        unmount();
       });
 
       it('stops listening for the close when unmounted', async function () {
-        const wrapper = mountLayout();
-        wrapper.unmount();
+        const { unmount } = renderLayout();
+        unmount();
         window.dispatchEvent(new window.Event('beforeunload'));
         await flush();
 
@@ -161,24 +168,27 @@ describe('confirm-request-layout', function () {
 
   describe('RequestOrigin', function () {
     it("shows the site's icon", function () {
-      const wrapper = mountWithRouter(
+      const { container } = render(
         <RequestOrigin origin={{ name: 'Example', icon: 'icon.png' }}>
           notice
         </RequestOrigin>,
       );
       assert.equal(
-        wrapper.find('img.confirm-request-layout__origin-icon').prop('src'),
+        container
+          .querySelector('img.confirm-request-layout__origin-icon')
+          .getAttribute('src'),
         'icon.png',
       );
-      assert(wrapper.text().includes('notice'));
+      assert(container.textContent.includes('notice'));
     });
 
     it("shows the site's initial when it has no icon", function () {
-      const wrapper = mountWithRouter(
+      const { container } = render(
         <RequestOrigin origin={{ name: 'example' }}>notice</RequestOrigin>,
       );
       assert.equal(
-        wrapper.find('.confirm-request-layout__origin-icon--default').text(),
+        container.querySelector('.confirm-request-layout__origin-icon--default')
+          .textContent,
         'E',
       );
     });

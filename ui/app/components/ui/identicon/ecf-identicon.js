@@ -62,10 +62,6 @@ export default function EcfIdenticon({ address, diameter, className }) {
   );
 }
 
-EcfIdenticon.defaultProps = {
-  className: undefined,
-};
-
 EcfIdenticon.propTypes = {
   address: PropTypes.string.isRequired,
   diameter: PropTypes.number.isRequired,

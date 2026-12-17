@@ -1,34 +1,33 @@
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 
+import { renderWithProvider } from '../../../../../../../../test/lib/render-helpers';
 import SendRowErrorMessage from '../send-row-error-message.component';
 
 describe('SendRowErrorMessage Component', function () {
-  let wrapper;
+  const render = (errors) =>
+    renderWithProvider(
+      <SendRowErrorMessage errors={errors} errorType="error3" />,
+      undefined,
+      { t: (str) => `${str}_t` },
+    );
 
   describe('render', function () {
-    beforeEach(function () {
-      wrapper = shallow(
-        <SendRowErrorMessage
-          errors={{ error1: 'abc', error2: 'def' }}
-          errorType="error3"
-        />,
-        { context: { t: (str) => `${str}_t` } },
-      );
-    });
-
     it('should render null if the passed errors do not contain an error of errorType', function () {
-      assert.equal(wrapper.find('.send-v2__error').length, 0);
-      assert.equal(wrapper.html(), null);
+      const { container } = render({ error1: 'abc', error2: 'def' });
+      assert.equal(container.querySelectorAll('.send-v2__error').length, 0);
+      assert.equal(container.innerHTML, '');
     });
 
     it('should render an error message if the passed errors contain an error of errorType', function () {
-      wrapper.setProps({
-        errors: { error1: 'abc', error2: 'def', error3: 'xyz' },
+      const { container } = render({
+        error1: 'abc',
+        error2: 'def',
+        error3: 'xyz',
       });
-      assert.equal(wrapper.find('.send-v2__error').length, 1);
-      assert.equal(wrapper.find('.send-v2__error').text(), 'xyz_t');
+      const errors = container.querySelectorAll('.send-v2__error');
+      assert.equal(errors.length, 1);
+      assert.equal(errors[0].textContent, 'xyz_t');
     });
   });
 });

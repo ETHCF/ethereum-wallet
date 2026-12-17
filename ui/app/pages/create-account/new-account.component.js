@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import Button from '../../components/ui/button';
+import { I18nContext } from '../../contexts/i18n';
 
 export default class NewAccountCreateForm extends Component {
   static defaultProps = {
@@ -10,7 +11,7 @@ export default class NewAccountCreateForm extends Component {
 
   state = {
     newAccountName: '',
-    defaultAccountName: this.context.t('newAccountNumberName', [
+    defaultAccountName: this.context('newAccountNumberName', [
       this.props.newAccountNumber,
     ]),
   };
@@ -30,7 +31,7 @@ export default class NewAccountCreateForm extends Component {
     return (
       <div className="new-account-create-form">
         <div className="new-account-create-form__input-label">
-          {this.context.t('accountName')}
+          {this.context('accountName')}
         </div>
         <div>
           <input
@@ -48,7 +49,7 @@ export default class NewAccountCreateForm extends Component {
               className="new-account-create-form__button"
               onClick={() => navigate(mostRecentOverviewPage)}
             >
-              {this.context.t('cancel')}
+              {this.context('cancel')}
             </Button>
             <Button
               type="secondary"
@@ -56,7 +57,7 @@ export default class NewAccountCreateForm extends Component {
               className="new-account-create-form__button"
               onClick={createClick}
             >
-              {this.context.t('create')}
+              {this.context('create')}
             </Button>
           </div>
         </div>
@@ -72,6 +73,4 @@ NewAccountCreateForm.propTypes = {
   mostRecentOverviewPage: PropTypes.string.isRequired,
 };
 
-NewAccountCreateForm.contextTypes = {
-  t: PropTypes.func,
-};
+NewAccountCreateForm.contextType = I18nContext;

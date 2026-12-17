@@ -1,44 +1,45 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
 import AppHeader from '..';
-import MetaFoxLogo from '../../../ui/metafox-logo';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 
 describe('App Header', function () {
-  let wrapper;
-
-  const props = {
-    hideNetworkDropdown: sinon.spy(),
-    showNetworkDropdown: sinon.spy(),
-    toggleAccountMenu: sinon.spy(),
-    navigate: sinon.spy(),
-    network: 'test',
-    provider: {},
-    selectedAddress: '0xAddress',
-    disabled: false,
-    hideNetworkIndicator: false,
-    networkDropdownOpen: false,
-    isUnlocked: true,
-  };
+  let props;
 
   beforeEach(function () {
-    wrapper = shallow(<AppHeader.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    props = {
+      hideNetworkDropdown: sinon.spy(),
+      showNetworkDropdown: sinon.spy(),
+      toggleAccountMenu: sinon.spy(),
+      navigate: sinon.spy(),
+      network: 'test',
+      provider: {},
+      selectedAddress: '0xAddress',
+      disabled: false,
+      hideNetworkIndicator: false,
+      networkDropdownOpen: false,
+      isUnlocked: true,
+    };
   });
 
-  afterEach(function () {
-    props.toggleAccountMenu.resetHistory();
-  });
+  const render = (overrides = {}) =>
+    renderWithProvider(
+      <AppHeader.WrappedComponent {...props} {...overrides} />,
+      configureMockStore([thunk])({
+        ecfWallet: { network: 'test', provider: {} },
+      }),
+      { t: (str) => str },
+    );
 
   describe('App Header Logo', function () {
     it('routes to default route when logo is clicked', function () {
-      const appLogo = wrapper.find(MetaFoxLogo);
-      appLogo.simulate('click');
+      const { container } = render();
+      fireEvent.click(container.querySelector('.app-header__logo-container'));
       assert(props.navigate.calledOnce);
       assert.equal(props.navigate.getCall(0).args[0], '/');
     });
@@ -46,46 +47,33 @@ describe('App Header', function () {
 
   describe('Network', function () {
     it('shows network dropdown when networkDropdownOpen is false', function () {
-      const network = wrapper.find({ network: 'test' });
-
-      network.simulate('click', {
-        preventDefault: () => undefined,
-        stopPropagation: () => undefined,
-      });
-
+      const { getByTestId } = render();
+      fireEvent.click(getByTestId('network-display'));
       assert(props.showNetworkDropdown.calledOnce);
     });
 
     it('hides network dropdown when networkDropdownOpen is true', function () {
-      wrapper.setProps({ networkDropdownOpen: true });
-      const network = wrapper.find({ network: 'test' });
-
-      network.simulate('click', {
-        preventDefault: () => undefined,
-        stopPropagation: () => undefined,
-      });
-
+      const { getByTestId } = render({ networkDropdownOpen: true });
+      fireEvent.click(getByTestId('network-display'));
       assert(props.hideNetworkDropdown.calledOnce);
     });
 
     it('hides network indicator', function () {
-      wrapper.setProps({ hideNetworkIndicator: true });
-      const network = wrapper.find({ network: 'test' });
-      assert.equal(network.length, 0);
+      const { queryByTestId } = render({ hideNetworkIndicator: true });
+      assert.equal(queryByTestId('network-display'), null);
     });
   });
 
   describe('Account Menu', function () {
     it('toggles account menu', function () {
-      const accountMenu = wrapper.find('.account-menu__icon');
-      accountMenu.simulate('click');
+      const { container } = render();
+      fireEvent.click(container.querySelector('.account-menu__icon'));
       assert(props.toggleAccountMenu.calledOnce);
     });
 
     it('does not toggle account menu when disabled', function () {
-      wrapper.setProps({ disabled: true });
-      const accountMenu = wrapper.find('.account-menu__icon');
-      accountMenu.simulate('click');
+      const { container } = render({ disabled: true });
+      fireEvent.click(container.querySelector('.account-menu__icon'));
       assert(props.toggleAccountMenu.notCalled);
     });
   });

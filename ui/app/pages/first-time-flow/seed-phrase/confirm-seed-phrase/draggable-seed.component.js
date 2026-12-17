@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 // A seed word that can be dragged (`draggable`) onto another (`droppable`),
 // using the browser's native drag and drop.
 export default function DraggableSeed({
-  className,
+  className = '',
   onClick,
   index,
   seedIndex,
@@ -13,7 +13,7 @@ export default function DraggableSeed({
   selected,
   draggable,
   droppable,
-  draggingSeedIndex,
+  draggingSeedIndex = -1,
   setDraggingSeedIndex,
   setHoveringIndex,
   onDrop,
@@ -95,10 +95,4 @@ DraggableSeed.propTypes = {
   setDraggingSeedIndex: PropTypes.func,
   setHoveringIndex: PropTypes.func.isRequired,
   onDrop: PropTypes.func,
-};
-
-DraggableSeed.defaultProps = {
-  className: '',
-  onClick: undefined,
-  draggingSeedIndex: -1,
 };

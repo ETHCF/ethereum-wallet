@@ -1,12 +1,13 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import RevealSeedPhrase from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Reveal Seed Phrase', function () {
-  let wrapper;
+  let container;
 
   const TEST_SEED =
     'debris dizzy just program just float decrease vacant alarm reduce speak stadium';
@@ -19,29 +20,43 @@ describe('Reveal Seed Phrase', function () {
   };
 
   beforeEach(function () {
-    wrapper = mount(<RevealSeedPhrase.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    ({ container } = renderWithProvider(
+      <RevealSeedPhrase.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str },
+    ));
   });
 
   it('seed phrase', function () {
-    const seedPhrase = wrapper.find(
+    const seedPhrase = container.querySelectorAll(
       '.reveal-seed-phrase__secret-words--hidden',
     );
     assert.equal(seedPhrase.length, 1);
-    assert.equal(seedPhrase.text(), TEST_SEED);
+    assert.equal(seedPhrase[0].textContent, TEST_SEED);
   });
 
   it('clicks to reveal', function () {
-    const reveal = wrapper.find('.reveal-seed-phrase__secret-blocker');
+    const nextButton = () =>
+      container.querySelector('.btn-primary.first-time-flow__button');
 
-    assert.equal(wrapper.state().isShowingSeedPhrase, false);
-    reveal.simulate('click');
-    assert.equal(wrapper.state().isShowingSeedPhrase, true);
+    assert.equal(nextButton().disabled, true);
+    fireEvent.click(
+      container.querySelector('.reveal-seed-phrase__secret-blocker'),
+    );
 
-    const showSeed = wrapper.find('.reveal-seed-phrase__secret-words');
+    assert.equal(
+      container.querySelector('.reveal-seed-phrase__secret-words--hidden'),
+      null,
+    );
+    assert.equal(
+      container.querySelector('.reveal-seed-phrase__secret-blocker'),
+      null,
+    );
+    const showSeed = container.querySelectorAll(
+      '.reveal-seed-phrase__secret-words',
+    );
     assert.equal(showSeed.length, 1);
+    assert.equal(showSeed[0].textContent, TEST_SEED);
+    assert.equal(nextButton().disabled, false);
   });
 });

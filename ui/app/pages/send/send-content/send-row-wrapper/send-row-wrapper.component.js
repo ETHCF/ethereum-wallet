@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import SendRowErrorMessage from './send-row-error-message';
 
 export default class SendRowWrapper extends Component {
@@ -11,9 +12,7 @@ export default class SendRowWrapper extends Component {
     showError: PropTypes.bool,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   renderAmountFormRow() {
     const { children, errorType = '', label, showError = false } = this.props;

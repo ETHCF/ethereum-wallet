@@ -1,12 +1,13 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import RejectTransactionsModal from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Reject Transactions Model', function () {
-  let wrapper;
+  let getByRole;
 
   const props = {
     onSubmit: sinon.spy(),
@@ -15,36 +16,31 @@ describe('Reject Transactions Model', function () {
   };
 
   beforeEach(function () {
-    wrapper = mount(<RejectTransactionsModal.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    ({ getByRole } = renderWithProvider(
+      <RejectTransactionsModal.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str },
+    ));
   });
 
   afterEach(function () {
+    props.onSubmit.resetHistory();
     props.hideModal.resetHistory();
   });
 
   it('hides modal when cancel button is clicked', function () {
-    const cancelButton = wrapper.find(
-      '.btn-default.modal-container__footer-button',
-    );
-    cancelButton.simulate('click');
+    fireEvent.click(getByRole('button', { name: 'cancel' }));
 
     assert(props.hideModal.calledOnce);
+    assert.equal(props.onSubmit.called, false);
   });
 
-  it('onSubmit is called and hides modal when reject all clicked', function (done) {
-    const rejectAllButton = wrapper.find(
-      '.btn-secondary.modal-container__footer-button',
-    );
-    rejectAllButton.simulate('click');
+  it('onSubmit is called and hides modal when reject all clicked', async function () {
+    fireEvent.click(getByRole('button', { name: 'rejectAll' }));
 
-    setImmediate(() => {
+    await waitFor(() => {
       assert(props.onSubmit.calledOnce);
       assert(props.hideModal.calledOnce);
-      done();
     });
   });
 });

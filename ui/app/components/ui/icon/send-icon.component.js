@@ -18,10 +18,6 @@ const Send = ({ className, size, color }) => (
   </svg>
 );
 
-Send.defaultProps = {
-  className: undefined,
-};
-
 Send.propTypes = {
   className: PropTypes.string,
   size: PropTypes.number.isRequired,

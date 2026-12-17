@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import SendRowWrapper from '../send-row-wrapper';
 
 export default class SendHexDataRow extends Component {
@@ -10,9 +11,7 @@ export default class SendHexDataRow extends Component {
     updateGas: PropTypes.func.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   onInput = (event) => {
     const { updateSendHexData, updateGas } = this.props;
@@ -23,7 +22,7 @@ export default class SendHexDataRow extends Component {
 
   render() {
     const { inError } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <SendRowWrapper

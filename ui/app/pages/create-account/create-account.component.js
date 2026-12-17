@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { Route, Routes, matchPath } from 'react-router-dom';
 
+import { I18nContext } from '../../contexts/i18n';
 import {
   NEW_ACCOUNT_ROUTE,
   IMPORT_ACCOUNT_ROUTE,
@@ -30,19 +31,19 @@ export default class CreateAccountPage extends Component {
           className={getClassNames(NEW_ACCOUNT_ROUTE)}
           onClick={() => navigate(NEW_ACCOUNT_ROUTE)}
         >
-          {this.context.t('create')}
+          {this.context('create')}
         </div>
         <div
           className={getClassNames(IMPORT_ACCOUNT_ROUTE)}
           onClick={() => navigate(IMPORT_ACCOUNT_ROUTE)}
         >
-          {this.context.t('import')}
+          {this.context('import')}
         </div>
         <div
           className={getClassNames(CONNECT_HARDWARE_ROUTE)}
           onClick={() => navigate(CONNECT_HARDWARE_ROUTE)}
         >
-          {this.context.t('hardware')}
+          {this.context('hardware')}
         </div>
       </div>
     );
@@ -52,9 +53,7 @@ export default class CreateAccountPage extends Component {
     return (
       <div className="new-account">
         <div className="new-account__header">
-          <div
-            className={`new-account__header ${this.context.t('newAccount')}`}
-          >
+          <div className={`new-account__header ${this.context('newAccount')}`}>
             {this.renderTabs()}
           </div>
         </div>
@@ -90,6 +89,4 @@ CreateAccountPage.propTypes = {
   navigate: PropTypes.func,
 };
 
-CreateAccountPage.contextTypes = {
-  t: PropTypes.func,
-};
+CreateAccountPage.contextType = I18nContext;

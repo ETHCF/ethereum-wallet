@@ -8,13 +8,18 @@ import {
   BUILT_IN_NETWORK_TYPES,
   HEGOTA_DEVNET_0,
 } from '../../../../../../app/scripts/controllers/network/enums';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
-import { DropdownMenuItem } from '../components/dropdown';
-import NetworkDropdownIcon from '../components/network-dropdown-icon';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import NetworkDropdown from '../network-dropdown';
 
+// The DOM reports a style as it parsed it, e.g. a hex color as rgb().
+function normalizeStyle(property, value) {
+  const element = document.createElement('div');
+  element.style[property] = value;
+  assert.ok(element.style[property], `unparsed ${property}: ${value}`);
+  return element.style[property];
+}
+
 describe('Network Dropdown', function () {
-  let wrapper;
   const createMockStore = configureMockStore([thunk]);
 
   describe('NetworkDropdown in appState is true', function () {
@@ -32,20 +37,37 @@ describe('Network Dropdown', function () {
     };
     const store = createMockStore(mockState);
 
+    let container;
+
+    const render = () =>
+      renderWithProvider(<NetworkDropdown />, store, {
+        t: (str) => str,
+        pathname: '/',
+      });
+
     beforeEach(function () {
-      wrapper = mountWithRouter(<NetworkDropdown store={store} />);
+      ({ container } = render());
     });
 
     const builtInCount = BUILT_IN_NETWORK_TYPES.length;
+    const items = () => [
+      ...container.querySelectorAll('li.dropdown-menu-item'),
+    ];
+    const names = () =>
+      [...container.querySelectorAll('.network-name-item')].map(
+        (item) => item.textContent,
+      );
+    // The colored circle NetworkDropdownIcon draws for an item.
+    const iconCircle = (item) =>
+      item.querySelector(
+        '.menu-icon-circle > div, .menu-icon-circle--active > div',
+      );
 
     it('renders every built-in network, the saved RPC and the custom RPC option', function () {
-      assert.equal(wrapper.find(DropdownMenuItem).length, builtInCount + 2);
+      assert.equal(items().length, builtInCount + 2);
     });
 
     it('lists the built-in networks in order, mainnets before testnets, with their colors', function () {
-      const names = wrapper
-        .find('.network-name-item')
-        .map((item) => item.text());
       const mainnets = BUILT_IN_NETWORK_TYPES.filter(
         (type) => !BUILT_IN_NETWORKS[type].testnet,
       );
@@ -54,51 +76,58 @@ describe('Network Dropdown', function () {
       );
       const ordered = [...mainnets, ...testnets];
       assert.deepEqual(
-        names.slice(0, builtInCount),
+        names().slice(0, builtInCount),
         ordered.map((type) => BUILT_IN_NETWORKS[type].name),
       );
-      assert.equal(names[0], 'Ethereum Mainnet');
+      assert.equal(names()[0], 'Ethereum Mainnet');
       ordered.forEach((type, index) => {
         assert.equal(
-          wrapper.find(NetworkDropdownIcon).at(index).prop('backgroundColor'),
-          BUILT_IN_NETWORKS[type].color,
+          iconCircle(items()[index]).style.background,
+          normalizeStyle('background', BUILT_IN_NETWORKS[type].color),
         );
       });
     });
 
     it('lists the Hegota devnet among the test networks without any setting', function () {
-      const names = wrapper
-        .find('.network-name-item')
-        .map((item) => item.text());
-      const hegota = names.indexOf(BUILT_IN_NETWORKS[HEGOTA_DEVNET_0].name);
-      assert.ok(hegota > names.indexOf('Sepolia'));
-      assert.equal(
-        wrapper.find(`[data-testid="network-dropdown-${HEGOTA_DEVNET_0}"]`)
-          .length > 0,
-        true,
+      const hegota = names().indexOf(BUILT_IN_NETWORKS[HEGOTA_DEVNET_0].name);
+      assert.ok(hegota > names().indexOf('Sepolia'));
+      assert.ok(
+        container.querySelector(
+          `[data-testid="network-dropdown-${HEGOTA_DEVNET_0}"]`,
+        ),
       );
     });
 
     it('offers Localhost 8545 only in test builds', function () {
-      assert.equal(
-        wrapper
-          .find('.network-name-item')
-          .filterWhere((item) => item.text() === 'Localhost 8545').length,
-        0,
-      );
+      assert.equal(names().includes('localhost'), false);
+
+      const inTest = process.env.IN_TEST;
+      process.env.IN_TEST = 'true';
+      try {
+        ({ container } = render());
+        assert.equal(names().includes('localhost'), true);
+      } finally {
+        if (inTest === undefined) {
+          delete process.env.IN_TEST;
+        } else {
+          process.env.IN_TEST = inTest;
+        }
+      }
     });
 
     it('checks dropdown for frequestRPCList from  state ', function () {
-      assert.equal(
-        wrapper.find(DropdownMenuItem).at(builtInCount).text(),
-        '✓http://localhost:7545',
-      );
+      assert.equal(items()[builtInCount].textContent, '✓http://localhost:7545');
     });
 
     it('shows the custom RPC option last', function () {
+      const customRpc = items()[builtInCount + 1];
       assert.equal(
-        wrapper.find(NetworkDropdownIcon).at(builtInCount).prop('innerBorder'),
-        '1px solid var(--color-border-muted)',
+        customRpc.querySelector('.network-name-item').textContent,
+        'customRPC',
+      );
+      assert.equal(
+        iconCircle(customRpc).style.border,
+        normalizeStyle('border', '1px solid var(--color-border-muted)'),
       );
     });
   });

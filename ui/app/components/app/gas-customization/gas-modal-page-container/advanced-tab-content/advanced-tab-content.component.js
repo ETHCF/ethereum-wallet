@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../../contexts/i18n';
 import AdvancedGasInputs from '../../advanced-gas-inputs';
 
 export default class AdvancedTabContent extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     updateCustomGasPrice: PropTypes.func,
@@ -23,7 +22,7 @@ export default class AdvancedTabContent extends Component {
     return (
       <div className="advanced-tab__transaction-data-summary">
         <div className="advanced-tab__transaction-data-summary__titles">
-          <span>{this.context.t('newTransactionFee')}</span>
+          <span>{this.context('newTransactionFee')}</span>
         </div>
         <div className="advanced-tab__transaction-data-summary__container">
           <div className="advanced-tab__transaction-data-summary__fee">

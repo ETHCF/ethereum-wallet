@@ -1,10 +1,11 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
 import Welcome from '..';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 
 describe('Welcome', function () {
   const mockStore = {
@@ -18,15 +19,15 @@ describe('Welcome', function () {
       navigate: sinon.spy(),
     };
 
-    const wrapper = mountWithRouter(
+    const { container } = renderWithProvider(
       <Welcome.WrappedComponent {...props} />,
       store,
+      { t: (str) => str, pathname: '/' },
     );
 
-    const getStartedButton = wrapper.find(
-      '.btn-primary.first-time-flow__button',
+    fireEvent.click(
+      container.querySelector('.btn-primary.first-time-flow__button'),
     );
-    getStartedButton.simulate('click');
     assert.equal(
       props.navigate.getCall(0).args[0],
       '/initialize/select-action',

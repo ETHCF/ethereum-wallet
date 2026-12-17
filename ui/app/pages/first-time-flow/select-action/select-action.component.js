@@ -3,6 +3,7 @@ import React, { PureComponent } from 'react';
 
 import Button from '../../../components/ui/button';
 import MetaFoxLogo from '../../../components/ui/metafox-logo';
+import { I18nContext } from '../../../contexts/i18n';
 import {
   INITIALIZE_CREATE_PASSWORD_ROUTE,
   INITIALIZE_IMPORT_WITH_SEED_PHRASE_ROUTE,
@@ -16,9 +17,7 @@ export default class SelectAction extends PureComponent {
     nextRoute: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   componentDidMount() {
     const { navigate, isInitialized, nextRoute } = this.props;
@@ -39,7 +38,7 @@ export default class SelectAction extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div className="select-action">

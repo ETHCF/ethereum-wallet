@@ -13,6 +13,7 @@ import PostQuantumPrompt, {
 import TransactionList from '../../components/app/transaction-list';
 import { EthOverview } from '../../components/app/wallet-overview';
 import { Tabs, Tab } from '../../components/ui/tabs';
+import { I18nContext } from '../../contexts/i18n';
 import {
   ASSET_ROUTE,
   RESTORE_VAULT_ROUTE,
@@ -61,9 +62,7 @@ function getRedirectRoute({
 }
 
 export default class Home extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -126,7 +125,7 @@ export default class Home extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       defaultHomeActiveTabName,
       useNftDetection,

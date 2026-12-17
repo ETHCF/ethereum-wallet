@@ -1,26 +1,23 @@
 import assert from 'assert';
-import { mount } from 'enzyme';
-import PropTypes from 'prop-types';
 import React from 'react';
 
 import en from '../../../../../../app/_locales/en/messages.json';
 import hu from '../../../../../../app/_locales/hu/messages.json';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import { getMessage } from '../../../../helpers/utils/i18n-helper';
 import SelectHardware from '../select-hardware';
 
 function render(messages) {
-  return mount(
+  return renderWithProvider(
     <SelectHardware
       connectToHardwareWallet={() => undefined}
       browserSupported
     />,
+    undefined,
     {
-      context: {
-        t: (key, ...args) =>
-          getMessage('xx', messages, key, ...args) ||
-          getMessage('en', en, key, ...args),
-      },
-      childContextTypes: { t: PropTypes.func },
+      t: (key, ...args) =>
+        getMessage('xx', messages, key, ...args) ||
+        getMessage('en', en, key, ...args),
     },
   );
 }
@@ -32,23 +29,34 @@ describe('SelectHardware', function () {
     ['Hungarian', hu],
   ]) {
     it(`links to both hardware wallet stores in ${name}`, function () {
-      const wrapper = render(messages);
-      const links = wrapper.find('.hw-connect__get-hw__msg a');
+      const { container } = render(messages);
+      const message = container.querySelector('div.hw-connect__get-hw__msg');
+      const links = Array.from(message.querySelectorAll('a'));
       assert.deepEqual(
-        links.map((link) => [link.text(), link.prop('href')]),
+        links.map((link) => [link.textContent, link.getAttribute('href')]),
         [
           ['Trezor', 'https://shop.trezor.io/'],
           ['Ledger', 'https://shop.ledger.com/'],
         ],
       );
       for (const link of links) {
-        assert.equal(link.props.rel, 'noopener noreferrer');
+        assert.equal(link.getAttribute('rel'), 'noopener noreferrer');
       }
-      assert.equal(
-        wrapper.find('[dangerouslySetInnerHTML]').length,
-        0,
-        'renders no raw HTML',
-      );
+      // The links are substituted as elements, not stringified.
+      assert.doesNotMatch(message.textContent, /\[object Object\]/u);
     });
   }
+
+  it('renders markup in a translation as text, not as HTML', function () {
+    const { container } = render({
+      orderOneHere: { message: '<img src="x" onerror="alert(1)">$1 $2' },
+    });
+    const message = container.querySelector('div.hw-connect__get-hw__msg');
+    assert.equal(message.querySelector('img'), null);
+    assert.match(
+      message.textContent,
+      /^\s*<img src="x" onerror="alert\(1\)">/u,
+    );
+    assert.equal(message.querySelectorAll('a').length, 2);
+  });
 });

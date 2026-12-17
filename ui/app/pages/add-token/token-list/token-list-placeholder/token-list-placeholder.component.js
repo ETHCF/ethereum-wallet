@@ -1,20 +1,18 @@
-import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import Button from '../../../../components/ui/button';
+import { I18nContext } from '../../../../contexts/i18n';
 import { getHelpUrl } from '../../../../helpers/constants/help';
 
 export default class TokenListPlaceholder extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     return (
       <div className="token-list-placeholder">
         <img src="images/tokensearch.svg" />
         <div className="token-list-placeholder__text">
-          {this.context.t('addAcquiredTokens')}
+          {this.context('addAcquiredTokens')}
         </div>
         <Button
           type="link"
@@ -23,7 +21,7 @@ export default class TokenListPlaceholder extends Component {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {this.context.t('learnMore')}
+          {this.context('learnMore')}
         </Button>
       </div>
     );

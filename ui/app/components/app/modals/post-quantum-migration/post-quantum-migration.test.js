@@ -1,8 +1,6 @@
 import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
-import React, { act } from 'react';
-import { Provider } from 'react-redux';
+import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
@@ -205,71 +203,48 @@ describe('Post-quantum migration', function () {
     });
 
     it('lists the canary step when the setting is on', async function () {
-      const store = configureMockStore([thunk])(
-        walletState({ usePostQuantumCanary: true }),
-      );
-      const wrapper = mount(
-        <Provider store={store}>
-          <PostQuantumMigrationModal />
-        </Provider>,
-      );
-      await act(async () => {
-        await new Promise((resolve) => setImmediate(resolve));
+      const { findByTestId, getByTestId } = render({
+        usePostQuantumCanary: true,
       });
-      wrapper.update();
-      assert.equal(
-        wrapper.find('li[data-testid="post-quantum-step-canary"]').length,
-        1,
-      );
+      await findByTestId('post-quantum-key-hash');
+      assert.equal(getByTestId('post-quantum-step-canary').tagName, 'LI');
     });
 
     it('migrates only after the checks passed and the account name is typed', async function () {
-      const store = configureMockStore([thunk])(
-        walletState({
-          postQuantumMigration: {
-            [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
-          },
-        }),
-      );
-      const wrapper = mount(
-        <Provider store={store}>
-          <PostQuantumMigrationModal />
-        </Provider>,
-      );
-      await act(async () => {
-        await new Promise((resolve) => setImmediate(resolve));
+      const { findByTestId, getByTestId, queryByTestId, container } = render({
+        postQuantumMigration: {
+          [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
+        },
       });
-      wrapper.update();
+      await findByTestId('post-quantum-key-hash');
       assert.equal(
-        wrapper
-          .find('[data-testid="post-quantum-step-contracts"]')
-          .prop('data-state'),
+        getByTestId('post-quantum-step-contracts').getAttribute('data-state'),
         'done',
       );
       // The canary setting is off and these checks ran without one.
-      assert.equal(
-        wrapper.find('[data-testid="post-quantum-step-canary"]').length,
-        0,
-      );
+      assert.equal(queryByTestId('post-quantum-step-canary'), null);
       const migrateButton = () =>
-        wrapper.find('button.modal-container__footer-button').last();
+        [
+          ...container.querySelectorAll(
+            'button.modal-container__footer-button',
+          ),
+        ].pop();
       const type = (value) =>
-        wrapper
-          .find('input[data-testid="post-quantum-confirmation"]')
-          .simulate('change', { target: { value } });
+        fireEvent.change(getByTestId('post-quantum-confirmation'), {
+          target: { value },
+        });
 
-      assert.equal(migrateButton().text(), '[postQuantumMigrateNow]');
-      assert.equal(migrateButton().prop('disabled'), true);
+      assert.equal(migrateButton().textContent, '[postQuantumMigrateNow]');
+      assert.equal(migrateButton().disabled, true);
       type('Account 2');
-      assert.equal(migrateButton().prop('disabled'), true);
+      assert.equal(migrateButton().disabled, true);
       type('Account 1');
-      assert.equal(migrateButton().prop('disabled'), false);
+      assert.equal(migrateButton().disabled, false);
 
-      await act(async () => {
-        migrateButton().simulate('click');
-        await new Promise((resolve) => setImmediate(resolve));
-      });
-      assert.ok(background.completePostQuantumMigration.calledOnce);
+      fireEvent.click(migrateButton());
+      await waitFor(() =>
+        assert.ok(background.completePostQuantumMigration.calledOnce),
+      );
       assert.equal(
         background.completePostQuantumMigration.firstCall.args[0],
         ACCOUNT,
@@ -321,43 +296,32 @@ describe('Post-quantum migration', function () {
     it('shows the migration running, not the safety checks again, after Migrate is clicked', async function () {
       // The background answers only when the migration ends.
       background.completePostQuantumMigration = sinon.stub();
-      const store = configureMockStore([thunk])(
-        walletState({
-          postQuantumMigration: {
-            [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
-          },
-        }),
-      );
-      const wrapper = mount(
-        <Provider store={store}>
-          <PostQuantumMigrationModal />
-        </Provider>,
-      );
-      await act(async () => {
-        await new Promise((resolve) => setImmediate(resolve));
+      const { findByTestId, getByTestId, queryByTestId, container } = render({
+        postQuantumMigration: {
+          [ACCOUNT]: { step: 'confirm', ready: true, keyHash: KEY_HASH },
+        },
       });
-      wrapper.update();
-      wrapper
-        .find('input[data-testid="post-quantum-confirmation"]')
-        .simulate('change', { target: { value: 'Account 1' } });
+      await findByTestId('post-quantum-key-hash');
+      fireEvent.change(getByTestId('post-quantum-confirmation'), {
+        target: { value: 'Account 1' },
+      });
       const button = () =>
-        wrapper.find('button.modal-container__footer-button').last();
-      await act(async () => {
-        button().simulate('click');
-        await new Promise((resolve) => setImmediate(resolve));
-      });
-      wrapper.update();
-      assert.equal(button().text(), '[postQuantumMigrating]');
-      assert.equal(button().prop('disabled'), true);
-      assert.equal(
-        wrapper.find('[data-testid="post-quantum-status"]').exists(),
-        true,
+        [
+          ...container.querySelectorAll(
+            'button.modal-container__footer-button',
+          ),
+        ].pop();
+      fireEvent.click(button());
+      await waitFor(() =>
+        assert.equal(button().textContent, '[postQuantumMigrating]'),
       );
-      assert.equal(wrapper.text().includes('[postQuantumRunChecks]'), false);
+      assert.equal(button().disabled, true);
+      assert.ok(getByTestId('post-quantum-status'));
       assert.equal(
-        wrapper.find('input[data-testid="post-quantum-confirmation"]').exists(),
+        container.textContent.includes('[postQuantumRunChecks]'),
         false,
       );
+      assert.equal(queryByTestId('post-quantum-confirmation'), null);
 
       // As the background reports the migration step, it stays "Migrating".
       const progress = displayedProgress(

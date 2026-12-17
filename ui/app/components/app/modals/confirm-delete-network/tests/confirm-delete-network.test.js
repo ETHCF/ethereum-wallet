@@ -1,54 +1,51 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import ConfirmDeleteNetwork from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Confirm Delete Network', function () {
-  let wrapper;
-
-  const props = {
-    hideModal: sinon.spy(),
-    delRpcTarget: sinon.stub().resolves(),
-    onConfirm: sinon.spy(),
-    target: '',
-  };
+  let props;
 
   beforeEach(function () {
-    wrapper = mount(<ConfirmDeleteNetwork.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    props = {
+      hideModal: sinon.spy(),
+      delRpcTarget: sinon.stub().resolves(),
+      onConfirm: sinon.spy(),
+      target: '',
+    };
   });
 
-  afterEach(function () {
-    props.hideModal.resetHistory();
-    props.delRpcTarget.resetHistory();
-    props.onConfirm.resetHistory();
-  });
+  const render = () =>
+    renderWithProvider(
+      <ConfirmDeleteNetwork.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str },
+    );
 
   it('clicks cancel to hide modal', function () {
-    const cancelButton = wrapper.find(
-      '.button.btn-default.modal-container__footer-button',
+    const { container } = render();
+    fireEvent.click(
+      container.querySelector(
+        '.button.btn-default.modal-container__footer-button',
+      ),
     );
-    cancelButton.simulate('click');
 
     assert(props.hideModal.calledOnce);
   });
 
-  it('clicks delete to delete the target and hides modal', function () {
-    const deleteButton = wrapper.find(
-      '.button.btn-danger.modal-container__footer-button',
+  it('clicks delete to delete the target and hides modal', async function () {
+    const { container } = render();
+    fireEvent.click(
+      container.querySelector(
+        '.button.btn-danger.modal-container__footer-button',
+      ),
     );
 
-    deleteButton.simulate('click');
-
-    setImmediate(() => {
-      assert(props.delRpcTarget.calledOnce);
-      assert(props.hideModal.calledOnce);
-      assert(props.onConfirm.calledOnce);
-    });
+    await waitFor(() => assert(props.hideModal.calledOnce));
+    assert(props.delRpcTarget.calledOnce);
+    assert(props.onConfirm.calledOnce);
   });
 });

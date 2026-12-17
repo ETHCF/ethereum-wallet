@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
 import Button from '../../../../components/ui/button';
+import { I18nContext } from '../../../../contexts/i18n';
 import {
   INITIALIZE_END_OF_FLOW_ROUTE,
   INITIALIZE_SEED_PHRASE_ROUTE,
@@ -13,9 +14,7 @@ import DraggableSeed from './draggable-seed.component';
 const EMPTY_SEEDS = Array(12).fill(null);
 
 export default class ConfirmSeedPhrase extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     seedPhrase: '',
@@ -120,7 +119,7 @@ export default class ConfirmSeedPhrase extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { navigate } = this.props;
     const { selectedSeedIndices, sortedSeedWords, draggingSeedIndex } =
       this.state;

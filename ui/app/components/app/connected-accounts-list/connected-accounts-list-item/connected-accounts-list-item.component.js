@@ -2,12 +2,11 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Identicon from '../../../ui/identicon';
 
 export default class ConnectedAccountsListItem extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     address: PropTypes.string.isRequired,

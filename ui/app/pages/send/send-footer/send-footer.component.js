@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import PageContainerFooter from '../../../components/ui/page-container/page-container-footer';
+import { I18nContext } from '../../../contexts/i18n';
 import { CONFIRM_TRANSACTION_ROUTE } from '../../../helpers/constants/routes';
 
 export default class SendFooter extends Component {
@@ -30,9 +31,7 @@ export default class SendFooter extends Component {
     mostRecentOverviewPage: PropTypes.string.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   onCancel() {
     const { clearSend, navigate, mostRecentOverviewPage } = this.props;

@@ -40,10 +40,4 @@ Tab.propTypes = {
   tabIndex: PropTypes.number, // required, but added using React.cloneElement
 };
 
-Tab.defaultProps = {
-  activeClassName: undefined,
-  className: undefined,
-  onClick: undefined,
-};
-
 export default Tab;

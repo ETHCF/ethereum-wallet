@@ -1,9 +1,10 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import sinon from 'sinon';
 
 import EndOfFlowScreen from '..';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import { DEFAULT_ROUTE } from '../../../../helpers/constants/routes';
 
 describe('End of Flow Screen', function () {
@@ -11,18 +12,18 @@ describe('End of Flow Screen', function () {
     navigate: sinon.spy(),
   };
 
-  it('should navigate to the default route on click', function (done) {
-    const wrapper = mountWithRouter(
+  it('should navigate to the default route on click', async function () {
+    const { container } = renderWithProvider(
       <EndOfFlowScreen.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str, pathname: '/' },
     );
-    const endOfFlowButton = wrapper.find(
-      '.btn-primary.first-time-flow__button',
+    fireEvent.click(
+      container.querySelector('.btn-primary.first-time-flow__button'),
     );
-    endOfFlowButton.simulate('click');
 
-    setImmediate(() => {
-      assert(props.navigate.calledOnceWithExactly(DEFAULT_ROUTE));
-      done();
-    });
+    await waitFor(() =>
+      assert(props.navigate.calledOnceWithExactly(DEFAULT_ROUTE)),
+    );
   });
 });

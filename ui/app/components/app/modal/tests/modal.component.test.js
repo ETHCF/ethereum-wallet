@@ -1,25 +1,24 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { mount, shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import Button from '../../../ui/button';
 import Modal from '../modal.component';
 
 describe('Modal Component', function () {
   it('should render a modal with a submit button', function () {
-    const wrapper = shallow(<Modal />);
+    const { container } = render(<Modal />);
 
-    assert.equal(wrapper.find('.modal-container').length, 1);
-    const buttons = wrapper.find(Button);
+    assert.equal(container.querySelectorAll('.modal-container').length, 1);
+    const buttons = container.querySelectorAll('button');
     assert.equal(buttons.length, 1);
-    assert.equal(buttons.at(0).props().type, 'secondary');
+    assert.ok(buttons[0].classList.contains('btn-secondary'));
   });
 
   it('should render a modal with a cancel and a submit button', function () {
     const handleCancel = sinon.spy();
     const handleSubmit = sinon.spy();
-    const wrapper = shallow(
+    const { getAllByRole } = render(
       <Modal
         onCancel={handleCancel}
         cancelText="Cancel"
@@ -28,26 +27,25 @@ describe('Modal Component', function () {
       />,
     );
 
-    const buttons = wrapper.find(Button);
+    const buttons = getAllByRole('button');
     assert.equal(buttons.length, 2);
-    const cancelButton = buttons.at(0);
-    const submitButton = buttons.at(1);
+    const [cancelButton, submitButton] = buttons;
 
-    assert.equal(cancelButton.props().type, 'default');
-    assert.equal(cancelButton.props().children, 'Cancel');
+    assert.ok(cancelButton.classList.contains('btn-default'));
+    assert.equal(cancelButton.textContent, 'Cancel');
     assert.equal(handleCancel.callCount, 0);
-    cancelButton.simulate('click');
+    fireEvent.click(cancelButton);
     assert.equal(handleCancel.callCount, 1);
 
-    assert.equal(submitButton.props().type, 'secondary');
-    assert.equal(submitButton.props().children, 'Submit');
+    assert.ok(submitButton.classList.contains('btn-secondary'));
+    assert.equal(submitButton.textContent, 'Submit');
     assert.equal(handleSubmit.callCount, 0);
-    submitButton.simulate('click');
+    fireEvent.click(submitButton);
     assert.equal(handleSubmit.callCount, 1);
   });
 
   it('should render a modal with different button types', function () {
-    const wrapper = shallow(
+    const { getAllByRole } = render(
       <Modal
         onCancel={() => undefined}
         cancelText="Cancel"
@@ -58,16 +56,16 @@ describe('Modal Component', function () {
       />,
     );
 
-    const buttons = wrapper.find(Button);
+    const buttons = getAllByRole('button');
     assert.equal(buttons.length, 2);
-    assert.equal(buttons.at(0).props().type, 'secondary');
-    assert.equal(buttons.at(1).props().type, 'primary');
+    assert.ok(buttons[0].classList.contains('btn-secondary'));
+    assert.ok(buttons[1].classList.contains('btn-primary'));
   });
 
   it('should render a modal with a header', function () {
     const handleCancel = sinon.spy();
     const handleSubmit = sinon.spy();
-    const wrapper = shallow(
+    const { container } = render(
       <Modal
         onCancel={handleCancel}
         cancelText="Cancel"
@@ -79,12 +77,12 @@ describe('Modal Component', function () {
     );
 
     assert.equal(
-      wrapper.find('.modal-container__header-text').text(),
+      container.querySelector('.modal-container__header-text').textContent,
       'My Header',
     );
     assert.equal(handleCancel.callCount, 0);
     assert.equal(handleSubmit.callCount, 0);
-    wrapper.find('.modal-container__header-close').simulate('click');
+    fireEvent.click(container.querySelector('.modal-container__header-close'));
     assert.equal(handleCancel.callCount, 1);
     assert.equal(handleSubmit.callCount, 0);
   });
@@ -92,7 +90,7 @@ describe('Modal Component', function () {
   it('should disable the submit button if submitDisabled is true', function () {
     const handleCancel = sinon.spy();
     const handleSubmit = sinon.spy();
-    const wrapper = mount(
+    const { getAllByRole } = render(
       <Modal
         onCancel={handleCancel}
         cancelText="Cancel"
@@ -104,18 +102,17 @@ describe('Modal Component', function () {
       />,
     );
 
-    const buttons = wrapper.find(Button);
+    const buttons = getAllByRole('button');
     assert.equal(buttons.length, 2);
-    const cancelButton = buttons.at(0);
-    const submitButton = buttons.at(1);
+    const [cancelButton, submitButton] = buttons;
 
     assert.equal(handleCancel.callCount, 0);
-    cancelButton.simulate('click');
+    fireEvent.click(cancelButton);
     assert.equal(handleCancel.callCount, 1);
 
-    assert.equal(submitButton.props().disabled, true);
+    assert.equal(submitButton.disabled, true);
     assert.equal(handleSubmit.callCount, 0);
-    submitButton.simulate('click');
+    fireEvent.click(submitButton);
     assert.equal(handleSubmit.callCount, 0);
   });
 });

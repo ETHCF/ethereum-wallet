@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import Button from '../../ui/button';
 import RecipientGroup from './recipient-group/recipient-group.component';
 
@@ -14,16 +15,14 @@ export default class ContactList extends PureComponent {
     selectedAddress: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     isShowingAllRecent: false,
   };
 
   renderRecents() {
-    const { t } = this.context;
+    const t = this.context;
     const { isShowingAllRecent } = this.state;
     const nonContacts = this.props.searchForRecents();
 

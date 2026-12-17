@@ -26,7 +26,7 @@ const typeHash = {
 // link to be followable.
 const Button = ({
   type,
-  submit,
+  submit = false,
   large,
   children,
   icon,
@@ -62,10 +62,6 @@ Button.propTypes = {
   className: PropTypes.string,
   children: PropTypes.node,
   icon: PropTypes.node,
-};
-
-Button.defaultProps = {
-  submit: false,
 };
 
 export default Button;

@@ -1,9 +1,10 @@
+import { act, fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import React, { act } from 'react';
+import React from 'react';
 import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
-import { mountWithRouter } from '../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 import ConfirmDecryptMessage from '../confirm-decrypt-message.component';
 
 const ADDRESS = '0xd8f6a2ffb0fc5952d16c9768b71cfd35b6399aa5';
@@ -32,8 +33,8 @@ describe('ConfirmDecryptMessage', function () {
     },
   };
 
-  const mountPage = (decryptMessageInline) =>
-    mountWithRouter(
+  const renderPage = (decryptMessageInline) =>
+    renderWithProvider(
       <ConfirmDecryptMessage
         txData={txData}
         domainMetadata={{
@@ -44,47 +45,61 @@ describe('ConfirmDecryptMessage', function () {
         decryptMessageInline={decryptMessageInline}
       />,
       store,
+      { t: (str) => str, pathname: '/' },
     );
 
   it('shows the encrypted message until it is decrypted inline', async function () {
-    const wrapper = mountPage(sinon.stub().resolves({ rawData: 'plaintext' }));
+    const { container } = renderPage(
+      sinon.stub().resolves({ rawData: 'plaintext' }),
+    );
     const text = () =>
-      wrapper.find('.request-decrypt-message__message-text').text();
+      container.querySelector('.request-decrypt-message__message-text')
+        .textContent;
 
     assert.equal(text(), 'ciphertext');
     assert.equal(
-      wrapper.find('.request-decrypt-message__message-copy').length,
+      container.querySelectorAll('.request-decrypt-message__message-copy')
+        .length,
       0,
     );
 
-    wrapper.find('.request-decrypt-message__message-lock').simulate('click');
+    fireEvent.click(
+      container.querySelector('.request-decrypt-message__message-lock'),
+    );
     await flush();
-    wrapper.update();
 
     assert.equal(text(), 'plaintext');
     assert.equal(
-      wrapper.find('.request-decrypt-message__message-copy').length,
+      container.querySelectorAll('.request-decrypt-message__message-copy')
+        .length,
       1,
     );
     assert.equal(
-      wrapper.find('.request-decrypt-message__message-lock--pressed').length,
+      container.querySelectorAll(
+        '.request-decrypt-message__message-lock--pressed',
+      ).length,
       2,
     );
   });
 
   it('shows the error when inline decryption fails', async function () {
-    const wrapper = mountPage(sinon.stub().resolves({ error: 'bad key' }));
+    const { container } = renderPage(
+      sinon.stub().resolves({ error: 'bad key' }),
+    );
 
-    wrapper.find('.request-decrypt-message__message-lock').simulate('click');
+    fireEvent.click(
+      container.querySelector('.request-decrypt-message__message-lock'),
+    );
     await flush();
-    wrapper.update();
 
     assert.equal(
-      wrapper.find('.request-decrypt-message__message-text').text(),
-      '[decryptInlineError]',
+      container.querySelector('.request-decrypt-message__message-text')
+        .textContent,
+      'decryptInlineError',
     );
     assert.equal(
-      wrapper.find('.request-decrypt-message__message-copy').length,
+      container.querySelectorAll('.request-decrypt-message__message-copy')
+        .length,
       0,
     );
   });

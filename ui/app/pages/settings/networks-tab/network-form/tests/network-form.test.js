@@ -1,14 +1,15 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 import NetworkForm from '../network-form.component';
 
 describe('NetworkForm', function () {
-  const mountForm = (props = {}) => {
+  const renderForm = (props = {}) => {
     const setRpcTarget = sinon.spy();
-    const wrapper = mount(
+    const result = renderWithProvider(
       <NetworkForm
         editRpc={sinon.spy()}
         showConfirmDeleteNetworkModal={sinon.spy()}
@@ -18,60 +19,65 @@ describe('NetworkForm', function () {
         networksTabIsInAddMode
         {...props}
       />,
-      { context: { t: (key) => key } },
+      undefined,
+      { t: (key) => key },
     );
-    return { wrapper, setRpcTarget };
+    return { ...result, setRpcTarget };
   };
 
-  const type = (wrapper, id, value) =>
-    wrapper.find(`input#${id}`).simulate('change', { target: { value } });
-  const saveButton = (wrapper) => wrapper.find('Button').last();
-  const confirmBox = (wrapper) =>
-    wrapper.find('[data-testid="network-form-local-confirm"]');
+  const type = ({ container }, id, value) =>
+    fireEvent.change(container.querySelector(`input#${id}`), {
+      target: { value },
+    });
+  const saveButton = ({ getByRole }) => getByRole('button', { name: 'save' });
+  const confirmBox = ({ queryByTestId }) =>
+    queryByTestId('network-form-local-confirm');
 
   it('adds http://localhost:8545 only once the user confirms it', function () {
-    const { wrapper, setRpcTarget } = mountForm();
-    type(wrapper, 'rpc-url', 'http://localhost:8545');
-    type(wrapper, 'chainId', '0x539');
+    const form = renderForm();
+    type(form, 'rpc-url', 'http://localhost:8545');
+    type(form, 'chainId', '0x539');
 
-    assert.equal(confirmBox(wrapper).length, 1);
-    assert.equal(saveButton(wrapper).prop('disabled'), true);
-    wrapper.instance().onSubmit();
-    assert.equal(setRpcTarget.called, false);
+    assert.ok(confirmBox(form));
+    assert.equal(saveButton(form).disabled, true);
+    fireEvent.click(saveButton(form));
+    assert.equal(form.setRpcTarget.called, false);
 
-    confirmBox(wrapper).simulate('change', { target: { checked: true } });
-    assert.equal(saveButton(wrapper).prop('disabled'), false);
-    saveButton(wrapper).simulate('click');
-    assert.equal(setRpcTarget.firstCall.args[0], 'http://localhost:8545');
+    fireEvent.click(confirmBox(form));
+    assert.equal(confirmBox(form).checked, true);
+    assert.equal(saveButton(form).disabled, false);
+    fireEvent.click(saveButton(form));
+    assert.equal(form.setRpcTarget.firstCall.args[0], 'http://localhost:8545');
   });
 
   it('asks again after the RPC URL changes', function () {
-    const { wrapper } = mountForm();
-    type(wrapper, 'rpc-url', 'http://localhost:8545');
-    type(wrapper, 'chainId', '0x539');
-    confirmBox(wrapper).simulate('change', { target: { checked: true } });
-    type(wrapper, 'rpc-url', 'http://127.0.0.1:8545');
-    assert.equal(confirmBox(wrapper).prop('checked'), false);
-    assert.equal(saveButton(wrapper).prop('disabled'), true);
+    const form = renderForm();
+    type(form, 'rpc-url', 'http://localhost:8545');
+    type(form, 'chainId', '0x539');
+    fireEvent.click(confirmBox(form));
+    assert.equal(confirmBox(form).checked, true);
+    type(form, 'rpc-url', 'http://127.0.0.1:8545');
+    assert.equal(confirmBox(form).checked, false);
+    assert.equal(saveButton(form).disabled, true);
   });
 
   it('does not ask about remote networks', function () {
-    const { wrapper } = mountForm();
-    type(wrapper, 'rpc-url', 'https://rpc.example');
-    type(wrapper, 'chainId', '0x89');
-    assert.equal(confirmBox(wrapper).length, 0);
-    assert.equal(saveButton(wrapper).prop('disabled'), false);
+    const form = renderForm();
+    type(form, 'rpc-url', 'https://rpc.example');
+    type(form, 'chainId', '0x89');
+    assert.equal(confirmBox(form), null);
+    assert.equal(saveButton(form).disabled, false);
   });
 
   it('does not ask again when editing a saved local network', function () {
-    const { wrapper } = mountForm({
+    const form = renderForm({
       networksTabIsInAddMode: false,
       rpcUrl: 'http://localhost:8545',
       chainId: '0x539',
       networkName: 'Local',
     });
-    type(wrapper, 'network-name', 'Local node');
-    assert.equal(confirmBox(wrapper).length, 0);
-    assert.equal(saveButton(wrapper).prop('disabled'), false);
+    type(form, 'network-name', 'Local node');
+    assert.equal(confirmBox(form), null);
+    assert.equal(saveButton(form).disabled, false);
   });
 });

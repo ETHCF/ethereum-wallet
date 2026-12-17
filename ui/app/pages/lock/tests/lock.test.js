@@ -1,37 +1,39 @@
+import { waitFor } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import sinon from 'sinon';
 
 import Lock from '..';
-import { mountWithRouter } from '../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 
 describe('Lock', function () {
+  const render = (props) =>
+    renderWithProvider(<Lock.WrappedComponent {...props} />, undefined, {
+      t: (str) => str,
+      pathname: '/',
+    });
+
   it('navigates to the default route when isUnlocked false', function () {
     const props = {
       isUnlocked: false,
       navigate: sinon.spy(),
     };
 
-    mountWithRouter(<Lock.WrappedComponent {...props} />);
+    render(props);
 
     assert.equal(props.navigate.getCall(0).args[0], '/');
   });
 
-  it('locks and navigates to the default route when isUnlocked true', function (done) {
+  it('locks and navigates to the default route when isUnlocked true', async function () {
     const props = {
       isUnlocked: true,
-      lockEcfWallet: sinon.stub(),
+      lockEcfWallet: sinon.stub().resolves(),
       navigate: sinon.spy(),
     };
 
-    props.lockEcfWallet.resolves();
-
-    mountWithRouter(<Lock.WrappedComponent {...props} />);
+    render(props);
 
     assert(props.lockEcfWallet.calledOnce);
-    setImmediate(() => {
-      assert.equal(props.navigate.getCall(0).args[0], '/');
-      done();
-    });
+    await waitFor(() => assert.equal(props.navigate.getCall(0).args[0], '/'));
   });
 });

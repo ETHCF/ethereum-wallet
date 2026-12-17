@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Modal from '../../modal';
 
 export default class TransactionConfirmed extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     onSubmit: PropTypes.func,
@@ -24,7 +23,7 @@ export default class TransactionConfirmed extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <Modal onSubmit={this.handleSubmit} submitText={t('ok')}>

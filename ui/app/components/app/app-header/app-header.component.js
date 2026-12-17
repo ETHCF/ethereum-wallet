@@ -2,6 +2,7 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { DEFAULT_ROUTE } from '../../../helpers/constants/routes';
 import Identicon from '../../ui/identicon';
 import MetaFoxLogo from '../../ui/metafox-logo';
@@ -22,9 +23,7 @@ export default class AppHeader extends PureComponent {
     disabled: PropTypes.bool,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   handleNetworkIndicatorClick(event) {
     event.preventDefault();

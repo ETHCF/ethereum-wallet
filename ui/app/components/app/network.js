@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import { BUILT_IN_NETWORKS } from '../../../../app/scripts/controllers/network/enums';
+import { I18nContext } from '../../contexts/i18n';
 import { getNetworkDisplayName } from '../../helpers/utils/network-display';
 import NetworkDropdownIcon from './dropdowns/components/network-dropdown-icon';
 
@@ -36,9 +37,7 @@ NetworkIndicator.propTypes = {
 };
 
 export default class Network extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     network: PropTypes.string.isRequired,
@@ -52,7 +51,7 @@ export default class Network extends Component {
   };
 
   renderIcon() {
-    const { t } = this.context;
+    const t = this.context;
     const { network: networkNumber, onClick, provider } = this.props;
     const loading = networkNumber === 'loading';
 
@@ -84,7 +83,7 @@ export default class Network extends Component {
 
   render() {
     const { disabled, onClick, provider } = this.props;
-    const networkName = getNetworkDisplayName(provider, this.context.t);
+    const networkName = getNetworkDisplayName(provider, this.context);
 
     return (
       <NetworkIndicator

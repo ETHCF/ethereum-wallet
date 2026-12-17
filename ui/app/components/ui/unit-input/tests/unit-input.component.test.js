@@ -1,6 +1,6 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow, mount } from 'enzyme';
-import React, { act } from 'react';
+import React from 'react';
 import sinon from 'sinon';
 
 import UnitInput from '../unit-input.component';
@@ -8,92 +8,85 @@ import UnitInput from '../unit-input.component';
 describe('UnitInput Component', function () {
   describe('rendering', function () {
     it('should render properly without a suffix', function () {
-      const wrapper = shallow(<UnitInput />);
+      const { container } = render(<UnitInput />);
 
-      assert.ok(wrapper);
-      assert.equal(wrapper.find('.unit-input__suffix').length, 0);
+      assert.ok(container.querySelector('.unit-input'));
+      assert.equal(container.querySelectorAll('.unit-input__suffix').length, 0);
     });
 
     it('should render properly with a suffix', function () {
-      const wrapper = shallow(<UnitInput suffix="ETH" />);
+      const { container } = render(<UnitInput suffix="ETH" />);
 
-      assert.ok(wrapper);
-      assert.equal(wrapper.find('.unit-input__suffix').length, 1);
-      assert.equal(wrapper.find('.unit-input__suffix').text(), 'ETH');
+      const suffixes = container.querySelectorAll('.unit-input__suffix');
+      assert.equal(suffixes.length, 1);
+      assert.equal(suffixes[0].textContent, 'ETH');
     });
 
     it('should render properly with a child component', function () {
-      const wrapper = shallow(
+      const { container } = render(
         <UnitInput>
           <div className="testing">TESTCOMPONENT</div>
         </UnitInput>,
       );
 
-      assert.ok(wrapper);
-      assert.equal(wrapper.find('.testing').length, 1);
-      assert.equal(wrapper.find('.testing').text(), 'TESTCOMPONENT');
+      const children = container.querySelectorAll('.testing');
+      assert.equal(children.length, 1);
+      assert.equal(children[0].textContent, 'TESTCOMPONENT');
     });
 
     it('should render with an error class when props.error === true', function () {
-      const wrapper = shallow(<UnitInput error />);
+      const { container } = render(<UnitInput error />);
 
-      assert.ok(wrapper);
-      assert.equal(wrapper.find('.unit-input--error').length, 1);
+      assert.equal(container.querySelectorAll('.unit-input--error').length, 1);
     });
   });
 
   describe('handling actions', function () {
     const handleChangeSpy = sinon.spy();
-    const handleBlurSpy = sinon.spy();
 
     afterEach(function () {
       handleChangeSpy.resetHistory();
-      handleBlurSpy.resetHistory();
     });
 
     it('should focus the input on component click', function () {
-      const wrapper = mount(<UnitInput />);
+      const { container } = render(<UnitInput />);
 
-      assert.ok(wrapper);
-      const handleFocusSpy = sinon.spy(wrapper.instance(), 'handleFocus');
-      act(() => wrapper.instance().forceUpdate());
-      wrapper.update();
-      assert.equal(handleFocusSpy.callCount, 0);
-      wrapper.find('.unit-input').simulate('click');
-      assert.equal(handleFocusSpy.callCount, 1);
+      const input = container.querySelector('input');
+      assert.notEqual(document.activeElement, input);
+      fireEvent.click(container.querySelector('.unit-input'));
+      assert.equal(document.activeElement, input);
     });
 
     it('should call onChange on input changes with the value', function () {
-      const wrapper = mount(<UnitInput onChange={handleChangeSpy} />);
+      const { container } = render(<UnitInput onChange={handleChangeSpy} />);
 
-      assert.ok(wrapper);
       assert.equal(handleChangeSpy.callCount, 0);
-      const input = wrapper.find('input');
-      input.simulate('change', { target: { value: 123 } });
+      const input = container.querySelector('input');
+      fireEvent.change(input, { target: { value: '123' } });
       assert.equal(handleChangeSpy.callCount, 1);
-      assert.ok(handleChangeSpy.calledWith(123));
-      assert.equal(wrapper.state('value'), 123);
+      assert.ok(handleChangeSpy.calledWith('123'));
+      assert.equal(input.value, '123');
     });
 
     it('should set the component state value with props.value', function () {
-      const wrapper = mount(<UnitInput value={123} />);
+      const { container } = render(<UnitInput value={123} />);
 
-      assert.ok(wrapper);
-      assert.equal(wrapper.state('value'), 123);
+      assert.equal(container.querySelector('input').value, '123');
     });
 
     it('should update the component state value with props.value', function () {
-      const wrapper = mount(<UnitInput onChange={handleChangeSpy} />);
+      const { container, rerender } = render(
+        <UnitInput onChange={handleChangeSpy} />,
+      );
 
-      assert.ok(wrapper);
       assert.equal(handleChangeSpy.callCount, 0);
-      const input = wrapper.find('input');
-      input.simulate('change', { target: { value: 123 } });
-      assert.equal(wrapper.state('value'), 123);
+      const input = container.querySelector('input');
+      fireEvent.change(input, { target: { value: '123' } });
+      assert.equal(input.value, '123');
       assert.equal(handleChangeSpy.callCount, 1);
-      assert.ok(handleChangeSpy.calledWith(123));
-      wrapper.setProps({ value: 456 });
-      assert.equal(wrapper.state('value'), 456);
+      assert.ok(handleChangeSpy.calledWith('123'));
+      rerender(<UnitInput onChange={handleChangeSpy} value={456} />);
+      assert.equal(input.value, '456');
       assert.equal(handleChangeSpy.callCount, 1);
     });
   });

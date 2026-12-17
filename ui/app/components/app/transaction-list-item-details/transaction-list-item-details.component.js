@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
 import { getTxExplorerUrl } from '../../../../../app/scripts/lib/block-explorer';
+import { I18nContext } from '../../../contexts/i18n';
 import { useCopiedFlag } from '../../../hooks/useCopiedFlag';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import Button from '../../ui/button';
@@ -42,9 +43,7 @@ CopyTxIdButton.propTypes = {
 };
 
 export default class TransactionListItemDetails extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     recipientEns: null,
@@ -103,7 +102,7 @@ export default class TransactionListItemDetails extends PureComponent {
   }
 
   renderCancel() {
-    const { t } = this.context;
+    const t = this.context;
     const { showCancel, cancelDisabled } = this.props;
 
     if (!showCancel) {
@@ -135,7 +134,7 @@ export default class TransactionListItemDetails extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       transactionGroup,
       showSpeedUp,

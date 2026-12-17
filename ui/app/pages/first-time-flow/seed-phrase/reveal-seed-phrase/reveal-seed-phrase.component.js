@@ -5,6 +5,7 @@ import React, { PureComponent } from 'react';
 import Button from '../../../../components/ui/button';
 import LockIcon from '../../../../components/ui/lock-icon';
 import Snackbar from '../../../../components/ui/snackbar';
+import { I18nContext } from '../../../../contexts/i18n';
 import {
   INITIALIZE_CONFIRM_SEED_PHRASE_ROUTE,
   DEFAULT_ROUTE,
@@ -13,9 +14,7 @@ import { exportAsFile } from '../../../../helpers/utils/util';
 import { returnToOnboardingInitiator } from '../../onboarding-initiator-util';
 
 export default class RevealSeedPhrase extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -64,7 +63,7 @@ export default class RevealSeedPhrase extends PureComponent {
   };
 
   renderSecretWordsContainer() {
-    const { t } = this.context;
+    const t = this.context;
     const { seedPhrase } = this.props;
     const { isShowingSeedPhrase } = this.state;
 
@@ -98,7 +97,7 @@ export default class RevealSeedPhrase extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { isShowingSeedPhrase } = this.state;
     const { onboardingInitiator } = this.props;
 

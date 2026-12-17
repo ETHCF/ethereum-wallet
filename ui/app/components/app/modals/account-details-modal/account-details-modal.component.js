@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import getAccountLink from '../../../../../lib/account-link';
+import { I18nContext } from '../../../../contexts/i18n';
 import Button from '../../../ui/button';
 import EditableLabel from '../../../ui/editable-label';
 import QrView from '../../../ui/qr-code';
@@ -17,9 +18,7 @@ export default class AccountDetailsModal extends Component {
     rpcPrefs: PropTypes.object,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const {
@@ -69,10 +68,10 @@ export default class AccountDetailsModal extends Component {
           }}
         >
           {rpcPrefs.blockExplorerUrl
-            ? this.context.t('blockExplorerView', [
+            ? this.context('blockExplorerView', [
                 rpcPrefs.blockExplorerUrl.match(/^https?:\/\/(.+)/u)[1],
               ])
-            : this.context.t('viewOnEtherscan')}
+            : this.context('viewOnEtherscan')}
         </Button>
 
         {exportPrivateKeyFeatureEnabled ? (
@@ -81,7 +80,7 @@ export default class AccountDetailsModal extends Component {
             className="account-details-modal__button"
             onClick={() => showExportPrivateKeyModal()}
           >
-            {this.context.t('exportPrivateKey')}
+            {this.context('exportPrivateKey')}
           </Button>
         ) : null}
       </AccountModalContainer>

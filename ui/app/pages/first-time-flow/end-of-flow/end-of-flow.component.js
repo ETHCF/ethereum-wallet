@@ -4,14 +4,13 @@ import React, { PureComponent } from 'react';
 import Button from '../../../components/ui/button';
 import MetaFoxLogo from '../../../components/ui/metafox-logo';
 import Snackbar from '../../../components/ui/snackbar';
+import { I18nContext } from '../../../contexts/i18n';
 import { getHelpUrl } from '../../../helpers/constants/help';
 import { DEFAULT_ROUTE } from '../../../helpers/constants/routes';
 import { returnToOnboardingInitiator } from '../onboarding-initiator-util';
 
 export default class EndOfFlowScreen extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -31,7 +30,7 @@ export default class EndOfFlowScreen extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { onboardingInitiator } = this.props;
 
     return (

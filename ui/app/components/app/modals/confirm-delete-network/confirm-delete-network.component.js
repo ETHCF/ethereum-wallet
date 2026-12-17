@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Modal, { ModalContent } from '../../modal';
 
 export default class ConfirmDeleteNetwork extends PureComponent {
@@ -11,9 +12,7 @@ export default class ConfirmDeleteNetwork extends PureComponent {
     target: PropTypes.string.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   handleDelete = () => {
     return this.props.delRpcTarget(this.props.target).then(() => {
@@ -24,7 +23,7 @@ export default class ConfirmDeleteNetwork extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <Modal

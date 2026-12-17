@@ -4,11 +4,10 @@ import React, { PureComponent } from 'react';
 import ConnectedAccountsList from '../../components/app/connected-accounts-list';
 import ConnectedAccountsPermissions from '../../components/app/connected-accounts-permissions';
 import Popover from '../../components/ui/popover';
+import { I18nContext } from '../../contexts/i18n';
 
 export default class ConnectedAccounts extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     accountToConnect: null,
@@ -43,7 +42,7 @@ export default class ConnectedAccounts extends PureComponent {
       removePermittedAccount,
       setSelectedAddress,
     } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     const connectedAccountsDescription =
       connectedAccounts.length > 1

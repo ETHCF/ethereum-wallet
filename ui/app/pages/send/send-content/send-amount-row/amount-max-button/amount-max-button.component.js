@@ -2,6 +2,8 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../../contexts/i18n';
+
 export default class AmountMaxButton extends Component {
   static propTypes = {
     balance: PropTypes.string,
@@ -16,9 +18,7 @@ export default class AmountMaxButton extends Component {
     tokenBalance: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   setMaxAmount() {
     const { balance, gasTotal, sendToken, setAmountToMax, tokenBalance } =
@@ -59,7 +59,7 @@ export default class AmountMaxButton extends Component {
               buttonDataLoading || inError,
           })}
         >
-          {this.context.t('max')}
+          {this.context('max')}
         </div>
       </div>
     );

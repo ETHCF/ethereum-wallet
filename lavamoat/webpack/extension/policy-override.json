@@ -53,14 +53,14 @@
         "SharedArrayBuffer": true
       }
     },
-    "enzyme>array.prototype.flat>es-abstract": {
+    "eslint-plugin-react>array-includes>es-abstract": {
       "globals": {
         "Float16Array": true,
         "Float32Array": true,
         "Float64Array": true
       }
     },
-    "enzyme>array.prototype.flat>es-abstract>typed-array-length>reflect.getprototypeof>which-builtin-type": {
+    "eslint-plugin-react>array-includes>es-abstract>typed-array-length>reflect.getprototypeof>which-builtin-type": {
       "globals": {
         "Float32Array": true,
         "Float64Array": true

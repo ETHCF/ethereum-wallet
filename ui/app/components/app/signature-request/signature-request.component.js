@@ -4,6 +4,7 @@ import React, { PureComponent } from 'react';
 import { ENVIRONMENT_TYPE_NOTIFICATION } from '../../../../../app/scripts/lib/enums';
 import { getSignedTypedData } from '../../../../../app/scripts/lib/signed-typed-data';
 import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
+import { I18nContext } from '../../../contexts/i18n';
 import Identicon from '../../ui/identicon';
 import SecurityAlerts, { getAlertAcknowledgement } from '../security-alerts';
 import Footer from './signature-request-footer';
@@ -24,9 +25,7 @@ export default class SignatureRequest extends PureComponent {
     sign: PropTypes.func.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     alertsAcknowledged: false,
@@ -93,7 +92,7 @@ export default class SignatureRequest extends PureComponent {
         <SecurityAlerts {...alertsProps} />
         <div className="signature-request-content">
           <div className="signature-request-content__title">
-            {this.context.t('sigRequest')}
+            {this.context('sigRequest')}
           </div>
           <div className="signature-request-content__identicon-container">
             <div className="signature-request-content__identicon-initial">

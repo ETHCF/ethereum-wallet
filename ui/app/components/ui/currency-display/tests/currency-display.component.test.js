@@ -1,49 +1,41 @@
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
-import * as reactRedux from 'react-redux';
-import sinon from 'sinon';
+import configureMockStore from 'redux-mock-store';
 
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import CurrencyDisplay from '../currency-display.component';
 
 describe('CurrencyDisplay Component', function () {
-  beforeEach(function () {
-    const stub = sinon.stub(reactRedux, 'useSelector');
-    stub.callsFake(() => ({
-      currentCurrency: 'usd',
-      nativeCurrency: 'ETH',
-      conversionRate: 280.45,
-    }));
+  const store = configureMockStore()({
+    ecfWallet: { provider: { type: 'mainnet', ticker: 'ETH' } },
   });
 
   it('should render text with a className', function () {
-    const wrapper = shallow(
+    const { container } = renderWithProvider(
       <CurrencyDisplay
         displayValue="$123.45"
         className="currency-display"
         hideLabel
       />,
+      store,
     );
 
-    assert.ok(wrapper.hasClass('currency-display'));
-    assert.equal(wrapper.text(), '$123.45');
+    assert.ok(container.firstChild.classList.contains('currency-display'));
+    assert.equal(container.textContent, '$123.45');
   });
 
   it('should render text with a prefix', function () {
-    const wrapper = shallow(
+    const { container } = renderWithProvider(
       <CurrencyDisplay
         displayValue="$123.45"
         className="currency-display"
         prefix="-"
         hideLabel
       />,
+      store,
     );
 
-    assert.ok(wrapper.hasClass('currency-display'));
-    assert.equal(wrapper.text(), '-$123.45');
-  });
-
-  afterEach(function () {
-    sinon.restore();
+    assert.ok(container.firstChild.classList.contains('currency-display'));
+    assert.equal(container.textContent, '-$123.45');
   });
 });

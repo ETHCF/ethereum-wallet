@@ -2,6 +2,7 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { GWEI } from '../../../helpers/constants/common';
 import CurrencyDisplay from '../../ui/currency-display';
 import HexToDecimal from '../../ui/hex-to-decimal';
@@ -9,9 +10,7 @@ import UserPreferencedCurrencyDisplay from '../user-preferenced-currency-display
 import TransactionBreakdownRow from './transaction-breakdown-row';
 
 export default class TransactionBreakdown extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     className: PropTypes.string,
@@ -25,7 +24,7 @@ export default class TransactionBreakdown extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       gas,
       gasPrice,

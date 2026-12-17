@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 
 import Button from '../../components/ui/button';
 import TextField from '../../components/ui/text-field';
+import { I18nContext } from '../../contexts/i18n';
 import { DEFAULT_ROUTE } from '../../helpers/constants/routes';
 import { SECRET_INPUT_PROPS } from '../../helpers/constants/secret-input';
 import withRouter from '../../helpers/higher-order-components/with-router';
@@ -13,9 +14,7 @@ import {
 } from '../../store/actions';
 
 class RestoreVaultPage extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     createNewVaultAndRestore: PropTypes.func.isRequired,
@@ -45,7 +44,7 @@ class RestoreVaultPage extends Component {
       seedPhrase &&
       (wordCount % 3 !== 0 || wordCount < 12 || wordCount > 24)
     ) {
-      seedPhraseError = this.context.t('seedPhraseReq');
+      seedPhraseError = this.context('seedPhraseReq');
     }
 
     this.setState({ seedPhrase, seedPhraseError });
@@ -63,11 +62,11 @@ class RestoreVaultPage extends Component {
     let passwordError = null;
 
     if (password && password.length < 8) {
-      passwordError = this.context.t('passwordNotLongEnough');
+      passwordError = this.context('passwordNotLongEnough');
     }
 
     if (confirmPassword && password !== confirmPassword) {
-      confirmPasswordError = this.context.t('passwordsDontMatch');
+      confirmPasswordError = this.context('passwordsDontMatch');
     }
 
     this.setState({ password, passwordError, confirmPasswordError });
@@ -78,7 +77,7 @@ class RestoreVaultPage extends Component {
     let confirmPasswordError = null;
 
     if (password !== confirmPassword) {
-      confirmPasswordError = this.context.t('passwordsDontMatch');
+      confirmPasswordError = this.context('passwordsDontMatch');
     }
 
     this.setState({ confirmPassword, confirmPasswordError });
@@ -113,7 +112,7 @@ class RestoreVaultPage extends Component {
       passwordError,
       confirmPasswordError,
     } = this.state;
-    const { t } = this.context;
+    const t = this.context;
     const { isLoading } = this.props;
     const disabled =
       !seedPhrase ||
@@ -138,10 +137,10 @@ class RestoreVaultPage extends Component {
               {`< Back`}
             </a>
             <div className="import-account__title">
-              {this.context.t('restoreAccountWithSeed')}
+              {this.context('restoreAccountWithSeed')}
             </div>
             <div className="import-account__selector-label">
-              {this.context.t('secretPhrase')}
+              {this.context('secretPhrase')}
             </div>
             <div className="import-account__input-wrapper">
               <label className="import-account__input-label">Wallet Seed</label>
@@ -151,7 +150,7 @@ class RestoreVaultPage extends Component {
                   className="import-account__secret-phrase"
                   onChange={(e) => this.handleSeedPhraseChange(e.target.value)}
                   value={this.state.seedPhrase}
-                  placeholder={this.context.t('separateEachWord')}
+                  placeholder={this.context('separateEachWord')}
                 />
               ) : (
                 <TextField
@@ -161,7 +160,7 @@ class RestoreVaultPage extends Component {
                   className="first-time-flow__textarea first-time-flow__seedphrase"
                   onChange={(e) => this.handleSeedPhraseChange(e.target.value)}
                   value={this.state.seedPhrase}
-                  placeholder={this.context.t('seedPhrasePlaceholderPaste')}
+                  placeholder={this.context('seedPhrasePlaceholderPaste')}
                 />
               )}
               <div
@@ -184,7 +183,7 @@ class RestoreVaultPage extends Component {
                   id="restore-show-seed-label"
                   className="first-time-flow__checkbox-label"
                 >
-                  {this.context.t('showSeedPhrase')}
+                  {this.context('showSeedPhrase')}
                 </span>
               </div>
             </div>
@@ -223,7 +222,7 @@ class RestoreVaultPage extends Component {
               onClick={() => !disabled && this.onClick()}
               disabled={disabled}
             >
-              {this.context.t('restore')}
+              {this.context('restore')}
             </Button>
           </div>
         </div>

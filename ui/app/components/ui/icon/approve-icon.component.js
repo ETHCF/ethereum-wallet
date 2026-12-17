@@ -23,10 +23,6 @@ const Approve = ({ className, size, color }) => (
   </svg>
 );
 
-Approve.defaultProps = {
-  className: undefined,
-};
-
 Approve.propTypes = {
   className: PropTypes.string,
   size: PropTypes.number.isRequired,

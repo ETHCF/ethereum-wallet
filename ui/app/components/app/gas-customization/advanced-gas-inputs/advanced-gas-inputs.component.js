@@ -3,10 +3,10 @@ import { debounce } from 'lodash';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
+
 export default class AdvancedGasInputs extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     updateCustomGasPrice: PropTypes.func,
@@ -70,7 +70,7 @@ export default class AdvancedGasInputs extends Component {
     isSpeedUp,
     gasPrice,
   }) {
-    const { t } = this.context;
+    const t = this.context;
 
     if (insufficientBalance) {
       return {
@@ -93,7 +93,7 @@ export default class AdvancedGasInputs extends Component {
   }
 
   gasLimitError({ insufficientBalance, gasLimit }) {
-    const { t } = this.context;
+    const t = this.context;
 
     if (insufficientBalance) {
       return {
@@ -207,7 +207,7 @@ export default class AdvancedGasInputs extends Component {
     return (
       <div className="advanced-gas-inputs__gas-edit-rows">
         {this.renderGasInput({
-          label: this.context.t('gasPrice'),
+          label: this.context('gasPrice'),
           value: this.state.gasPrice,
           onChange: this.onChangeGasPrice,
           errorComponent: gasPriceErrorComponent,
@@ -215,7 +215,7 @@ export default class AdvancedGasInputs extends Component {
           infoOnClick: showGasPriceInfoModal,
         })}
         {this.renderGasInput({
-          label: this.context.t('gasLimit'),
+          label: this.context('gasLimit'),
           value: this.state.gasLimit,
           onChange: this.onChangeGasLimit,
           errorComponent: gasLimitErrorComponent,

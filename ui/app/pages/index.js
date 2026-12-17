@@ -3,7 +3,7 @@ import React, { PureComponent } from 'react';
 import { Provider } from 'react-redux';
 import { HashRouter } from 'react-router-dom';
 
-import { I18nProvider, LegacyI18nProvider } from '../contexts/i18n';
+import { I18nProvider } from '../contexts/i18n';
 import ErrorPage from './error';
 import Routes from './routes';
 
@@ -26,9 +26,7 @@ class Index extends PureComponent {
       return (
         <Provider store={store}>
           <I18nProvider>
-            <LegacyI18nProvider>
-              <ErrorPage error={error} errorId={errorId} />
-            </LegacyI18nProvider>
+            <ErrorPage error={error} errorId={errorId} />
           </I18nProvider>
         </Provider>
       );
@@ -38,9 +36,7 @@ class Index extends PureComponent {
       <Provider store={store}>
         <HashRouter>
           <I18nProvider>
-            <LegacyI18nProvider>
-              <Routes />
-            </LegacyI18nProvider>
+            <Routes />
           </I18nProvider>
         </HashRouter>
       </Provider>

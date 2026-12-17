@@ -1,14 +1,13 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import { SUBMITTED_STATUS } from '../../../../helpers/constants/transactions';
 import Modal from '../../modal';
 import CancelTransactionGasFee from './cancel-transaction-gas-fee';
 
 export default class CancelTransaction extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     createCancelTransaction: PropTypes.func,
@@ -44,7 +43,7 @@ export default class CancelTransaction extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { newGasFee } = this.props;
     const { busy } = this.state;
 

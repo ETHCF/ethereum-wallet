@@ -1,14 +1,14 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
-import { Provider } from 'react-redux';
 import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
-import { mountWithRouter } from '../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 import SignatureRequest from '../signature-request';
 
 describe('Signature Request', function () {
-  let wrapper;
+  let container;
 
   const mockStore = {
     ecfWallet: {
@@ -50,28 +50,27 @@ describe('Signature Request', function () {
   };
 
   beforeEach(function () {
-    wrapper = mountWithRouter(
-      <Provider store={store}>
-        <SignatureRequest.WrappedComponent {...props} />
-      </Provider>,
+    ({ container } = renderWithProvider(
+      <SignatureRequest.WrappedComponent {...props} />,
       store,
-    );
+      { t: (str) => str, pathname: '/' },
+    ));
   });
 
   afterEach(function () {
     props.clearConfirmTransaction.resetHistory();
+    props.cancel.resetHistory();
+    props.sign.resetHistory();
   });
 
   it('cancel', function () {
-    const cancelButton = wrapper.find('button.btn-default');
-    cancelButton.simulate('click');
+    fireEvent.click(container.querySelector('button.btn-default'));
 
     assert(props.cancel.calledOnce);
   });
 
   it('sign', function () {
-    const signButton = wrapper.find('button.btn-primary');
-    signButton.simulate('click');
+    fireEvent.click(container.querySelector('button.btn-primary'));
 
     assert(props.sign.calledOnce);
   });

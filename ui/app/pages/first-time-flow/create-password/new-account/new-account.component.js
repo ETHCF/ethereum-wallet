@@ -3,6 +3,7 @@ import React, { PureComponent } from 'react';
 
 import Button from '../../../../components/ui/button';
 import TextField from '../../../../components/ui/text-field';
+import { I18nContext } from '../../../../contexts/i18n';
 import {
   INITIALIZE_SEED_PHRASE_ROUTE,
   INITIALIZE_SELECT_ACTION_ROUTE,
@@ -10,9 +11,7 @@ import {
 import { getTermsOfUseUrl } from '../../../../helpers/constants/terms-of-use';
 
 export default class NewAccount extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     onSubmit: PropTypes.func.isRequired,
@@ -43,7 +42,7 @@ export default class NewAccount extends PureComponent {
   }
 
   handlePasswordChange(password) {
-    const { t } = this.context;
+    const t = this.context;
 
     this.setState((state) => {
       const { confirmPassword } = state;
@@ -67,7 +66,7 @@ export default class NewAccount extends PureComponent {
   }
 
   handleConfirmPasswordChange(confirmPassword) {
-    const { t } = this.context;
+    const t = this.context;
 
     this.setState((state) => {
       const { password } = state;
@@ -116,7 +115,7 @@ export default class NewAccount extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       password,
       confirmPassword,

@@ -2,13 +2,15 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React from 'react';
 
+import { useI18nContext } from '../../../../hooks/useI18nContext';
 import Identicon from '../../../ui/identicon';
 
-export default function AccountModalContainer(props, context) {
+export default function AccountModalContainer(props) {
+  const t = useI18nContext();
   const {
     className,
     selectedIdentity,
-    showBackButton,
+    showBackButton = false,
     backButtonAction,
     hideModal,
     children,
@@ -26,9 +28,7 @@ export default function AccountModalContainer(props, context) {
         {showBackButton && (
           <div className="account-modal__back" onClick={backButtonAction}>
             <i className="fa fa-angle-left fa-lg" />
-            <span className="account-modal__back-text">
-              {context.t('back')}
-            </span>
+            <span className="account-modal__back-text">{t('back')}</span>
           </div>
         )}
         <button className="account-modal__close" onClick={hideModal} />
@@ -37,16 +37,6 @@ export default function AccountModalContainer(props, context) {
     </div>
   );
 }
-
-AccountModalContainer.contextTypes = {
-  t: PropTypes.func,
-};
-
-AccountModalContainer.defaultProps = {
-  showBackButton: false,
-  children: null,
-  backButtonAction: undefined,
-};
 
 AccountModalContainer.propTypes = {
   className: PropTypes.string,

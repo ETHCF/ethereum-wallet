@@ -1,33 +1,39 @@
 import { render } from '@testing-library/react';
-import { mount } from 'enzyme';
-import PropTypes from 'prop-types';
 import React from 'react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 
-import { LegacyI18nProvider } from '../../ui/app/contexts/i18n';
+import { I18nContext } from '../../ui/app/contexts/i18n';
 
-export function mountWithRouter(component, store = {}, pathname = '/') {
-  const routed = (
-    <MemoryRouter initialEntries={[{ pathname }]} initialIndex={0}>
-      {component}
-    </MemoryRouter>
-  );
-  return mount(
-    store.getState ? <Provider store={store}>{routed}</Provider> : routed,
-    {
-      context: { t: (str) => str, store },
-      childContextTypes: { t: PropTypes.func, store: PropTypes.object },
-    },
-  );
-}
-
-export function renderWithProvider(component, store) {
-  const Wrapper = () => (
-    <Provider store={store}>
-      <LegacyI18nProvider>{component}</LegacyI18nProvider>
-    </Provider>
-  );
+/**
+ * Renders a component with React Testing Library, inside the providers the UI
+ * expects.
+ *
+ * @param {React.ReactElement} component - The element to render.
+ * @param {object} [store] - A redux store; omit it for components that need none.
+ * @param {object} [options] - Optional providers.
+ * @param {Function} [options.t] - The translation function components receive.
+ * Omitted, they get I18nContext's default, which renders a key as `[key]`.
+ * @param {string} [options.pathname] - Renders inside a MemoryRouter at this
+ * path, for components that use the router.
+ * @returns {object} Testing Library's render result.
+ */
+export function renderWithProvider(component, store, { t, pathname } = {}) {
+  let tree = component;
+  if (t) {
+    tree = <I18nContext.Provider value={t}>{tree}</I18nContext.Provider>;
+  }
+  if (pathname) {
+    tree = (
+      <MemoryRouter initialEntries={[{ pathname }]} initialIndex={0}>
+        {tree}
+      </MemoryRouter>
+    );
+  }
+  if (store) {
+    tree = <Provider store={store}>{tree}</Provider>;
+  }
+  const Wrapper = () => tree;
 
   return render(<Wrapper />);
 }

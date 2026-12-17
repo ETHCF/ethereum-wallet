@@ -6,6 +6,7 @@ import locales from '../../../../../app/_locales/index.json';
 import SimpleDropdown from '../../../components/app/dropdowns/simple-dropdown';
 import Button from '../../../components/ui/button';
 import TextField from '../../../components/ui/text-field';
+import { I18nContext } from '../../../contexts/i18n';
 import { THEME_TYPES } from '../../../helpers/constants/themes';
 
 const localeOptions = locales.map((locale) => {
@@ -17,9 +18,7 @@ const localeOptions = locales.map((locale) => {
 });
 
 export default class SettingsTab extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     warning: PropTypes.string,
@@ -37,7 +36,7 @@ export default class SettingsTab extends PureComponent {
   };
 
   handleLockChange(time) {
-    const { t } = this.context;
+    const t = this.context;
     const autoLockTimeLimit = Math.max(Number(time), 0);
 
     this.setState(() => {
@@ -55,7 +54,7 @@ export default class SettingsTab extends PureComponent {
   }
 
   renderCurrentLocale() {
-    const { t } = this.context;
+    const t = this.context;
     const { updateCurrentLocale, currentLocale } = this.props;
     const currentLocaleMeta = locales.find(
       (locale) => locale.code === currentLocale,
@@ -87,7 +86,7 @@ export default class SettingsTab extends PureComponent {
   }
 
   renderTheme() {
-    const { t } = this.context;
+    const t = this.context;
     const { theme, setThemePreference } = this.props;
     const themeOptions = [
       {
@@ -130,7 +129,7 @@ export default class SettingsTab extends PureComponent {
   }
 
   renderAutoLock() {
-    const { t } = this.context;
+    const t = this.context;
     const { autoLockTimeLimit, lockTimeError } = this.state;
     const { setAutoLockTimeLimit } = this.props;
 

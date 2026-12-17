@@ -1,119 +1,75 @@
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 
-import Dialog from '../../../../components/ui/dialog';
-import PageContainerContent from '../../../../components/ui/page-container/page-container-content.component';
-import SendAmountRow from '../send-amount-row/send-amount-row.container';
-import SendAssetRow from '../send-asset-row/send-asset-row.container';
+import mockState from '../../../../../../test/data/mock-state.json';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
+import gasReducer from '../../../../ducks/gas/gas.duck';
+import sendReducer from '../../../../ducks/send/send.duck';
 import SendContent from '../send-content.component';
-import SendGasRow from '../send-gas-row/send-gas-row.container';
-import SendHexDataRow from '../send-hex-data-row/send-hex-data-row.container';
 
 describe('SendContent Component', function () {
-  let wrapper;
-
-  beforeEach(function () {
-    wrapper = shallow(<SendContent showHexData />, {
-      context: { t: (str) => `${str}_t` },
-    });
+  // The rows are connected to the send form's state.
+  const store = configureMockStore([thunk])({
+    ...mockState,
+    send: sendReducer(undefined, { type: '' }),
+    gas: gasReducer(undefined, { type: '' }),
   });
 
+  const t = (str) => `${str}_t`;
+
+  // What each child of the form is: the add-contact dialog, or a row by its
+  // label.
+  const renderRows = (props = {}) => {
+    const { container } = renderWithProvider(
+      <SendContent showHexData {...props} />,
+      store,
+      { t },
+    );
+    const form = container.querySelector(
+      '.page-container__content .send-v2__form',
+    );
+    return [...form.children].map((child) =>
+      child.classList.contains('send__dialog')
+        ? 'Dialog'
+        : child.querySelector(':scope > .send-v2__form-label').firstChild
+            .textContent,
+    );
+  };
+
   describe('render', function () {
-    it('should render the correct row components as grandchildren of the PageContainerContent component', function () {
-      const PageContainerContentChild = wrapper
-        .find(PageContainerContent)
-        .children();
-      assert(
-        PageContainerContentChild.childAt(0).is(Dialog),
-        'row[0] should be Dialog',
-      );
-      assert(
-        PageContainerContentChild.childAt(1).is(SendAssetRow),
-        'row[1] should be SendAssetRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(2).is(SendAmountRow),
-        'row[2] should be SendAmountRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(3).is(SendGasRow),
-        'row[3] should be SendGasRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(4).is(SendHexDataRow),
-        'row[4] should be SendHexDataRow',
-      );
+    it('should render the dialog and rows in order inside the PageContainerContent component', function () {
+      assert.deepEqual(renderRows(), [
+        'Dialog',
+        'asset_t:',
+        'amount_t:',
+        'transactionFee_t:',
+        'hexData_t:',
+      ]);
     });
 
     it('should not render the SendHexDataRow if props.showHexData is false', function () {
-      wrapper.setProps({ showHexData: false });
-      const PageContainerContentChild = wrapper
-        .find(PageContainerContent)
-        .children();
-      assert(
-        PageContainerContentChild.childAt(0).is(Dialog),
-        'row[0] should be Dialog',
-      );
-      assert(
-        PageContainerContentChild.childAt(1).is(SendAssetRow),
-        'row[1] should be SendAssetRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(2).is(SendAmountRow),
-        'row[2] should be SendAmountRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(3).is(SendGasRow),
-        'row[3] should be SendGasRow',
-      );
-      assert.equal(PageContainerContentChild.childAt(4).exists(), false);
+      assert.deepEqual(renderRows({ showHexData: false }), [
+        'Dialog',
+        'asset_t:',
+        'amount_t:',
+        'transactionFee_t:',
+      ]);
     });
 
     it('should not render the Dialog if contact has a name', function () {
-      wrapper.setProps({
-        showHexData: false,
-        contact: { name: 'testName' },
-      });
-      const PageContainerContentChild = wrapper
-        .find(PageContainerContent)
-        .children();
-      assert(
-        PageContainerContentChild.childAt(0).is(SendAssetRow),
-        'row[1] should be SendAssetRow',
+      assert.deepEqual(
+        renderRows({ showHexData: false, contact: { name: 'testName' } }),
+        ['asset_t:', 'amount_t:', 'transactionFee_t:'],
       );
-      assert(
-        PageContainerContentChild.childAt(1).is(SendAmountRow),
-        'row[2] should be SendAmountRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(2).is(SendGasRow),
-        'row[3] should be SendGasRow',
-      );
-      assert.equal(PageContainerContentChild.childAt(3).exists(), false);
     });
 
     it('should not render the Dialog if it is an ownedAccount', function () {
-      wrapper.setProps({
-        showHexData: false,
-        isOwnedAccount: true,
-      });
-      const PageContainerContentChild = wrapper
-        .find(PageContainerContent)
-        .children();
-      assert(
-        PageContainerContentChild.childAt(0).is(SendAssetRow),
-        'row[1] should be SendAssetRow',
+      assert.deepEqual(
+        renderRows({ showHexData: false, isOwnedAccount: true }),
+        ['asset_t:', 'amount_t:', 'transactionFee_t:'],
       );
-      assert(
-        PageContainerContentChild.childAt(1).is(SendAmountRow),
-        'row[2] should be SendAmountRow',
-      );
-      assert(
-        PageContainerContentChild.childAt(2).is(SendGasRow),
-        'row[3] should be SendGasRow',
-      );
-      assert.equal(PageContainerContentChild.childAt(3).exists(), false);
     });
   });
 });

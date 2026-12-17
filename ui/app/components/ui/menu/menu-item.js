@@ -32,12 +32,4 @@ MenuItem.propTypes = {
   subtitle: PropTypes.node,
 };
 
-MenuItem.defaultProps = {
-  className: undefined,
-  'data-testid': undefined,
-  iconClassName: undefined,
-  onClick: undefined,
-  subtitle: undefined,
-};
-
 export default MenuItem;

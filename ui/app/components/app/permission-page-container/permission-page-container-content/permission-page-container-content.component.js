@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import CheckBox from '../../../ui/check-box';
 import Tooltip from '../../../ui/tooltip';
 import PermissionsConnectHeader from '../../permissions-connect-header';
@@ -25,13 +26,11 @@ export default class PermissionPageContainerContent extends PureComponent {
     allIdentitiesSelected: false,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   renderRequestedPermissions() {
     const { selectedPermissions, onPermissionToggle } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     const items = Object.keys(selectedPermissions).map((permissionName) => {
       const description = t(permissionName);
@@ -77,7 +76,7 @@ export default class PermissionPageContainerContent extends PureComponent {
 
   renderAccountTooltip(textContent) {
     const { selectedIdentities } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <Tooltip
@@ -107,7 +106,7 @@ export default class PermissionPageContainerContent extends PureComponent {
   getTitle() {
     const { domainMetadata, selectedIdentities, allIdentitiesSelected } =
       this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     if (domainMetadata.extensionId) {
       return t('externalExtension', [domainMetadata.extensionId]);
@@ -127,7 +126,7 @@ export default class PermissionPageContainerContent extends PureComponent {
 
   render() {
     const { domainMetadata } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     const title = this.getTitle();
 

@@ -2,6 +2,7 @@ import { debounce } from 'lodash';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../contexts/i18n';
 import SendContent from './send-content';
 import AddRecipient from './send-content/add-recipient';
 import {
@@ -51,9 +52,7 @@ export default class SendTransactionScreen extends Component {
     updateToNicknameIfNecessary: PropTypes.func.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     query: '',

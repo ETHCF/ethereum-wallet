@@ -12,7 +12,7 @@ export const { CHECKED, INDETERMINATE, UNCHECKED } = CHECKBOX_STATE;
 
 const CheckBox = ({
   className,
-  disabled,
+  disabled = false,
   id,
   onClick,
   checked: checkedProp,
@@ -58,12 +58,6 @@ CheckBox.propTypes = {
   checked: PropTypes.oneOf([...Object.keys(CHECKBOX_STATE), true, false])
     .isRequired,
   title: PropTypes.string,
-};
-
-CheckBox.defaultProps = {
-  className: undefined,
-  disabled: false,
-  id: undefined,
 };
 
 export default CheckBox;

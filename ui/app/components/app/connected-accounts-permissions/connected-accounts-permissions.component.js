@@ -2,12 +2,11 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import CheckBox from '../../ui/check-box';
 
 export default class ConnectedAccountsPermissions extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     permissions: [],
@@ -33,7 +32,7 @@ export default class ConnectedAccountsPermissions extends PureComponent {
 
   render() {
     const { permissions } = this.props;
-    const { t } = this.context;
+    const t = this.context;
     const { expanded } = this.state;
 
     if (permissions.length === 0) {

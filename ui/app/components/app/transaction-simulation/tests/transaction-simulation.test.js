@@ -1,9 +1,7 @@
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
-import sinon from 'sinon';
 
-import * as i18nHook from '../../../../hooks/useI18nContext';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import TransactionSimulation from '../transaction-simulation.component';
 import {
   SIMULATION_STALE_LOADING_MS,
@@ -156,63 +154,54 @@ describe('TransactionSimulation', function () {
   });
 
   describe('component', function () {
-    before(function () {
-      sinon.stub(i18nHook, 'useI18nContext').returns(t);
-    });
-
-    after(function () {
-      sinon.restore();
-    });
+    const render = (props) =>
+      renderWithProvider(<TransactionSimulation {...props} />, undefined, {
+        t,
+      });
 
     it('shows nothing without a simulation', function () {
-      const wrapper = mount(<TransactionSimulation />);
-      assert.equal(wrapper.html(), null);
+      const { container } = render();
+      assert.equal(container.innerHTML, '');
     });
 
     it('notes a network without eth_simulateV1, without alarm', function () {
-      const wrapper = mount(
-        <TransactionSimulation
-          simulation={{ status: 'unavailable', reason: 'unsupported' }}
-        />,
-      );
-      assert.equal(wrapper.text(), 'simulationUnavailable');
-      assert.ok(wrapper.find('.transaction-simulation--muted').exists());
-      assert.equal(wrapper.find('[role="alert"]').exists(), false);
+      const { container, queryByRole } = render({
+        simulation: { status: 'unavailable', reason: 'unsupported' },
+      });
+      assert.equal(container.textContent, 'simulationUnavailable');
+      assert.ok(container.querySelector('.transaction-simulation--muted'));
+      assert.equal(queryByRole('alert'), null);
     });
 
     it('shows a loading preview', function () {
-      const wrapper = mount(
-        <TransactionSimulation
-          simulation={{ status: 'loading', startedAt: Date.now() }}
-        />,
-      );
-      assert.equal(wrapper.text(), 'simulationLoading');
+      const { container } = render({
+        simulation: { status: 'loading', startedAt: Date.now() },
+      });
+      assert.equal(container.textContent, 'simulationLoading');
     });
 
     it('warns that a reverting transaction is likely to fail', function () {
-      const wrapper = mount(
-        <TransactionSimulation
-          simulation={{ status: 'reverted', revertReason: 'paused' }}
-        />,
+      const { container, getByRole } = render({
+        simulation: { status: 'reverted', revertReason: 'paused' },
+      });
+      assert.ok(getByRole('alert'));
+      assert.ok(
+        container.textContent.includes('simulationLikelyToFail|paused'),
       );
-      assert.ok(wrapper.find('[role="alert"]').exists());
-      assert.ok(wrapper.text().includes('simulationLikelyToFail|paused'));
-      assert.ok(wrapper.text().includes('simulationDisclaimer'));
+      assert.ok(container.textContent.includes('simulationDisclaimer'));
     });
 
     it('lists the estimated changes, labelled as an estimate', function () {
-      const wrapper = mount(
-        <TransactionSimulation
-          simulation={{
-            status: 'success',
-            changes: [{ standard: 'native', amount: '-1000000000000000000' }],
-            approvals: [],
-          }}
-          nativeCurrency="ETH"
-          stale
-        />,
-      );
-      const text = wrapper.text();
+      const { container } = render({
+        simulation: {
+          status: 'success',
+          changes: [{ standard: 'native', amount: '-1000000000000000000' }],
+          approvals: [],
+        },
+        nativeCurrency: 'ETH',
+        stale: true,
+      });
+      const text = container.textContent;
       assert.ok(text.includes('simulationTitle'));
       assert.ok(text.includes('-1 ETH'));
       assert.ok(text.includes('simulationStale'));
@@ -220,12 +209,10 @@ describe('TransactionSimulation', function () {
     });
 
     it('says when nothing changes', function () {
-      const wrapper = mount(
-        <TransactionSimulation
-          simulation={{ status: 'success', changes: [], approvals: [] }}
-        />,
-      );
-      assert.ok(wrapper.text().includes('simulationNoChanges'));
+      const { container } = render({
+        simulation: { status: 'success', changes: [], approvals: [] },
+      });
+      assert.ok(container.textContent.includes('simulationNoChanges'));
     });
   });
 });

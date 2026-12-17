@@ -23,10 +23,6 @@ const Interaction = ({ className, size, color }) => (
   </svg>
 );
 
-Interaction.defaultProps = {
-  className: undefined,
-};
-
 Interaction.propTypes = {
   className: PropTypes.string,
   size: PropTypes.number.isRequired,

@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import TextField from '../../../components/ui/text-field';
+import { I18nContext } from '../../../contexts/i18n';
 
 const contractList = Object.entries(contractMap)
   .map(([address, tokenData]) => ({ ...tokenData, address }))
@@ -22,9 +23,7 @@ const fuse = new Fuse(contractList, {
 });
 
 export default class TokenSearch extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     error: null,
@@ -60,7 +59,7 @@ export default class TokenSearch extends Component {
     return (
       <TextField
         id="search-tokens"
-        placeholder={this.context.t('searchTokens')}
+        placeholder={this.context('searchTokens')}
         type="text"
         value={searchQuery}
         onChange={(e) => this.handleSearch(e.target.value)}

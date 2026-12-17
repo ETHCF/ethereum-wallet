@@ -1,8 +1,11 @@
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 import ConfirmAddSuggestedToken from '../confirm-add-suggested-token.component';
 
 describe('ConfirmAddSuggestedToken', function () {
@@ -19,7 +22,7 @@ describe('ConfirmAddSuggestedToken', function () {
   const render = (props = {}) => {
     const acceptWatchAsset = sinon.spy();
     const rejectWatchAsset = sinon.spy();
-    const wrapper = shallow(
+    const result = renderWithProvider(
       <ConfirmAddSuggestedToken
         acceptWatchAsset={acceptWatchAsset}
         rejectWatchAsset={rejectWatchAsset}
@@ -29,36 +32,38 @@ describe('ConfirmAddSuggestedToken', function () {
         tokens={[]}
         {...props}
       />,
-      { context: { t: (key, args = []) => [key, ...args].join(' ') } },
+      configureMockStore([thunk])({
+        ecfWallet: { network: '11155111', provider: { type: 'sepolia' } },
+      }),
+      { t: (key, args = []) => [key, ...args].join(' ') },
     );
-    return { wrapper, acceptWatchAsset, rejectWatchAsset };
+    return { ...result, acceptWatchAsset, rejectWatchAsset };
   };
 
   it('names the site that suggested the token', function () {
-    const { wrapper } = render();
+    const { getByTestId } = render();
     assert.equal(
-      wrapper.find('[data-testid="suggested-token-origin"]').text(),
+      getByTestId('suggested-token-origin').textContent,
       'siteSuggestsToken https://dapp.test',
     );
   });
 
   it('shows the network captured by the approval', function () {
-    const { wrapper } = render();
+    const { getByTestId } = render();
     assert.equal(
-      wrapper.find('[data-testid="suggested-token-network"]').text(),
+      getByTestId('suggested-token-network').textContent,
       'network: Sepolia (11155111)',
     );
   });
 
   it('declines or adds that one suggestion', function () {
     const declined = render();
-    declined.wrapper
-      .find('[data-testid="suggested-token-cancel"]')
-      .simulate('click');
+    fireEvent.click(declined.getByTestId('suggested-token-cancel'));
     assert.deepEqual(declined.rejectWatchAsset.firstCall.args, ['request-1']);
+    declined.unmount();
 
     const added = render();
-    added.wrapper.find('[data-testid="suggested-token-add"]').simulate('click');
+    fireEvent.click(added.getByTestId('suggested-token-add'));
     assert.deepEqual(added.acceptWatchAsset.firstCall.args, ['request-1']);
   });
 
@@ -70,41 +75,47 @@ describe('ConfirmAddSuggestedToken', function () {
           finish = resolve;
         }),
     );
-    const { wrapper, rejectWatchAsset } = render({ acceptWatchAsset });
-    const add = () => wrapper.find('[data-testid="suggested-token-add"]');
-    const cancel = () => wrapper.find('[data-testid="suggested-token-cancel"]');
+    const { getByTestId, rejectWatchAsset } = render({ acceptWatchAsset });
+    const add = () => getByTestId('suggested-token-add');
+    const cancel = () => getByTestId('suggested-token-cancel');
 
-    add().simulate('click');
-    add().simulate('click');
-    cancel().simulate('click');
+    // Clicks that land before React re-renders with the buttons disabled.
+    act(() => {
+      add().click();
+      add().click();
+      cancel().click();
+    });
     assert.equal(acceptWatchAsset.callCount, 1);
     assert.equal(rejectWatchAsset.called, false);
-    assert.equal(add().prop('disabled'), true);
-    assert.equal(cancel().prop('disabled'), true);
+    assert.equal(add().disabled, true);
+    assert.equal(cancel().disabled, true);
 
     // If the suggestion is still pending afterwards, it can be answered again.
     finish();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.equal(add().prop('disabled'), false);
+    await waitFor(() => assert.equal(add().disabled, false));
   });
 
   it('warns when the symbol belongs to another added token', function () {
-    const { wrapper } = render({
+    const { container } = render({
       tokens: [{ address: '0xother', symbol: 'ABC', decimals: 18 }],
     });
-    assert.equal(wrapper.find('.warning').text(), 'reusedTokenNameWarning');
+    assert.equal(
+      container.querySelector('.warning').textContent,
+      'reusedTokenNameWarning',
+    );
   });
 
   it('warns when the symbol differs from an added token only in case or form', function () {
     for (const symbol of ['abc', 'AbC', '\uff21\uff22\uff23']) {
-      const { wrapper } = render({
+      const { container, unmount } = render({
         tokens: [{ address: '0xother', symbol, decimals: 18 }],
       });
       assert.equal(
-        wrapper.find('.warning').text(),
+        container.querySelector('.warning').textContent,
         'reusedTokenNameWarning',
         symbol,
       );
+      unmount();
     }
   });
 });

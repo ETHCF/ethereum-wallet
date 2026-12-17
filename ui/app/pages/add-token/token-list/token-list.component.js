@@ -2,13 +2,12 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { checkExistingAddresses } from '../../../helpers/utils/util';
 import TokenListPlaceholder from './token-list-placeholder';
 
 export default class InfoBox extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     tokens: PropTypes.array,
@@ -29,9 +28,7 @@ export default class InfoBox extends Component {
       <TokenListPlaceholder />
     ) : (
       <div className="token-list">
-        <div className="token-list__title">
-          {this.context.t('searchResults')}
-        </div>
+        <div className="token-list__title">{this.context('searchResults')}</div>
         <div className="token-list__tokens-container">
           {Array(6)
             .fill(undefined)

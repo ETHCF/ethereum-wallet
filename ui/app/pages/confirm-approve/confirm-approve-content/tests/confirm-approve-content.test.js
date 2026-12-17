@@ -1,13 +1,15 @@
+import { screen } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import ConfirmApproveContent from '../confirm-approve-content.component';
 
 const SPENDER = '0x2f318c334780961fb129d2a6c30d0763d9a5c970';
 
 const render = (props) =>
-  shallow(
+  renderWithProvider(
     <ConfirmApproveContent
       decimals={18}
       origin="Dapp.example"
@@ -16,18 +18,19 @@ const render = (props) =>
       showEditApprovalPermissionModal={() => undefined}
       {...props}
     />,
-    { context: { t: (key) => key } },
+    configureMockStore()({ ecfWallet: { provider: { type: 'mainnet' } } }),
+    { t: (key) => key },
   );
 
 describe('ConfirmApproveContent', function () {
   it('shows the checksummed spender and the amount without expanding details', function () {
-    const wrapper = render({ tokenAmount: '1234567.000000000000000001' });
+    render({ tokenAmount: '1234567.000000000000000001' });
     assert.equal(
-      wrapper.find('[data-testid="approve-spender"]').text(),
+      screen.getByTestId('approve-spender').textContent,
       '0x2f318C334780961FB129D2a6c30D0763d9a5C970',
     );
     assert.equal(
-      wrapper.find('[data-testid="approve-amount"]').text(),
+      screen.getByTestId('approve-amount').textContent,
       '1234567.000000000000000001 TST',
     );
   });
@@ -39,9 +42,10 @@ describe('ConfirmApproveContent', function () {
       nativeCurrency: 'ETH',
       ethTransactionTotal: '0.5',
     });
-    assert.equal(known.find(fee).text(), '0.5 ETH');
+    assert.equal(known.container.querySelector(fee).textContent, '0.5 ETH');
+    known.unmount();
     const unknown = render({ tokenAmount: '1', nativeCurrency: 'ETH' });
-    assert.equal(unknown.find(fee).text(), '');
+    assert.equal(unknown.container.querySelector(fee).textContent, '');
   });
 
   it('labels unlimited approvals, and shows a custom amount instead', function () {
@@ -50,17 +54,15 @@ describe('ConfirmApproveContent', function () {
         '115792089237316195423570985008687907853269984665640564039457.584007913129639935',
     });
     assert.equal(
-      unlimited.find('[data-testid="approve-amount"]').text(),
+      screen.getByTestId('approve-amount').textContent,
       'unlimited TST',
     );
-    const custom = render({
+    unlimited.unmount();
+    render({
       tokenAmount:
         '115792089237316195423570985008687907853269984665640564039457.584007913129639935',
       customTokenAmount: '25',
     });
-    assert.equal(
-      custom.find('[data-testid="approve-amount"]').text(),
-      '25 TST',
-    );
+    assert.equal(screen.getByTestId('approve-amount').textContent, '25 TST');
   });
 });

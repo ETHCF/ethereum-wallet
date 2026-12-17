@@ -1,67 +1,63 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import PageContainerHeader from '../../../../components/ui/page-container/page-container-header';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import SendHeader from '../send-header.component';
 
 describe('SendHeader Component', function () {
-  let wrapper;
-
-  const propsMethodSpies = {
-    clearSend: sinon.spy(),
-  };
-  const navigateSpy = sinon.spy();
-
-  before(function () {
-    sinon.spy(SendHeader.prototype, 'onClose');
-  });
+  let clearSend;
+  let navigate;
+  let onClose;
+  let result;
 
   beforeEach(function () {
-    wrapper = shallow(
+    clearSend = sinon.spy();
+    navigate = sinon.spy();
+    onClose = sinon.spy(SendHeader.prototype, 'onClose');
+    result = renderWithProvider(
       <SendHeader
-        clearSend={propsMethodSpies.clearSend}
-        navigate={navigateSpy}
+        clearSend={clearSend}
+        navigate={navigate}
         mostRecentOverviewPage="mostRecentOverviewPage"
         titleKey="mockTitleKey"
       />,
-      { context: { t: (str1, str2) => (str2 ? str1 + str2 : str1) } },
+      undefined,
+      { t: (str1, str2) => (str2 ? str1 + str2 : str1) },
     );
   });
 
   afterEach(function () {
-    propsMethodSpies.clearSend.resetHistory();
-    navigateSpy.resetHistory();
-    SendHeader.prototype.onClose.resetHistory();
-  });
-
-  after(function () {
-    sinon.restore();
+    onClose.restore();
   });
 
   describe('onClose', function () {
     it('should call clearSend', function () {
-      assert.equal(propsMethodSpies.clearSend.callCount, 0);
-      wrapper.instance().onClose();
-      assert.equal(propsMethodSpies.clearSend.callCount, 1);
+      assert.equal(clearSend.callCount, 0);
+      fireEvent.click(result.getByText('cancel'));
+      assert.equal(clearSend.callCount, 1);
     });
 
     it('should call navigate', function () {
-      assert.equal(navigateSpy.callCount, 0);
-      wrapper.instance().onClose();
-      assert.equal(navigateSpy.callCount, 1);
-      assert.equal(navigateSpy.getCall(0).args[0], 'mostRecentOverviewPage');
+      assert.equal(navigate.callCount, 0);
+      fireEvent.click(result.getByText('cancel'));
+      assert.equal(navigate.callCount, 1);
+      assert.equal(navigate.getCall(0).args[0], 'mostRecentOverviewPage');
     });
   });
 
   describe('render', function () {
-    it('should pass the correct props to PageContainerHeader', function () {
-      const { onClose, title } = wrapper.find(PageContainerHeader).props();
-      assert.equal(title, 'mockTitleKey');
-      assert.equal(SendHeader.prototype.onClose.callCount, 0);
-      onClose();
-      assert.equal(SendHeader.prototype.onClose.callCount, 1);
+    it('should show the title and close through onClose', function () {
+      const { container, getByText } = result;
+      assert.equal(
+        container.querySelector('.send__header .page-container__title')
+          .textContent,
+        'mockTitleKey',
+      );
+      assert.equal(onClose.callCount, 0);
+      fireEvent.click(getByText('cancel'));
+      assert.equal(onClose.callCount, 1);
     });
   });
 });

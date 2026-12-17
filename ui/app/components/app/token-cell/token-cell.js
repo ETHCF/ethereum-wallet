@@ -12,7 +12,7 @@ export default function TokenCell({
   address,
   balance,
   decimals,
-  outdatedBalance,
+  outdatedBalance = false,
   symbol,
   string,
   image,
@@ -60,8 +60,4 @@ TokenCell.propTypes = {
   string: PropTypes.string,
   image: PropTypes.string,
   onClick: PropTypes.func.isRequired,
-};
-
-TokenCell.defaultProps = {
-  outdatedBalance: false,
 };

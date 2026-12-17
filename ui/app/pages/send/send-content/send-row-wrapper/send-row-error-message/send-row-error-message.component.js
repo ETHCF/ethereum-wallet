@@ -2,15 +2,15 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../../contexts/i18n';
+
 export default class SendRowErrorMessage extends Component {
   static propTypes = {
     errors: PropTypes.object,
     errorType: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const { errors, errorType } = this.props;
@@ -23,7 +23,7 @@ export default class SendRowErrorMessage extends Component {
           'send-v2__error-amount': errorType === 'amount',
         })}
       >
-        {this.context.t(errorMessage)}
+        {this.context(errorMessage)}
       </div>
     ) : null;
   }

@@ -1,12 +1,17 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import sinon from 'sinon';
 
 import SelectAction from '..';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
+import {
+  INITIALIZE_CREATE_PASSWORD_ROUTE,
+  INITIALIZE_IMPORT_WITH_SEED_PHRASE_ROUTE,
+} from '../../../../helpers/constants/routes';
 
 describe('Selection Action', function () {
-  let wrapper;
+  let getByText;
 
   const props = {
     isInitialized: false,
@@ -15,7 +20,11 @@ describe('Selection Action', function () {
   };
 
   beforeEach(function () {
-    wrapper = mountWithRouter(<SelectAction.WrappedComponent {...props} />);
+    ({ getByText } = renderWithProvider(
+      <SelectAction.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str, pathname: '/' },
+    ));
   });
 
   afterEach(function () {
@@ -24,24 +33,24 @@ describe('Selection Action', function () {
   });
 
   it('clicks import wallet to route to import FTF', function () {
-    const importWalletButton = wrapper
-      .find('.btn-primary.first-time-flow__button')
-      .at(0);
-    importWalletButton.simulate('click');
+    fireEvent.click(getByText('importWallet'));
 
     assert(props.setFirstTimeFlowType.calledOnce);
     assert.equal(props.setFirstTimeFlowType.getCall(0).args[0], 'import');
-    assert(props.navigate.calledOnce);
+    assert(
+      props.navigate.calledOnceWithExactly(
+        INITIALIZE_IMPORT_WITH_SEED_PHRASE_ROUTE,
+      ),
+    );
   });
 
   it('clicks create wallet to route to create FTF ', function () {
-    const createWalletButton = wrapper
-      .find('.btn-primary.first-time-flow__button')
-      .at(1);
-    createWalletButton.simulate('click');
+    fireEvent.click(getByText('createAWallet'));
 
     assert(props.setFirstTimeFlowType.calledOnce);
     assert.equal(props.setFirstTimeFlowType.getCall(0).args[0], 'create');
-    assert(props.navigate.calledOnce);
+    assert(
+      props.navigate.calledOnceWithExactly(INITIALIZE_CREATE_PASSWORD_ROUTE),
+    );
   });
 });

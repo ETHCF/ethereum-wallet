@@ -3,6 +3,7 @@ import React, { Component } from 'react';
 
 import AdvancedGasInputs from '../../../../components/app/gas-customization/advanced-gas-inputs';
 import GasPriceButtonGroup from '../../../../components/app/gas-customization/gas-price-button-group';
+import { I18nContext } from '../../../../contexts/i18n';
 import SendRowWrapper from '../send-row-wrapper';
 import GasFeeDisplay from './gas-fee-display/gas-fee-display.component';
 
@@ -28,9 +29,7 @@ export default class SendGasRow extends Component {
     isMainnet: PropTypes.bool,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   renderAdvancedOptionsButton() {
     const { showCustomizeGasModal, isMainnet } = this.props;
@@ -45,7 +44,7 @@ export default class SendGasRow extends Component {
           showCustomizeGasModal();
         }}
       >
-        {this.context.t('advancedOptions')}
+        {this.context('advancedOptions')}
       </div>
     );
   }
@@ -140,7 +139,7 @@ export default class SendGasRow extends Component {
 
     return (
       <SendRowWrapper
-        label={`${this.context.t('transactionFee')}:`}
+        label={`${this.context('transactionFee')}:`}
         showError={gasFeeError || gasLoadingError}
         errorType={gasFeeError ? 'gasFee' : 'gasLoading'}
       >

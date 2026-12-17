@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import FeeMarketInputs from '../../../../pages/confirm-transaction-base/fee-market-inputs';
 import PageContainer from '../../../ui/page-container';
 import { Tabs, Tab } from '../../../ui/tabs';
@@ -8,9 +9,7 @@ import AdvancedTabContent from './advanced-tab-content';
 import BasicTabContent from './basic-tab-content';
 
 export default class GasModalPageContainer extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     hideBasic: PropTypes.bool,
@@ -84,7 +83,7 @@ export default class GasModalPageContainer extends Component {
         <div className="gas-modal-content__info-row">
           <div className="gas-modal-content__info-row__send-info">
             <span className="gas-modal-content__info-row__send-info__label">
-              {this.context.t('sendAmount')}
+              {this.context('sendAmount')}
             </span>
             <span className="gas-modal-content__info-row__send-info__value">
               {sendAmount}
@@ -92,7 +91,7 @@ export default class GasModalPageContainer extends Component {
           </div>
           <div className="gas-modal-content__info-row__transaction-info">
             <span className="gas-modal-content__info-row__transaction-info__label">
-              {this.context.t('transactionFee')}
+              {this.context('transactionFee')}
             </span>
             <span className="gas-modal-content__info-row__transaction-info__value">
               {transactionFee}
@@ -100,7 +99,7 @@ export default class GasModalPageContainer extends Component {
           </div>
           <div className="gas-modal-content__info-row__total-info">
             <span className="gas-modal-content__info-row__total-info__label">
-              {this.context.t('newTotal')}
+              {this.context('newTotal')}
             </span>
             <span className="gas-modal-content__info-row__total-info__value">
               {newTotalEth}
@@ -150,11 +149,11 @@ export default class GasModalPageContainer extends Component {
 
     let tabsToRender = [
       {
-        name: this.context.t('basic'),
+        name: this.context('basic'),
         content: this.renderBasicTabContent(gasPriceButtonGroupProps),
       },
       {
-        name: this.context.t('advanced'),
+        name: this.context('advanced'),
         content: this.renderAdvancedTabContent(),
       },
     ];
@@ -189,8 +188,8 @@ export default class GasModalPageContainer extends Component {
     return (
       <div className="gas-modal-page-container">
         <PageContainer
-          title={this.context.t('customGas')}
-          subtitle={this.context.t('customGasSubTitle')}
+          title={this.context('customGas')}
+          subtitle={this.context('customGasSubTitle')}
           tabsComponent={this.renderTabs()}
           disabled={Boolean(disableSave || this.state.feeInputInvalid)}
           onCancel={() => cancelAndClose()}
@@ -198,8 +197,8 @@ export default class GasModalPageContainer extends Component {
           onSubmit={() => {
             onSubmit(customModalGasLimitInHex, customModalGasPriceInHex);
           }}
-          submitText={this.context.t('save')}
-          headerCloseText={this.context.t('close')}
+          submitText={this.context('save')}
+          headerCloseText={this.context('close')}
           hideCancel
         />
       </div>

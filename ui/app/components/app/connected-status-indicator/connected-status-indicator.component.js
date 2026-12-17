@@ -2,6 +2,7 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import {
   STATUS_CONNECTED,
   STATUS_CONNECTED_TO_ANOTHER_ACCOUNT,
@@ -9,9 +10,7 @@ import {
 } from '../../../helpers/constants/connected-sites';
 
 export default class ConnectedStatusIndicator extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     status: PropTypes.oneOf([
@@ -47,7 +46,7 @@ export default class ConnectedStatusIndicator extends Component {
   };
 
   renderStatusText = () => {
-    const { t } = this.context;
+    const t = this.context;
     const { status } = this.props;
 
     const text =

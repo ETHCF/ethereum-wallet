@@ -8,6 +8,7 @@ import Button from '../../components/ui/button';
 import ExportTextContainer from '../../components/ui/export-text-container';
 import HoldToRevealButton from '../../components/ui/hold-to-reveal-button';
 import PageContainerFooter from '../../components/ui/page-container/page-container-footer';
+import { I18nContext } from '../../contexts/i18n';
 import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { requestRevealSeedWords } from '../../store/actions';
@@ -53,9 +54,9 @@ class RevealSeedPage extends Component {
         />
         <div className="page-container__warning-message">
           <div className="page-container__warning-title">
-            {this.context.t('revealSeedWordsWarningTitle')}
+            {this.context('revealSeedWordsWarningTitle')}
           </div>
-          <div>{this.context.t('revealSeedWordsWarning')}</div>
+          <div>{this.context('revealSeedWordsWarning')}</div>
         </div>
       </div>
     );
@@ -77,7 +78,7 @@ class RevealSeedPage extends Component {
   }
 
   renderPasswordPromptContent() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <form onSubmit={(event) => this.handleSubmit(event)}>
@@ -106,7 +107,7 @@ class RevealSeedPage extends Component {
   }
 
   renderRevealSeedContent() {
-    const { t } = this.context;
+    const t = this.context;
 
     if (!this.state.revealed) {
       return (
@@ -148,7 +149,7 @@ class RevealSeedPage extends Component {
   }
 
   renderCloseFooter() {
-    const { t } = this.context;
+    const t = this.context;
     return (
       <div className="page-container__footer">
         <Button
@@ -168,10 +169,10 @@ class RevealSeedPage extends Component {
       <div className="page-container">
         <div className="page-container__header">
           <div className="page-container__title">
-            {this.context.t('revealSeedWordsTitle')}
+            {this.context('revealSeedWordsTitle')}
           </div>
           <div className="page-container__subtitle">
-            {this.context.t('revealSeedWordsDescription')}
+            {this.context('revealSeedWordsDescription')}
           </div>
         </div>
         <div className="page-container__content">
@@ -190,9 +191,7 @@ RevealSeedPage.propTypes = {
   mostRecentOverviewPage: PropTypes.string.isRequired,
 };
 
-RevealSeedPage.contextTypes = {
-  t: PropTypes.func,
-};
+RevealSeedPage.contextType = I18nContext;
 
 const mapStateToProps = (state) => {
   return {

@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import { PermissionPageContainerContent } from '.';
+import { I18nContext } from '../../../contexts/i18n';
 import { PageContainerFooter } from '../../ui/page-container';
 import PermissionsConnectFooter from '../permissions-connect-footer';
 
@@ -30,9 +31,7 @@ export default class PermissionPageContainer extends Component {
     allIdentitiesSelected: false,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     selectedPermissions: this.getRequestedMethodState(
@@ -128,9 +127,9 @@ export default class PermissionPageContainer extends Component {
           <PageContainerFooter
             cancelButtonType="default"
             onCancel={() => this.onCancel()}
-            cancelText={this.context.t('cancel')}
+            cancelText={this.context('cancel')}
             onSubmit={() => this.onSubmit()}
-            submitText={this.context.t('connect')}
+            submitText={this.context('connect')}
             submitButtonType="primary"
             buttonSizeLarge={false}
           />

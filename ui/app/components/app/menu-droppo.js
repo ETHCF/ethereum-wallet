@@ -1,6 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { Component } from 'react';
-import { findDOMNode } from 'react-dom';
+import React, { Component, createRef } from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
 
 export default class MenuDroppoComponent extends Component {
@@ -16,6 +15,10 @@ export default class MenuDroppoComponent extends Component {
     speed: PropTypes.string,
   };
 
+  containerRef = createRef();
+
+  primaryRef = createRef();
+
   renderPrimary() {
     const { isOpen } = this.props;
     if (!isOpen) {
@@ -25,7 +28,12 @@ export default class MenuDroppoComponent extends Component {
     const innerStyle = this.props.innerStyle || {};
 
     return (
-      <div className="menu-droppo" key="menu-droppo-drawer" style={innerStyle}>
+      <div
+        className="menu-droppo"
+        key="menu-droppo-drawer"
+        ref={this.primaryRef}
+        style={innerStyle}
+      >
         {this.props.children}
       </div>
     );
@@ -41,12 +49,11 @@ export default class MenuDroppoComponent extends Component {
 
   globalClickOccurred = (event) => {
     const { target } = event;
-    // eslint-disable-next-line react/no-find-dom-node
-    const container = findDOMNode(this);
+    const container = this.containerRef.current;
 
     if (
       target !== container &&
-      !isDescendant(this.container, event.target) &&
+      !isDescendant(container, target) &&
       this.outsideClickHandler
     ) {
       this.outsideClickHandler(event);
@@ -56,9 +63,6 @@ export default class MenuDroppoComponent extends Component {
   componentDidMount() {
     if (this && document.body) {
       document.body.addEventListener('click', this.globalClickOccurred);
-      // eslint-disable-next-line react/no-find-dom-node
-      const container = findDOMNode(this);
-      this.container = container;
     }
   }
 
@@ -84,6 +88,7 @@ export default class MenuDroppoComponent extends Component {
 
     return (
       <div
+        ref={this.containerRef}
         style={baseStyle}
         className={`menu-droppo-container ${containerClassName}`}
       >
@@ -115,6 +120,7 @@ export default class MenuDroppoComponent extends Component {
             {this.props.isOpen && (
               <CSSTransition
                 key="menu-droppo"
+                nodeRef={this.primaryRef}
                 classNames="menu-droppo"
                 timeout={parseInt(speed, 10)}
               >

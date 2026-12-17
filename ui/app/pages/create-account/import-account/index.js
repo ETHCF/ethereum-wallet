@@ -1,7 +1,7 @@
-import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import Dropdown from '../../../components/ui/dropdown';
+import { I18nContext } from '../../../contexts/i18n';
 import { getHelpUrl } from '../../../helpers/constants/help';
 import JsonImportView from './json';
 import PrivateKeyImportView from './private-key';
@@ -9,14 +9,12 @@ import PrivateKeyImportView from './private-key';
 // Subviews
 
 export default class AccountImportSubview extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {};
 
   getMenuItemTexts() {
-    return [this.context.t('privateKey'), this.context.t('jsonFile')];
+    return [this.context('privateKey'), this.context('jsonFile')];
   }
 
   renderImportView() {
@@ -25,9 +23,9 @@ export default class AccountImportSubview extends Component {
     const current = type || menuItems[0];
 
     switch (current) {
-      case this.context.t('privateKey'):
+      case this.context('privateKey'):
         return <PrivateKeyImportView />;
-      case this.context.t('jsonFile'):
+      case this.context('jsonFile'):
         return <JsonImportView />;
       default:
         return <JsonImportView />;
@@ -41,7 +39,7 @@ export default class AccountImportSubview extends Component {
     return (
       <div className="new-account-import-form">
         <div className="new-account-import-disclaimer">
-          <span>{this.context.t('importAccountMsg')}</span>
+          <span>{this.context('importAccountMsg')}</span>
           <a
             style={{
               color: 'inherit',
@@ -51,12 +49,12 @@ export default class AccountImportSubview extends Component {
             target="_blank"
             rel="noopener noreferrer"
           >
-            {this.context.t('here')}
+            {this.context('here')}
           </a>
         </div>
         <div className="new-account-import-form__select-section">
           <div className="new-account-import-form__select-label">
-            {this.context.t('selectType')}
+            {this.context('selectType')}
           </div>
           <Dropdown
             className="new-account-import-form__select"

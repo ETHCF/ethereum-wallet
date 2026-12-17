@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import getAccountLink from '../../../../../lib/account-link';
+import { I18nContext } from '../../../../contexts/i18n';
 import { getHelpUrl } from '../../../../helpers/constants/help';
 import { checksumAddress } from '../../../../helpers/utils/util';
 import Identicon from '../../../ui/identicon';
@@ -15,9 +16,7 @@ export default class ConfirmRemoveAccount extends Component {
     network: PropTypes.string.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   handleRemove = () => {
     return this.props
@@ -54,7 +53,7 @@ export default class ConfirmRemoveAccount extends Component {
             href={getAccountLink(identity.address, this.props.network)}
             target="_blank"
             rel="noopener noreferrer"
-            title={this.context.t('etherscanView')}
+            title={this.context('etherscanView')}
           >
             <i className="fa fa-external-link-alt" />
           </a>
@@ -64,7 +63,7 @@ export default class ConfirmRemoveAccount extends Component {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <Modal

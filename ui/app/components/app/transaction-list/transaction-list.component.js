@@ -38,7 +38,7 @@ const getFilteredTransactionGroups = (
 };
 
 export default function TransactionList({
-  hideTokenTransactions,
+  hideTokenTransactions = false,
   tokenAddress,
 }) {
   const [limit, setLimit] = useState(PAGE_INCREMENT);
@@ -133,9 +133,4 @@ export default function TransactionList({
 TransactionList.propTypes = {
   hideTokenTransactions: PropTypes.bool,
   tokenAddress: PropTypes.string,
-};
-
-TransactionList.defaultProps = {
-  hideTokenTransactions: false,
-  tokenAddress: undefined,
 };

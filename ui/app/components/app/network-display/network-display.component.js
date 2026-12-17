@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import { getBuiltInNetworkByNetworkId } from '../../../../../app/scripts/controllers/network/enums';
+import { I18nContext } from '../../../contexts/i18n';
 import { getNetworkDisplayName } from '../../../helpers/utils/network-display';
 
 export default class NetworkDisplay extends Component {
@@ -16,9 +17,7 @@ export default class NetworkDisplay extends Component {
     provider: PropTypes.object,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const { colored, network, provider } = this.props;
@@ -51,7 +50,7 @@ export default class NetworkDisplay extends Component {
           />
         )}
         <div className="network-display__name">
-          {getNetworkDisplayName(provider, this.context.t)}
+          {getNetworkDisplayName(provider, this.context)}
         </div>
       </div>
     );

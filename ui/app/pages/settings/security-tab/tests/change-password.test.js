@@ -1,9 +1,10 @@
+import { act, fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
-import React, { act } from 'react';
+import React from 'react';
 import sinon from 'sinon';
 
 import { INCORRECT_PASSWORD_MESSAGE } from '../../../../../../app/scripts/lib/enums';
+import { I18nContext } from '../../../../contexts/i18n';
 import ChangePassword from '../change-password';
 
 function deferred() {
@@ -18,15 +19,18 @@ function deferred() {
 
 describe('Change password', function () {
   let changePassword;
-  let wrapper;
+  let container;
 
-  const field = (id) => wrapper.find(`input#change-password-${id}`);
+  const field = (id) => container.querySelector(`input#change-password-${id}`);
   const type = (id, value) =>
-    field(id).simulate('change', { target: { value } });
-  const submitButton = () => wrapper.find('button[type="submit"]');
+    fireEvent.change(field(id), { target: { value } });
+  const submitButton = () => container.querySelector('button[type="submit"]');
   const errors = () =>
-    wrapper.find('.text-field__helper-text').map((node) => node.text());
-  const submit = () => wrapper.find('form').simulate('submit');
+    [...container.querySelectorAll('.text-field__helper-text')].map(
+      (node) => node.textContent,
+    );
+  const submit = () => fireEvent.submit(container.querySelector('form'));
+  const status = () => container.querySelector('[role="status"]');
   const fill = (current, next, confirm = next) => {
     type('current', current);
     type('new', next);
@@ -35,26 +39,28 @@ describe('Change password', function () {
 
   beforeEach(function () {
     changePassword = sinon.stub();
-    wrapper = mount(<ChangePassword changePassword={changePassword} />, {
-      context: { t: (key) => key },
-    });
+    ({ container } = render(
+      <I18nContext.Provider value={(key) => key}>
+        <ChangePassword changePassword={changePassword} />
+      </I18nContext.Provider>,
+    ));
   });
 
   it('is disabled until the form is filled in', function () {
-    assert.equal(submitButton().prop('disabled'), true);
+    assert.equal(submitButton().disabled, true);
     fill('old-password', 'new-password');
-    assert.equal(submitButton().prop('disabled'), false);
+    assert.equal(submitButton().disabled, false);
     assert.deepEqual(errors(), []);
   });
 
   it('flags a short new password, a mismatch, and reuse of the current password', function () {
     fill('old-password', 'short', 'shorter');
     assert.deepEqual(errors(), ['passwordNotLongEnough', 'passwordsDontMatch']);
-    assert.equal(submitButton().prop('disabled'), true);
+    assert.equal(submitButton().disabled, true);
 
     fill('old-password', 'old-password');
     assert.deepEqual(errors(), ['newPasswordSameAsCurrent']);
-    assert.equal(submitButton().prop('disabled'), true);
+    assert.equal(submitButton().disabled, true);
 
     submit();
     assert.equal(changePassword.called, false);
@@ -68,20 +74,18 @@ describe('Change password', function () {
     assert(
       changePassword.calledOnceWithExactly('old-password', 'new-password'),
     );
-    wrapper.update();
-    assert.equal(submitButton().prop('disabled'), true);
-    assert.equal(field('current').prop('disabled'), true);
+    assert.equal(submitButton().disabled, true);
+    assert.equal(field('current').disabled, true);
 
     submit();
     assert(changePassword.calledOnce, 'a second submit is ignored');
 
     await act(async () => pending.resolve());
-    wrapper.update();
-    assert.equal(field('current').prop('value'), '');
-    assert.equal(field('new').prop('value'), '');
-    assert.equal(field('confirm').prop('value'), '');
-    assert.equal(wrapper.find('[role="status"]').text(), 'passwordChanged');
-    assert.equal(submitButton().prop('disabled'), true);
+    assert.equal(field('current').value, '');
+    assert.equal(field('new').value, '');
+    assert.equal(field('confirm').value, '');
+    assert.equal(status().textContent, 'passwordChanged');
+    assert.equal(submitButton().disabled, true);
   });
 
   it('reports a wrong current password on that field and keeps the input', async function () {
@@ -92,10 +96,9 @@ describe('Change password', function () {
     await act(async () =>
       pending.reject(new Error(INCORRECT_PASSWORD_MESSAGE)),
     );
-    wrapper.update();
     assert.deepEqual(errors(), ['incorrectPassword']);
-    assert.equal(field('new').prop('value'), 'new-password');
-    assert.equal(wrapper.find('[role="status"]').length, 0);
+    assert.equal(field('new').value, 'new-password');
+    assert.equal(status(), null);
 
     type('current', 'old-password');
     assert.deepEqual(errors(), []);

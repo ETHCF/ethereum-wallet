@@ -4,6 +4,7 @@ import React, { Component } from 'react';
 
 import CurrencyInput from '../../../../components/ui/currency-input';
 import TokenInput from '../../../../components/ui/token-input';
+import { I18nContext } from '../../../../contexts/i18n';
 import SendRowWrapper from '../send-row-wrapper';
 import AmountMaxButton from './amount-max-button';
 
@@ -24,9 +25,7 @@ export default class SendAmountRow extends Component {
     maxModeOn: PropTypes.bool,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   componentDidUpdate(prevProps) {
     const { maxModeOn: prevMaxModeOn, gasTotal: prevGasTotal } = prevProps;
@@ -119,7 +118,7 @@ export default class SendAmountRow extends Component {
 
     return (
       <SendRowWrapper
-        label={`${this.context.t('amount')}:`}
+        label={`${this.context('amount')}:`}
         showError={inError}
         errorType="amount"
       >

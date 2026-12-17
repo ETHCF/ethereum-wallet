@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import * as actions from '../../../../store/actions';
 import Button from '../../../ui/button';
 import Identicon from '../../../ui/identicon';
@@ -26,9 +27,7 @@ function mapDispatchToProps(dispatch) {
 }
 
 class HideTokenConfirmationModal extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     hideToken: PropTypes.func.isRequired,
@@ -51,7 +50,7 @@ class HideTokenConfirmationModal extends Component {
       <div className="hide-token-confirmation">
         <div className="hide-token-confirmation__container">
           <div className="hide-token-confirmation__title">
-            {this.context.t('hideTokenPrompt')}
+            {this.context('hideTokenPrompt')}
           </div>
           <Identicon
             className="hide-token-confirmation__identicon"
@@ -61,7 +60,7 @@ class HideTokenConfirmationModal extends Component {
           />
           <div className="hide-token-confirmation__symbol">{symbol}</div>
           <div className="hide-token-confirmation__copy">
-            {this.context.t('readdToken')}
+            {this.context('readdToken')}
           </div>
           <div className="hide-token-confirmation__buttons">
             <Button
@@ -70,7 +69,7 @@ class HideTokenConfirmationModal extends Component {
               data-testid="hide-token-confirmation__cancel"
               onClick={() => hideModal()}
             >
-              {this.context.t('cancel')}
+              {this.context('cancel')}
             </Button>
             <Button
               type="secondary"
@@ -78,7 +77,7 @@ class HideTokenConfirmationModal extends Component {
               data-testid="hide-token-confirmation__hide"
               onClick={() => hideToken(address)}
             >
-              {this.context.t('hide')}
+              {this.context('hide')}
             </Button>
           </div>
         </div>

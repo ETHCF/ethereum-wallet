@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { Component, createContext, useMemo } from 'react';
+import React, { createContext, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 
 import { getCurrentLocale } from '../ducks/ecf-wallet/ecf-wallet';
@@ -30,33 +30,3 @@ export const I18nProvider = (props) => {
 I18nProvider.propTypes = {
   children: PropTypes.node,
 };
-
-I18nProvider.defaultProps = {
-  children: undefined,
-};
-
-export class LegacyI18nProvider extends Component {
-  static propTypes = {
-    children: PropTypes.node,
-  };
-
-  static defaultProps = {
-    children: undefined,
-  };
-
-  static contextType = I18nContext;
-
-  static childContextTypes = {
-    t: PropTypes.func,
-  };
-
-  getChildContext() {
-    return {
-      t: this.context,
-    };
-  }
-
-  render() {
-    return this.props.children;
-  }
-}

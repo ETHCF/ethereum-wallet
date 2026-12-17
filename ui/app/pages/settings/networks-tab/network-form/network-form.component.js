@@ -8,15 +8,14 @@ import {
 } from '../../../../../../app/scripts/controllers/network/chain-utils';
 import Button from '../../../../components/ui/button';
 import TextField from '../../../../components/ui/text-field';
+import { I18nContext } from '../../../../contexts/i18n';
 
 // The background's rules, so the form accepts exactly the chain IDs that
 // saving a custom network accepts.
 const isValidChainId = (chainId) => Boolean(normalizeChainId(chainId));
 
 export default class NetworkForm extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     editRpc: PropTypes.func.isRequired,
@@ -220,7 +219,7 @@ export default class NetworkForm extends PureComponent {
     return (
       <div className="networks-tab__network-form-row">
         <div className="networks-tab__network-form-label">
-          {this.context.t(optionalTextFieldKey || fieldKey)}
+          {this.context(optionalTextFieldKey || fieldKey)}
         </div>
         <TextField
           type="text"
@@ -258,7 +257,7 @@ export default class NetworkForm extends PureComponent {
     this.setErrorTo(
       'chainId',
       chainId && !isValidChainId(chainId)
-        ? `${this.context.t('invalidInput')} chainId`
+        ? `${this.context('invalidInput')} chainId`
         : '',
     );
   };
@@ -272,7 +271,7 @@ export default class NetworkForm extends PureComponent {
     if (!validUrl.isWebUri(url) && url !== '') {
       this.setErrorTo(
         stateKey,
-        this.context.t(
+        this.context(
           this.isValidWhenAppended(url)
             ? 'urlErrorMsg'
             : 'invalidBlockExplorerURL',
@@ -289,19 +288,19 @@ export default class NetworkForm extends PureComponent {
     if (!validUrl.isWebUri(url) && url !== '') {
       this.setErrorTo(
         stateKey,
-        this.context.t(
+        this.context(
           this.isValidWhenAppended(url) ? 'urlErrorMsg' : 'invalidRPC',
         ),
       );
     } else if (rpcUrls.includes(url)) {
-      this.setErrorTo(stateKey, this.context.t('urlExistsErrorMsg'));
+      this.setErrorTo(stateKey, this.context('urlExistsErrorMsg'));
     } else {
       this.setErrorTo(stateKey, '');
     }
   };
 
   renderWarning() {
-    const { t } = this.context;
+    const t = this.context;
     return (
       <div className="networks-tab__network-form-row--warning">
         {t('onlyAddTrustedNetworks')}
@@ -310,7 +309,7 @@ export default class NetworkForm extends PureComponent {
   }
 
   renderLocalNetworkConfirmation() {
-    const { t } = this.context;
+    const t = this.context;
     return (
       <div className="networks-tab__network-form-row networks-tab__network-form-row--local">
         <div>{t('localNetworkWarning')}</div>
@@ -330,7 +329,7 @@ export default class NetworkForm extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { viewOnly, isCurrentRpcTarget, networksTabIsInAddMode } = this.props;
     const {
       networkName,

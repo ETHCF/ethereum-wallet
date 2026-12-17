@@ -110,13 +110,4 @@ AssetListItem.propTypes = {
   primary: PropTypes.string,
 };
 
-AssetListItem.defaultProps = {
-  className: undefined,
-  'data-testid': undefined,
-  iconClassName: undefined,
-  tokenAddress: undefined,
-  tokenImage: undefined,
-  warning: undefined,
-};
-
 export default AssetListItem;

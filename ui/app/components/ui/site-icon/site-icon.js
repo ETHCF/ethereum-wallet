@@ -18,8 +18,3 @@ SiteIcon.propTypes = {
   name: PropTypes.string,
   size: PropTypes.number.isRequired,
 };
-
-SiteIcon.defaultProps = {
-  icon: undefined,
-  name: undefined,
-};

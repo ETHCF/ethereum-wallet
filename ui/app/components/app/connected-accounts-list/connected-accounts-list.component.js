@@ -1,14 +1,13 @@
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { MenuItem } from '../../ui/menu';
 import ConnectedAccountsListItem from './connected-accounts-list-item';
 import ConnectedAccountsListOptions from './connected-accounts-list-options';
 
 export default class ConnectedAccountsList extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     accountToConnect: null,
@@ -68,7 +67,7 @@ export default class ConnectedAccountsList extends PureComponent {
 
   renderUnconnectedAccount() {
     const { accountToConnect, connectAccount } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     if (!accountToConnect) {
       return null;
@@ -95,7 +94,7 @@ export default class ConnectedAccountsList extends PureComponent {
 
   renderListItemOptions(address) {
     const { accountWithOptionsShown } = this.state;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <ConnectedAccountsListOptions
@@ -114,7 +113,7 @@ export default class ConnectedAccountsList extends PureComponent {
   }
 
   renderListItemAction(address) {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <a
@@ -129,7 +128,7 @@ export default class ConnectedAccountsList extends PureComponent {
   render() {
     const { connectedAccounts, selectedAddress, shouldRenderListOptions } =
       this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <>

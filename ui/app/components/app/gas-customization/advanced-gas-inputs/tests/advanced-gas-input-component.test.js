@@ -1,33 +1,34 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import AdvancedTabContent from '..';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Advanced Gas Inputs', function () {
-  let wrapper, clock;
+  let props, clock;
 
-  const props = {
-    updateCustomGasPrice: sinon.spy(),
-    updateCustomGasLimit: sinon.spy(),
-    showGasPriceInfoModal: sinon.spy(),
-    showGasLimitInfoModal: sinon.spy(),
-    customGasPrice: 0,
-    customGasLimit: 0,
-    insufficientBalance: false,
-    customPriceIsSafe: true,
-    isSpeedUp: false,
-  };
+  const renderInputs = (extraProps = {}) =>
+    renderWithProvider(
+      <AdvancedTabContent.WrappedComponent {...props} {...extraProps} />,
+      undefined,
+      { t: (str) => str },
+    );
 
   beforeEach(function () {
     clock = sinon.useFakeTimers();
-
-    wrapper = mount(<AdvancedTabContent.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    props = {
+      updateCustomGasPrice: sinon.spy(),
+      updateCustomGasLimit: sinon.spy(),
+      showGasPriceInfoModal: sinon.spy(),
+      showGasLimitInfoModal: sinon.spy(),
+      customGasPrice: 0,
+      customGasLimit: 0,
+      insufficientBalance: false,
+      customPriceIsSafe: true,
+      isSpeedUp: false,
+    };
   });
 
   afterEach(function () {
@@ -35,18 +36,22 @@ describe('Advanced Gas Inputs', function () {
   });
 
   it('wont update gasPrice in props before debounce', function () {
-    const event = { target: { value: 1 } };
+    const { container } = renderInputs();
 
-    wrapper.find('input').at(0).simulate('change', event);
+    fireEvent.change(container.querySelectorAll('input')[0], {
+      target: { value: '1' },
+    });
     clock.tick(499);
 
     assert.equal(props.updateCustomGasPrice.callCount, 0);
   });
 
   it('simulates onChange on gas price after debounce', function () {
-    const event = { target: { value: 1 } };
+    const { container } = renderInputs();
 
-    wrapper.find('input').at(0).simulate('change', event);
+    fireEvent.change(container.querySelectorAll('input')[0], {
+      target: { value: '1' },
+    });
     clock.tick(500);
 
     assert.equal(props.updateCustomGasPrice.calledOnce, true);
@@ -54,18 +59,22 @@ describe('Advanced Gas Inputs', function () {
   });
 
   it('wont update gasLimit in props before debounce', function () {
-    const event = { target: { value: 21000 } };
+    const { container } = renderInputs();
 
-    wrapper.find('input').at(1).simulate('change', event);
+    fireEvent.change(container.querySelectorAll('input')[1], {
+      target: { value: '21000' },
+    });
     clock.tick(499);
 
     assert.equal(props.updateCustomGasLimit.callCount, 0);
   });
 
   it('simulates onChange on gas limit after debounce', function () {
-    const event = { target: { value: 21000 } };
+    const { container } = renderInputs();
 
-    wrapper.find('input').at(1).simulate('change', event);
+    fireEvent.change(container.querySelectorAll('input')[1], {
+      target: { value: '21000' },
+    });
     clock.tick(500);
 
     assert.equal(props.updateCustomGasLimit.calledOnce, true);
@@ -73,36 +82,36 @@ describe('Advanced Gas Inputs', function () {
   });
 
   it('errors when insufficientBalance under gas price and gas limit', function () {
-    wrapper.setProps({ insufficientBalance: true });
-    const renderError = wrapper.find(
+    const { container } = renderInputs({ insufficientBalance: true });
+    const renderError = container.querySelectorAll(
       '.advanced-gas-inputs__gas-edit-row__error-text',
     );
     assert.equal(renderError.length, 2);
 
-    assert.equal(renderError.at(0).text(), 'insufficientBalance');
-    assert.equal(renderError.at(1).text(), 'insufficientBalance');
+    assert.equal(renderError[0].textContent, 'insufficientBalance');
+    assert.equal(renderError[1].textContent, 'insufficientBalance');
   });
 
   it('errors zero gas price / speed up', function () {
-    wrapper.setProps({ isSpeedUp: true });
+    const { container } = renderInputs({ isSpeedUp: true });
 
-    const renderError = wrapper.find(
+    const renderError = container.querySelectorAll(
       '.advanced-gas-inputs__gas-edit-row__error-text',
     );
     assert.equal(renderError.length, 2);
 
-    assert.equal(renderError.at(0).text(), 'zeroGasPriceOnSpeedUpError');
-    assert.equal(renderError.at(1).text(), 'gasLimitTooLow');
+    assert.equal(renderError[0].textContent, 'zeroGasPriceOnSpeedUpError');
+    assert.equal(renderError[1].textContent, 'gasLimitTooLow');
   });
 
   it('warns when custom gas price is too low', function () {
-    wrapper.setProps({ customPriceIsSafe: false });
+    const { container } = renderInputs({ customPriceIsSafe: false });
 
-    const renderWarning = wrapper.find(
+    const renderWarning = container.querySelectorAll(
       '.advanced-gas-inputs__gas-edit-row__warning-text',
     );
     assert.equal(renderWarning.length, 1);
 
-    assert.equal(renderWarning.text(), 'gasPriceExtremelyLow');
+    assert.equal(renderWarning[0].textContent, 'gasPriceExtremelyLow');
   });
 });

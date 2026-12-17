@@ -1,16 +1,22 @@
 import assert from 'assert';
 import React from 'react';
 
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import RequestSite, { displayOrigin } from '../request-site.component';
 
 describe('RequestSite', function () {
+  const render = (component) =>
+    renderWithProvider(component, undefined, {
+      t: (str) => str,
+      pathname: '/',
+    });
+
   it("shows an https site's host", function () {
-    const wrapper = mountWithRouter(
+    const { container } = render(
       <RequestSite origin="https://app.example.com:8443" />,
     );
     assert.equal(
-      wrapper.find('.request-site__value').text(),
+      container.querySelector('.request-site__value').textContent,
       'app.example.com:8443',
     );
   });
@@ -26,16 +32,9 @@ describe('RequestSite', function () {
 
   it("shows nothing for the wallet's own requests", function () {
     assert.equal(
-      mountWithRouter(<RequestSite origin="ecf-wallet" />)
-        .find('[data-testid="request-site"]')
-        .exists(),
-      false,
+      render(<RequestSite origin="ecf-wallet" />).queryByTestId('request-site'),
+      null,
     );
-    assert.equal(
-      mountWithRouter(<RequestSite />)
-        .find('[data-testid="request-site"]')
-        .exists(),
-      false,
-    );
+    assert.equal(render(<RequestSite />).queryByTestId('request-site'), null);
   });
 });

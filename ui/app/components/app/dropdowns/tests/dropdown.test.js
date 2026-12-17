@@ -1,31 +1,34 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import { DropdownMenuItem } from '../components/dropdown';
 
 describe('Dropdown', function () {
-  let wrapper;
-  const onClickSpy = sinon.spy();
-  const closeMenuSpy = sinon.spy();
+  let onClickSpy;
+  let closeMenuSpy;
+  let item;
 
   beforeEach(function () {
-    wrapper = shallow(
+    onClickSpy = sinon.spy();
+    closeMenuSpy = sinon.spy();
+    const { container } = render(
       <DropdownMenuItem
         onClick={onClickSpy}
-        style={{ test: 'style' }}
+        style={{ color: 'red' }}
         closeMenu={closeMenuSpy}
-      ></DropdownMenuItem>,
+      />,
     );
+    item = container.querySelector('li.dropdown-menu-item');
   });
 
   it('adds style based on props passed', function () {
-    assert.equal(wrapper.prop('style').test, 'style');
+    assert.equal(item.style.color, 'red');
   });
 
   it('simulates click event and calls onClick and closeMenu', function () {
-    wrapper.prop('onClick')();
+    fireEvent.click(item);
     assert.equal(onClickSpy.callCount, 1);
     assert.equal(closeMenuSpy.callCount, 1);
   });

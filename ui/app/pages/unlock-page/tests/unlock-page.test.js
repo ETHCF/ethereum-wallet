@@ -1,58 +1,60 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import UnlockPage from '..';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 
 describe('Unlock Page', function () {
-  let wrapper;
-
-  const props = {
-    navigate: sinon.spy(),
-    isUnlocked: false,
-    onImport: sinon.spy(),
-    onRestore: sinon.spy(),
-    onSubmit: sinon.spy(),
-    forceUpdateEcfWalletState: sinon.spy(),
-    showOptInModal: sinon.spy(),
-  };
+  let props;
+  let container;
+  let getByText;
 
   beforeEach(function () {
-    wrapper = mount(<UnlockPage.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
-      },
-    });
+    props = {
+      navigate: sinon.spy(),
+      isUnlocked: false,
+      onImport: sinon.spy(),
+      onRestore: sinon.spy(),
+      onSubmit: sinon.spy(),
+      forceUpdateEcfWalletState: sinon.spy(),
+      showOptInModal: sinon.spy(),
+    };
+    ({ container, getByText } = renderWithProvider(
+      <UnlockPage.WrappedComponent {...props} />,
+      undefined,
+      { t: (str) => str },
+    ));
   });
 
-  after(function () {
+  afterEach(function () {
     sinon.restore();
   });
 
   it('changes password and submits', function () {
-    const passwordField = wrapper.find({ type: 'password', id: 'password' });
-    const loginButton = wrapper.find({ type: 'submit' }).last();
+    const passwordField = container.querySelector(
+      'input[type="password"]#password',
+    );
+    const loginButton = container.querySelector('button[type="submit"]');
 
-    const event = { target: { value: 'password' } };
-    assert.equal(wrapper.instance().state.password, '');
-    passwordField.last().simulate('change', event);
-    assert.equal(wrapper.instance().state.password, 'password');
+    assert.equal(passwordField.value, '');
+    assert.equal(loginButton.disabled, true);
+    fireEvent.change(passwordField, { target: { value: 'password' } });
+    assert.equal(passwordField.value, 'password');
+    assert.equal(loginButton.disabled, false);
 
-    loginButton.simulate('click');
-    assert(props.onSubmit.calledOnce);
+    fireEvent.click(loginButton);
+    assert(props.onSubmit.calledOnceWithExactly('password'));
   });
 
   it('clicks imports seed button', function () {
-    const importSeedButton = wrapper.find('.unlock-page__link--import');
-
-    importSeedButton.simulate('click');
+    fireEvent.click(getByText('importUsingSeed'));
     assert(props.onImport.calledOnce);
   });
 
   it('clicks restore', function () {
-    const restoreFromSeedButton = wrapper.find('.unlock-page__link').at(0);
-    restoreFromSeedButton.simulate('click');
+    fireEvent.click(getByText('restoreFromSeed'));
     assert(props.onRestore.calledOnce);
   });
 });

@@ -1,27 +1,25 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
+import { renderWithProvider } from '../../../../../../../../test/lib/render-helpers';
 import AmountMaxButton from '../amount-max-button.component';
 
 describe('AmountMaxButton Component', function () {
-  let wrapper;
-  let instance;
+  let container;
 
   const propsMethodSpies = {
     setAmountToMax: sinon.spy(),
     setMaxModeTo: sinon.spy(),
   };
 
-  const MOCK_EVENT = { preventDefault: () => undefined };
-
   before(function () {
     sinon.spy(AmountMaxButton.prototype, 'setMaxAmount');
   });
 
   beforeEach(function () {
-    wrapper = shallow(
+    ({ container } = renderWithProvider(
       <AmountMaxButton
         balance="mockBalance"
         gasTotal="mockGasTotal"
@@ -31,13 +29,9 @@ describe('AmountMaxButton Component', function () {
         setMaxModeTo={propsMethodSpies.setMaxModeTo}
         tokenBalance="mockTokenBalance"
       />,
-      {
-        context: {
-          t: (str) => `${str}_t`,
-        },
-      },
-    );
-    instance = wrapper.instance();
+      undefined,
+      { t: (str) => `${str}_t` },
+    ));
   });
 
   afterEach(function () {
@@ -53,7 +47,7 @@ describe('AmountMaxButton Component', function () {
   describe('setMaxAmount', function () {
     it('should call setAmountToMax with the correct params', function () {
       assert.equal(propsMethodSpies.setAmountToMax.callCount, 0);
-      instance.setMaxAmount();
+      fireEvent.click(container.querySelector('.send-v2__amount-max'));
       assert.equal(propsMethodSpies.setAmountToMax.callCount, 1);
       assert.deepEqual(propsMethodSpies.setAmountToMax.getCall(0).args, [
         {
@@ -68,11 +62,9 @@ describe('AmountMaxButton Component', function () {
 
   describe('render', function () {
     it('should call setMaxModeTo and setMaxAmount when the checkbox is checked', function () {
-      const { onClick } = wrapper.find('.send-v2__amount-max').props();
-
       assert.equal(AmountMaxButton.prototype.setMaxAmount.callCount, 0);
       assert.equal(propsMethodSpies.setMaxModeTo.callCount, 0);
-      onClick(MOCK_EVENT);
+      fireEvent.click(container.querySelector('.send-v2__amount-max'));
       assert.equal(AmountMaxButton.prototype.setMaxAmount.callCount, 1);
       assert.equal(propsMethodSpies.setMaxModeTo.callCount, 1);
       assert.deepEqual(propsMethodSpies.setMaxModeTo.getCall(0).args, [true]);

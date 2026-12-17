@@ -13,6 +13,7 @@ import CheckBox, {
 } from '../../../components/ui/check-box';
 import Identicon from '../../../components/ui/identicon';
 import Tooltip from '../../../components/ui/tooltip';
+import { I18nContext } from '../../../contexts/i18n';
 
 export default class ChooseAccount extends Component {
   static propTypes = {
@@ -48,9 +49,7 @@ export default class ChooseAccount extends Component {
     addressLastConnectedMap: {},
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   handleAccountClick(address) {
     const { selectedAccounts } = this.state;
@@ -120,7 +119,7 @@ export default class ChooseAccount extends Component {
               </div>
               {addressLastConnectedMap[address] ? (
                 <Tooltip
-                  title={`${this.context.t('lastConnected')} ${addressLastConnectedMap[address]}`}
+                  title={`${this.context('lastConnected')} ${addressLastConnectedMap[address]}`}
                 >
                   <i className="fa fa-info-circle" />
                 </Tooltip>
@@ -133,7 +132,7 @@ export default class ChooseAccount extends Component {
   };
 
   renderAccountsListHeader() {
-    const { t } = this.context;
+    const t = this.context;
     const { selectNewAccountViaModal, accounts } = this.props;
     const { selectedAccounts } = this.state;
 
@@ -165,7 +164,7 @@ export default class ChooseAccount extends Component {
               }
             />
             <div className="permissions-connect-choose-account__text-grey">
-              {this.context.t('selectAll')}
+              {this.context('selectAll')}
             </div>
             <Tooltip
               position="bottom"
@@ -185,7 +184,7 @@ export default class ChooseAccount extends Component {
             selectNewAccountViaModal(this.handleAccountClick.bind(this))
           }
         >
-          {this.context.t('newAccount')}
+          {this.context('newAccount')}
         </div>
       </div>
     );
@@ -200,7 +199,7 @@ export default class ChooseAccount extends Component {
       accounts,
     } = this.props;
     const { selectedAccounts } = this.state;
-    const { t } = this.context;
+    const t = this.context;
     return (
       <div className="permissions-connect-choose-account">
         <PermissionsConnectHeader

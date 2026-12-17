@@ -1,19 +1,19 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import PageContainerHeader from '../page-container-header.component';
 
 describe('Page Container Header', function () {
-  let wrapper, style, onBackButtonClick, onClose;
+  let container, style, onBackButtonClick, onClose;
 
   beforeEach(function () {
-    style = { test: 'style' };
+    style = { color: 'red' };
     onBackButtonClick = sinon.spy();
     onClose = sinon.spy();
 
-    wrapper = shallow(
+    ({ container } = render(
       <PageContainerHeader
         showBackButton
         onBackButtonClick={onBackButtonClick}
@@ -23,33 +23,43 @@ describe('Page Container Header', function () {
         tabs="Test Tab"
         onClose={onClose}
       />,
-    );
+    ));
   });
 
   describe('Render Header Row', function () {
     it('renders back button', function () {
-      assert.equal(wrapper.find('.page-container__back-button').length, 1);
-      assert.equal(wrapper.find('.page-container__back-button').text(), 'Back');
+      const backButtons = container.querySelectorAll(
+        '.page-container__back-button',
+      );
+      assert.equal(backButtons.length, 1);
+      assert.equal(backButtons[0].textContent, 'Back');
+      assert.equal(backButtons[0].style.color, 'red');
     });
 
     it('should call back button when click is simulated', function () {
-      wrapper.find('.page-container__back-button').prop('onClick')();
+      fireEvent.click(container.querySelector('.page-container__back-button'));
       assert.equal(onBackButtonClick.callCount, 1);
     });
   });
 
   describe('Render', function () {
     it('renders title, subtitle and tabs', function () {
-      assert.equal(wrapper.find('.page-container__title').text(), 'Test Title');
       assert.equal(
-        wrapper.find('.page-container__subtitle').text(),
+        container.querySelector('.page-container__title').textContent,
+        'Test Title',
+      );
+      assert.equal(
+        container.querySelector('.page-container__subtitle').textContent,
         'Test Subtitle',
       );
-      assert.equal(wrapper.find('.page-container__tabs').text(), 'Test Tab');
+      assert.equal(
+        container.querySelector('.page-container__tabs').textContent,
+        'Test Tab',
+      );
     });
 
     it('should call close when click is simulated', function () {
-      wrapper.find('.page-container__header-close').prop('onClick')();
+      fireEvent.click(container.querySelector('.page-container__header-close'));
       assert.equal(onClose.callCount, 1);
     });
   });

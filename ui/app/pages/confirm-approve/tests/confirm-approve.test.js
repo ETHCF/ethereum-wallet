@@ -1,11 +1,24 @@
 import assert from 'assert';
+import PropTypes from 'prop-types';
 import proxyquire from 'proxyquire';
 import React from 'react';
 import configureMockStore from 'redux-mock-store';
 
-import { mountWithRouter } from '../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 
-const Content = () => null;
+// Shows the props the page passes its content, for the tests to read.
+const Content = ({ ethTransactionTotal, origin }) => (
+  <div
+    data-testid="approve-content"
+    data-total={ethTransactionTotal}
+    data-origin={origin}
+  />
+);
+
+Content.propTypes = {
+  ethTransactionTotal: PropTypes.string,
+  origin: PropTypes.string,
+};
 
 const { default: ConfirmApprove } = proxyquire('../confirm-approve.js', {
   './confirm-approve-content': {
@@ -50,18 +63,19 @@ describe('ConfirmApprove', function () {
         unapprovedTxs,
       },
     });
-    return mountWithRouter(<ConfirmApprove />, store)
-      .find(Content)
-      .props();
+    return renderWithProvider(<ConfirmApprove />, store, {
+      t: (str) => str,
+      pathname: '/',
+    }).getByTestId('approve-content');
   };
 
   it('uses a pending transaction that is not in the capped list', function () {
-    const { ethTransactionTotal, origin } = render({ 7: approval });
-    assert.equal(ethTransactionTotal, '5');
-    assert.equal(origin, 'Https://dapp.example');
+    const content = render({ 7: approval });
+    assert.equal(content.getAttribute('data-total'), '5');
+    assert.equal(content.getAttribute('data-origin'), 'Https://dapp.example');
   });
 
   it('shows no total rather than zero when the transaction is missing', function () {
-    assert.equal(render({}).ethTransactionTotal, undefined);
+    assert.equal(render({}).hasAttribute('data-total'), false);
   });
 });

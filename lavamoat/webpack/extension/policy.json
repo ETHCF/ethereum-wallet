@@ -1650,7 +1650,7 @@
     },
     "assert>call-bind>call-bind-apply-helpers": {
       "packages": {
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "eslint-plugin-react>hasown>function-bind": true
       }
     },
@@ -1780,7 +1780,7 @@
         "util>is-arguments": true,
         "@metamask/eth-token-tracker>deep-equal>is-array-buffer": true,
         "@metamask/eth-token-tracker>deep-equal>is-date-object": true,
-        "enzyme>is-regex": true,
+        "@metamask/eth-token-tracker>deep-equal>is-regex": true,
         "@metamask/eth-token-tracker>deep-equal>is-shared-array-buffer": true,
         "@lavamoat/webpack>json-stable-stringify>isarray": true,
         "assert>object-is": true,
@@ -1793,17 +1793,17 @@
         "util>which-typed-array": true
       }
     },
-    "enzyme>string.prototype.trim>define-data-property": {
+    "assert>is-nan>define-properties>define-data-property": {
       "packages": {
         "url>qs>es-define-property": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "util>which-typed-array>gopd": true
       }
     },
     "assert>is-nan>define-properties": {
       "packages": {
-        "enzyme>string.prototype.trim>define-data-property": true,
-        "enzyme>string.prototype.trim>has-property-descriptors": true,
+        "assert>is-nan>define-properties>define-data-property": true,
+        "eslint-plugin-react>es-iterator-helpers>has-property-descriptors": true,
         "assert>object.assign>object-keys": true
       }
     },
@@ -1862,11 +1862,11 @@
         "assert>object.assign>has-symbols": true,
         "util>is-arguments": true,
         "@metamask/eth-token-tracker>deep-equal>es-get-iterator>is-map": true,
-        "enzyme>array.prototype.flat>es-abstract>is-set": true,
-        "enzyme>is-string": true,
+        "eslint-plugin-react>array-includes>es-abstract>is-set": true,
+        "eslint-plugin-react>array-includes>is-string": true,
         "@lavamoat/webpack>json-stable-stringify>isarray": true,
         "process": true,
-        "enzyme>array.prototype.flat>es-abstract>stop-iteration-iterator": true
+        "eslint-plugin-react>array-includes>es-abstract>stop-iteration-iterator": true
       }
     },
     "eth-ens-namehash": {
@@ -2012,7 +2012,7 @@
     },
     "util>which-typed-array>for-each": {
       "packages": {
-        "enzyme>is-callable": true
+        "util>which-typed-array>for-each>is-callable": true
       }
     },
     "fuse.js": {
@@ -2032,7 +2032,7 @@
       "packages": {
         "assert>call-bind>call-bind-apply-helpers": true,
         "url>qs>es-define-property": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "assert>object.assign>es-object-atoms": true,
         "eslint-plugin-react>hasown>function-bind": true,
         "util>which-typed-array>get-proto": true,
@@ -2048,7 +2048,7 @@
         "assert>object.assign>es-object-atoms": true
       }
     },
-    "enzyme>string.prototype.trim>has-property-descriptors": {
+    "eslint-plugin-react>es-iterator-helpers>has-property-descriptors": {
       "packages": {
         "url>qs>es-define-property": true
       }
@@ -2122,7 +2122,7 @@
     },
     "eslint-plugin-react>es-iterator-helpers>internal-slot": {
       "packages": {
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "eslint-plugin-react>hasown": true,
         "url>qs>side-channel": true
       }
@@ -2142,16 +2142,16 @@
     },
     "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-bigint": {
       "packages": {
-        "enzyme>array.prototype.flat>es-abstract>unbox-primitive>has-bigints": true
+        "eslint-plugin-react>array-includes>es-abstract>unbox-primitive>has-bigints": true
       }
     },
-    "enzyme>is-boolean-object": {
+    "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-boolean-object": {
       "packages": {
         "util>is-arguments>call-bound": true,
         "util>is-arguments>has-tostringtag": true
       }
     },
-    "enzyme>is-callable": {
+    "util>which-typed-array>for-each>is-callable": {
       "globals": {
         "document": true
       }
@@ -2177,13 +2177,13 @@
         "assert>is-nan>define-properties": true
       }
     },
-    "enzyme>is-number-object": {
+    "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-number-object": {
       "packages": {
         "util>is-arguments>call-bound": true,
         "util>is-arguments>has-tostringtag": true
       }
     },
-    "enzyme>is-regex": {
+    "@metamask/eth-token-tracker>deep-equal>is-regex": {
       "packages": {
         "util>is-arguments>call-bound": true,
         "util>which-typed-array>gopd": true,
@@ -2196,7 +2196,7 @@
         "util>is-arguments>call-bound": true
       }
     },
-    "enzyme>is-string": {
+    "eslint-plugin-react>array-includes>is-string": {
       "packages": {
         "util>is-arguments>call-bound": true,
         "util>is-arguments>has-tostringtag": true
@@ -2350,7 +2350,7 @@
         "eth-method-registry>@metamask/ethjs-query>@metamask/ethjs-format>strip-hex-prefix": true
       }
     },
-    "enzyme>object-inspect": {
+    "url>qs>side-channel>object-inspect": {
       "globals": {
         "HTMLElement": true,
         "WeakRef": true
@@ -2492,26 +2492,59 @@
     },
     "react": {
       "globals": {
-        "process.env.NODE_ENV": true
+        "ErrorEvent": true,
+        "console.error": true,
+        "dispatchEvent": true,
+        "process": true,
+        "reportError": true
+      },
+      "packages": {
+        "process": true
       }
     },
     "react-dom": {
       "globals": {
-        "MSApp": true,
+        "AbortController": true,
+        "AbortSignal": true,
+        "CSS.escape": true,
+        "DOMRect": true,
+        "ErrorEvent": true,
+        "FormData": true,
+        "HTMLElement.prototype.focus": true,
+        "Node.DOCUMENT_POSITION_CONTAINED_BY": true,
+        "Node.DOCUMENT_POSITION_CONTAINS": true,
+        "Node.DOCUMENT_POSITION_DISCONNECTED": true,
+        "Node.DOCUMENT_POSITION_FOLLOWING": true,
+        "Node.DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC": true,
+        "Node.DOCUMENT_POSITION_PRECEDING": true,
         "__REACT_DEVTOOLS_GLOBAL_HOOK__": true,
         "addEventListener": true,
+        "btoa": true,
         "clearTimeout": true,
         "clipboardData": true,
         "console.error": true,
+        "devicePixelRatio": true,
+        "dispatchEvent": true,
         "document": true,
         "event": true,
-        "process.env.NODE_ENV": true,
+        "getComputedStyle": true,
+        "innerHeight": true,
+        "matchMedia": true,
+        "navigation": true,
+        "navigator.connection": true,
+        "performance.getEntriesByType": true,
+        "process": true,
         "queueMicrotask": true,
         "removeEventListener": true,
         "reportError": true,
+        "requestAnimationFrame": true,
+        "scrollTo": true,
+        "scrollX": true,
+        "scrollY": true,
         "setTimeout": true
       },
       "packages": {
+        "process": true,
         "react": true,
         "react-dom>scheduler": true
       }
@@ -2758,7 +2791,7 @@
       "packages": {
         "assert>call-bind": true,
         "assert>is-nan>define-properties": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "util>which-typed-array>get-proto": true,
         "util>which-typed-array>gopd": true,
         "eslint-plugin-react>string.prototype.matchall>set-function-name": true
@@ -2817,8 +2850,8 @@
     "util>is-generator-function>safe-regex-test": {
       "packages": {
         "util>is-arguments>call-bound": true,
-        "enzyme>html-element-map>es-errors": true,
-        "enzyme>is-regex": true
+        "proxyquire>resolve>es-errors": true,
+        "@metamask/eth-token-tracker>deep-equal>is-regex": true
       }
     },
     "react-dom>scheduler": {
@@ -2826,7 +2859,6 @@
         "MessageChannel": true,
         "clearTimeout": true,
         "console.error": true,
-        "navigator": true,
         "performance": true,
         "process.env.NODE_ENV": true,
         "setImmediate": true,
@@ -2849,19 +2881,19 @@
     },
     "assert>call-bind>set-function-length": {
       "packages": {
-        "enzyme>string.prototype.trim>define-data-property": true,
-        "enzyme>html-element-map>es-errors": true,
+        "assert>is-nan>define-properties>define-data-property": true,
+        "proxyquire>resolve>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
         "util>which-typed-array>gopd": true,
-        "enzyme>string.prototype.trim>has-property-descriptors": true
+        "eslint-plugin-react>es-iterator-helpers>has-property-descriptors": true
       }
     },
     "eslint-plugin-react>string.prototype.matchall>set-function-name": {
       "packages": {
-        "enzyme>string.prototype.trim>define-data-property": true,
-        "enzyme>html-element-map>es-errors": true,
-        "enzyme>function.prototype.name>functions-have-names": true,
-        "enzyme>string.prototype.trim>has-property-descriptors": true
+        "assert>is-nan>define-properties>define-data-property": true,
+        "proxyquire>resolve>es-errors": true,
+        "eslint-plugin-react>string.prototype.matchall>set-function-name>functions-have-names": true,
+        "eslint-plugin-react>es-iterator-helpers>has-property-descriptors": true
       }
     },
     "eth-method-registry>@metamask/ethjs-query>promise-to-callback>set-immediate-shim": {
@@ -2879,42 +2911,42 @@
     },
     "url>qs>side-channel>side-channel-list": {
       "packages": {
-        "enzyme>html-element-map>es-errors": true,
-        "enzyme>object-inspect": true
+        "proxyquire>resolve>es-errors": true,
+        "url>qs>side-channel>object-inspect": true
       }
     },
     "url>qs>side-channel>side-channel-map": {
       "packages": {
         "util>is-arguments>call-bound": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
-        "enzyme>object-inspect": true
+        "url>qs>side-channel>object-inspect": true
       }
     },
     "url>qs>side-channel>side-channel-weakmap": {
       "packages": {
         "util>is-arguments>call-bound": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
-        "enzyme>object-inspect": true,
+        "url>qs>side-channel>object-inspect": true,
         "url>qs>side-channel>side-channel-map": true
       }
     },
     "url>qs>side-channel": {
       "packages": {
-        "enzyme>html-element-map>es-errors": true,
-        "enzyme>object-inspect": true,
+        "proxyquire>resolve>es-errors": true,
+        "url>qs>side-channel>object-inspect": true,
         "url>qs>side-channel>side-channel-list": true,
         "url>qs>side-channel>side-channel-map": true,
         "url>qs>side-channel>side-channel-weakmap": true
       }
     },
-    "enzyme>array.prototype.flat>es-abstract>stop-iteration-iterator": {
+    "eslint-plugin-react>array-includes>es-abstract>stop-iteration-iterator": {
       "globals": {
         "StopIteration": true
       },
       "packages": {
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "eslint-plugin-react>es-iterator-helpers>internal-slot": true
       }
     },
@@ -2974,7 +3006,7 @@
       "packages": {
         "@lavamoat/webpack>json-stable-stringify>isarray": true,
         "string_decoder>safe-buffer": true,
-        "enzyme>array.prototype.flat>es-abstract>typed-array-buffer": true
+        "crypto-browserify>pbkdf2>to-buffer>typed-array-buffer": true
       }
     },
     "@trezor/connect-web>tslib": {
@@ -2984,10 +3016,10 @@
         "SuppressedError": true
       }
     },
-    "enzyme>array.prototype.flat>es-abstract>typed-array-buffer": {
+    "crypto-browserify>pbkdf2>to-buffer>typed-array-buffer": {
       "packages": {
         "util>is-arguments>call-bound": true,
-        "enzyme>html-element-map>es-errors": true,
+        "proxyquire>resolve>es-errors": true,
         "util>is-typed-array": true
       }
     },
@@ -3049,16 +3081,16 @@
     "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive": {
       "packages": {
         "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-bigint": true,
-        "enzyme>is-boolean-object": true,
-        "enzyme>is-number-object": true,
-        "enzyme>is-string": true,
+        "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-boolean-object": true,
+        "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-number-object": true,
+        "eslint-plugin-react>array-includes>is-string": true,
         "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-symbol": true
       }
     },
     "@metamask/eth-token-tracker>deep-equal>which-collection": {
       "packages": {
         "@metamask/eth-token-tracker>deep-equal>es-get-iterator>is-map": true,
-        "enzyme>array.prototype.flat>es-abstract>is-set": true,
+        "eslint-plugin-react>array-includes>es-abstract>is-set": true,
         "@metamask/eth-token-tracker>deep-equal>which-collection>is-weakmap": true,
         "@metamask/eth-token-tracker>deep-equal>which-collection>is-weakset": true
       }

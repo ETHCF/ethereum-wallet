@@ -1,11 +1,14 @@
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 import EditApprovalPermission from '../edit-approval-permission.component';
 
-const render = () =>
-  shallow(
+// The spend limit is given as the starting custom amount, which selects the
+// custom option; the limit is validated as the modal renders.
+const renderedError = (customTokenAmount) => {
+  const { container, unmount } = renderWithProvider(
     <EditApprovalPermission
       decimals={18}
       hideModal={() => undefined}
@@ -14,21 +17,24 @@ const render = () =>
       tokenSymbol="TST"
       tokenBalance="5"
       selectedIdentity={{ name: 'Account 1', address: '0x0' }}
+      customTokenAmount={customTokenAmount}
     />,
-    { context: { t: (key) => key } },
+    configureMockStore()({ ecfWallet: { provider: { type: 'mainnet' } } }),
+    { t: (key) => key },
   );
+  const error = container.querySelector(
+    '.text-field__helper-text',
+  )?.textContent;
+  unmount();
+  return error;
+};
 
 describe('EditApprovalPermission', function () {
   describe('validateSpendLimit', function () {
     it('reports input that is not a number instead of throwing', function () {
-      const wrapper = render();
       for (const customSpendLimit of ['abc', '2,5', 'NaN', '-1']) {
-        wrapper.setState({
-          customSpendLimit,
-          selectedOptionIsUnlimited: false,
-        });
         assert.equal(
-          wrapper.instance().validateSpendLimit(),
+          renderedError(customSpendLimit),
           'spendLimitInvalid',
           customSpendLimit,
         );
@@ -36,23 +42,14 @@ describe('EditApprovalPermission', function () {
     });
 
     it('accepts large and small amounts and rejects ones beyond uint256', function () {
-      const wrapper = render();
       for (const customSpendLimit of ['1000', '1e+21', '0.0000001']) {
-        wrapper.setState({
-          customSpendLimit,
-          selectedOptionIsUnlimited: false,
-        });
         assert.equal(
-          wrapper.instance().validateSpendLimit(),
+          renderedError(customSpendLimit),
           undefined,
           customSpendLimit,
         );
       }
-      wrapper.setState({ customSpendLimit: '1e+60' });
-      assert.equal(
-        wrapper.instance().validateSpendLimit(),
-        'spendLimitTooLarge',
-      );
+      assert.equal(renderedError('1e+60'), 'spendLimitTooLarge');
     });
   });
 });

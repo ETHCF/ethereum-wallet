@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import { GAS_ESTIMATE_TYPES } from '../../../../helpers/constants/common';
 import Button from '../../../ui/button';
 import ButtonGroup from '../../../ui/button-group';
@@ -13,9 +14,7 @@ const GAS_OBJECT_PROPTYPES_SHAPE = {
 };
 
 export default class GasPriceButtonGroup extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     buttonDataLoading: PropTypes.bool,
@@ -32,11 +31,11 @@ export default class GasPriceButtonGroup extends Component {
 
   gasEstimateTypeLabel(gasEstimateType) {
     if (gasEstimateType === GAS_ESTIMATE_TYPES.SLOW) {
-      return this.context.t('slow');
+      return this.context('slow');
     } else if (gasEstimateType === GAS_ESTIMATE_TYPES.AVERAGE) {
-      return this.context.t('average');
+      return this.context('average');
     } else if (gasEstimateType === GAS_ESTIMATE_TYPES.FAST) {
-      return this.context.t('fast');
+      return this.context('fast');
     }
     throw new Error(`Unrecognized gas estimate type: ${gasEstimateType}`);
   }
@@ -100,7 +99,7 @@ export default class GasPriceButtonGroup extends Component {
 
     return buttonDataLoading ? (
       <div className={`${buttonPropsAndFlags.className}__loading-container`}>
-        {this.context.t('loading')}
+        {this.context('loading')}
       </div>
     ) : (
       <ButtonGroup

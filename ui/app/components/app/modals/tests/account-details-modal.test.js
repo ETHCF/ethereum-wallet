@@ -1,81 +1,106 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import AccountDetailsModal from '../account-details-modal';
 
 describe('Account Details Modal', function () {
-  let wrapper;
+  let props;
+  let originalPlatform;
 
-  global.platform = { openTab: sinon.spy() };
-
-  const props = {
-    hideModal: sinon.spy(),
-    setAccountLabel: sinon.spy(),
-    showExportPrivateKeyModal: sinon.spy(),
-    network: 'test',
-    rpcPrefs: {},
-    selectedIdentity: {
-      address: '0xAddress',
-      name: 'Account 1',
-    },
-    keyrings: [
-      {
-        type: 'HD Key Tree',
-        accounts: ['0xAddress'],
+  // AccountModalContainer and QrView, inside the modal, are connected.
+  const store = configureMockStore()({
+    ecfWallet: {
+      selectedAddress: '0xAddress',
+      identities: {
+        '0xAddress': { address: '0xAddress', name: 'Account 1' },
       },
-    ],
-    identities: {
-      '0xAddress': {
+    },
+    appState: { warning: null },
+  });
+
+  beforeEach(function () {
+    originalPlatform = global.platform;
+    global.platform = { openTab: sinon.spy() };
+    props = {
+      hideModal: sinon.spy(),
+      setAccountLabel: sinon.spy(),
+      showExportPrivateKeyModal: sinon.spy(),
+      network: 'test',
+      rpcPrefs: {},
+      selectedIdentity: {
         address: '0xAddress',
         name: 'Account 1',
       },
-    },
-  };
-
-  beforeEach(function () {
-    wrapper = shallow(<AccountDetailsModal.WrappedComponent {...props} />, {
-      context: {
-        t: (str) => str,
+      keyrings: [
+        {
+          type: 'HD Key Tree',
+          accounts: ['0xAddress'],
+        },
+      ],
+      identities: {
+        '0xAddress': {
+          address: '0xAddress',
+          name: 'Account 1',
+        },
       },
-    });
+    };
   });
 
+  afterEach(function () {
+    global.platform = originalPlatform;
+  });
+
+  const render = (overrides = {}) =>
+    renderWithProvider(
+      <AccountDetailsModal.WrappedComponent {...props} {...overrides} />,
+      store,
+      { t: (str) => str },
+    );
+
+  const modalButtons = (container) =>
+    container.querySelectorAll('.account-details-modal__button');
+
   it('sets account label when changing default account label', function () {
-    const accountLabel = wrapper.find('.account-details-modal__name').first();
-    accountLabel.simulate('submit', 'New Label');
+    const { container } = render();
+    const label = container.querySelector('.account-details-modal__name');
+    fireEvent.click(label.querySelector('.editable-label__icon'));
+    fireEvent.change(label.querySelector('input'), {
+      target: { value: 'New Label' },
+    });
+    fireEvent.click(label.querySelector('.editable-label__icon'));
 
     assert(props.setAccountLabel.calledOnce);
     assert.equal(props.setAccountLabel.getCall(0).args[1], 'New Label');
   });
 
   it('opens new tab when view block explorer is clicked', function () {
-    const modalButton = wrapper.find('.account-details-modal__button');
-    const etherscanLink = modalButton.first();
-
-    etherscanLink.simulate('click');
+    const { container } = render();
+    fireEvent.click(modalButtons(container)[0]);
     assert(global.platform.openTab.calledOnce);
   });
 
   it('shows export private key modal when clicked', function () {
-    const modalButton = wrapper.find('.account-details-modal__button');
-    const etherscanLink = modalButton.last();
-
-    etherscanLink.simulate('click');
+    const { container } = render();
+    const buttons = modalButtons(container);
+    fireEvent.click(buttons[buttons.length - 1]);
     assert(props.showExportPrivateKeyModal.calledOnce);
   });
 
   it('sets blockexplorerview text when block explorer url in rpcPrefs exists', function () {
     const blockExplorerUrl = 'https://block.explorer';
-    wrapper.setProps({ rpcPrefs: { blockExplorerUrl } });
+    const { container } = render({ rpcPrefs: { blockExplorerUrl } });
 
-    const modalButton = wrapper.find('.account-details-modal__button');
-    const blockExplorerLink = modalButton.first();
+    const blockExplorerLink = modalButtons(container)[0];
 
+    assert.equal(blockExplorerLink.tagName, 'BUTTON');
     assert.equal(
-      blockExplorerLink.html(),
-      '<button class="button btn-secondary account-details-modal__button">blockExplorerView</button>',
+      blockExplorerLink.className,
+      'button btn-secondary account-details-modal__button',
     );
+    assert.equal(blockExplorerLink.textContent, 'blockExplorerView');
   });
 });

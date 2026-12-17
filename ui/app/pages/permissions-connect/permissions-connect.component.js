@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom';
 import { ENVIRONMENT_TYPE_NOTIFICATION } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
 import PermissionPageContainer from '../../components/app/permission-page-container';
+import { I18nContext } from '../../contexts/i18n';
 import { DEFAULT_ROUTE } from '../../helpers/constants/routes';
 import { toRelativeRoutePath } from '../../helpers/utils/routes.util';
 import ChooseAccount from './choose-account';
@@ -46,9 +47,7 @@ export default class PermissionConnect extends Component {
     permissionsRequestId: '',
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     redirecting: false,
@@ -158,7 +157,7 @@ export default class PermissionConnect extends Component {
   renderTopBar() {
     const { redirecting } = this.state;
     const { page } = this.props;
-    const { t } = this.context;
+    const t = this.context;
     return redirecting ? null : (
       <div className="permissions-connect__top-bar">
         {page === '2' ? (

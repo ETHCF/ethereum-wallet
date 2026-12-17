@@ -1,15 +1,13 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import PageContainerFooter from '../../../../components/ui/page-container/page-container-footer';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import { CONFIRM_TRANSACTION_ROUTE } from '../../../../helpers/constants/routes';
 import SendFooter from '../send-footer.component';
 
 describe('SendFooter Component', function () {
-  let wrapper;
-
   const propsMethodSpies = {
     addToAddressBookIfNew: sinon.spy(),
     clearSend: sinon.spy(),
@@ -17,22 +15,14 @@ describe('SendFooter Component', function () {
     update: sinon.spy(),
   };
   const navigateSpy = sinon.spy();
-  const MOCK_EVENT = { preventDefault: () => undefined };
 
-  before(function () {
-    sinon.spy(SendFooter.prototype, 'onCancel');
-    sinon.spy(SendFooter.prototype, 'onSubmit');
-  });
-
-  beforeEach(function () {
-    wrapper = shallow(
+  function render(props = {}) {
+    return renderWithProvider(
       <SendFooter
         addToAddressBookIfNew={propsMethodSpies.addToAddressBookIfNew}
         amount="mockAmount"
         clearSend={propsMethodSpies.clearSend}
-        disabled
         editingTransactionId="mockEditingTransactionId"
-        errors={{}}
         from={{ address: 'mockAddress', balance: 'mockBalance' }}
         gasLimit="mockGasLimit"
         gasPrice="mockGasPrice"
@@ -49,13 +39,24 @@ describe('SendFooter Component', function () {
         unapprovedTxs={{}}
         update={propsMethodSpies.update}
         mostRecentOverviewPage="mostRecentOverviewPage"
+        {...props}
       />,
-      { context: { t: (str) => str } },
+      undefined,
+      { t: (str) => str },
     );
+  }
+
+  const cancelButton = ({ getByTestId }) =>
+    getByTestId('page-container-footer-cancel');
+  const submitButton = ({ getByTestId }) =>
+    getByTestId('page-container-footer-next');
+
+  before(function () {
+    sinon.spy(SendFooter.prototype, 'onCancel');
+    sinon.spy(SendFooter.prototype, 'onSubmit');
   });
 
   afterEach(function () {
-    propsMethodSpies.clearSend.resetHistory();
     propsMethodSpies.addToAddressBookIfNew.resetHistory();
     propsMethodSpies.clearSend.resetHistory();
     propsMethodSpies.sign.resetHistory();
@@ -71,14 +72,16 @@ describe('SendFooter Component', function () {
 
   describe('onCancel', function () {
     it('should call clearSend', function () {
+      const screen = render();
       assert.equal(propsMethodSpies.clearSend.callCount, 0);
-      wrapper.instance().onCancel();
+      fireEvent.click(cancelButton(screen));
       assert.equal(propsMethodSpies.clearSend.callCount, 1);
     });
 
     it('should call navigate', function () {
+      const screen = render();
       assert.equal(navigateSpy.callCount, 0);
-      wrapper.instance().onCancel();
+      fireEvent.click(cancelButton(screen));
       assert.equal(navigateSpy.callCount, 1);
       assert.equal(navigateSpy.getCall(0).args[0], 'mostRecentOverviewPage');
     });
@@ -122,20 +125,20 @@ describe('SendFooter Component', function () {
           gasIsLoading: false,
         },
     };
-    Object.entries(config).forEach(([description, obj]) => {
-      it(description, function () {
-        wrapper.setProps(obj);
-        assert.equal(
-          wrapper.instance().formShouldBeDisabled(),
-          obj.expectedResult,
-        );
-      });
-    });
+    Object.entries(config).forEach(
+      ([description, { expectedResult, ...props }]) => {
+        it(description, function () {
+          const screen = render(props);
+          assert.equal(submitButton(screen).disabled, expectedResult);
+        });
+      },
+    );
   });
 
   describe('onSubmit', function () {
     it('should call addToAddressBookIfNew with the correct params', function () {
-      wrapper.instance().onSubmit(MOCK_EVENT);
+      const screen = render();
+      fireEvent.click(submitButton(screen));
       assert(propsMethodSpies.addToAddressBookIfNew.calledOnce);
       assert.deepEqual(propsMethodSpies.addToAddressBookIfNew.getCall(0).args, [
         'mockTo',
@@ -145,8 +148,9 @@ describe('SendFooter Component', function () {
     });
 
     it('should call props.update if editingTransactionId is truthy', async function () {
-      await wrapper.instance().onSubmit(MOCK_EVENT);
-      assert(propsMethodSpies.update.calledOnce);
+      const screen = render();
+      fireEvent.click(submitButton(screen));
+      await waitFor(() => assert(propsMethodSpies.update.calledOnce));
       assert.equal(propsMethodSpies.sign.callCount, 0);
       assert.deepEqual(propsMethodSpies.update.getCall(0).args[0], {
         data: undefined,
@@ -163,9 +167,9 @@ describe('SendFooter Component', function () {
     });
 
     it('should call props.sign if editingTransactionId is falsy', async function () {
-      wrapper.setProps({ editingTransactionId: null });
-      await wrapper.instance().onSubmit(MOCK_EVENT);
-      assert(propsMethodSpies.sign.calledOnce);
+      const screen = render({ editingTransactionId: null });
+      fireEvent.click(submitButton(screen));
+      await waitFor(() => assert(propsMethodSpies.sign.calledOnce));
       assert.equal(propsMethodSpies.update.callCount, 0);
       assert.deepEqual(propsMethodSpies.sign.getCall(0).args[0], {
         data: undefined,
@@ -180,57 +184,35 @@ describe('SendFooter Component', function () {
     });
 
     it('should call navigate', async function () {
-      await wrapper.instance().onSubmit(MOCK_EVENT);
-      assert.equal(navigateSpy.callCount, 1);
+      const screen = render();
+      fireEvent.click(submitButton(screen));
+      await waitFor(() => assert.equal(navigateSpy.callCount, 1));
       assert.equal(navigateSpy.getCall(0).args[0], CONFIRM_TRANSACTION_ROUTE);
     });
   });
 
   describe('render', function () {
-    it('should pass the correct props to PageContainerFooter', function () {
+    it('disables the submit button when formShouldBeDisabled says so', function () {
       const formShouldBeDisabledStub = sinon
         .stub(SendFooter.prototype, 'formShouldBeDisabled')
         .returns(true);
       try {
-        wrapper = shallow(
-          <SendFooter
-            addToAddressBookIfNew={propsMethodSpies.addToAddressBookIfNew}
-            amount="mockAmount"
-            clearSend={propsMethodSpies.clearSend}
-            disabled
-            editingTransactionId="mockEditingTransactionId"
-            errors={{}}
-            from={{ address: 'mockAddress', balance: 'mockBalance' }}
-            gasLimit="mockGasLimit"
-            gasPrice="mockGasPrice"
-            gasTotal="mockGasTotal"
-            navigate={navigateSpy}
-            inError={false}
-            sendToken={{ mockProp: 'mockSendTokenProp' }}
-            sign={propsMethodSpies.sign}
-            to="mockTo"
-            toAccounts={['mockAccount']}
-            tokenBalance="mockTokenBalance"
-            unapprovedTxs={{}}
-            update={propsMethodSpies.update}
-          />,
-          { context: { t: (str) => str } },
-        );
+        const screen = render();
+        assert.equal(submitButton(screen).disabled, true);
       } finally {
         formShouldBeDisabledStub.restore();
       }
+    });
 
-      const { onCancel, onSubmit, disabled } = wrapper
-        .find(PageContainerFooter)
-        .props();
-      assert.equal(disabled, true);
+    it('wires the footer buttons to onSubmit and onCancel', function () {
+      const screen = render();
 
       assert.equal(SendFooter.prototype.onSubmit.callCount, 0);
-      onSubmit(MOCK_EVENT);
+      fireEvent.click(submitButton(screen));
       assert.equal(SendFooter.prototype.onSubmit.callCount, 1);
 
       assert.equal(SendFooter.prototype.onCancel.callCount, 0);
-      onCancel();
+      fireEvent.click(cancelButton(screen));
       assert.equal(SendFooter.prototype.onCancel.callCount, 1);
     });
   });

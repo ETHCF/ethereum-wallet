@@ -100,8 +100,4 @@ EthOverview.propTypes = {
   className: PropTypes.string,
 };
 
-EthOverview.defaultProps = {
-  className: undefined,
-};
-
 export default EthOverview;

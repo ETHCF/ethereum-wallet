@@ -1,33 +1,30 @@
 import assert from 'assert';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
-import shallow from '../../../../../../../lib/shallow-with-context';
-import AdvancedGasInputs from '../../../advanced-gas-inputs';
+import { renderWithProvider } from '../../../../../../../../test/lib/render-helpers';
 import AdvancedTabContent from '../advanced-tab-content.component';
 
+const t = (str1, str2) => (str2 ? str1 + str2 : str1);
+
 describe('AdvancedTabContent Component', function () {
-  let wrapper;
-
-  beforeEach(function () {
-    const propsMethodSpies = {
-      updateCustomGasPrice: sinon.spy(),
-      updateCustomGasLimit: sinon.spy(),
-    };
-
-    wrapper = shallow(
+  function renderTab(transactionFee) {
+    return renderWithProvider(
       <AdvancedTabContent
-        updateCustomGasPrice={propsMethodSpies.updateCustomGasPrice}
-        updateCustomGasLimit={propsMethodSpies.updateCustomGasLimit}
+        updateCustomGasPrice={sinon.spy()}
+        updateCustomGasLimit={sinon.spy()}
         customModalGasPriceInHex="11"
         customModalGasLimitInHex="23456"
-        transactionFee="$0.25"
+        transactionFee={transactionFee}
         insufficientBalance={false}
         customPriceIsSafe
         isSpeedUp={false}
       />,
+      configureMockStore()({}),
+      { t },
     );
-  });
+  }
 
   afterEach(function () {
     sinon.restore();
@@ -35,29 +32,41 @@ describe('AdvancedTabContent Component', function () {
 
   describe('render()', function () {
     it('should render the fee summary and the gas inputs', function () {
-      const advancedTabChildren = wrapper.children();
+      const { container } = renderTab('$0.25');
+      const advancedTabChildren =
+        container.querySelector('.advanced-tab').children;
       assert.equal(advancedTabChildren.length, 2);
 
       assert(
-        advancedTabChildren
-          .at(0)
-          .hasClass('advanced-tab__transaction-data-summary'),
+        advancedTabChildren[0].classList.contains(
+          'advanced-tab__transaction-data-summary',
+        ),
       );
-      assert(advancedTabChildren.at(1).hasClass('advanced-tab__gas-section'));
-      assert(advancedTabChildren.at(1).find(AdvancedGasInputs).exists());
+      assert(
+        advancedTabChildren[1].classList.contains('advanced-tab__gas-section'),
+      );
+      assert(
+        advancedTabChildren[1].querySelector(
+          '.advanced-gas-inputs__gas-edit-rows',
+        ),
+      );
     });
   });
 
-  describe('renderDataSummary()', function () {
+  describe('data summary', function () {
     it('should render the fee', function () {
-      const dataSummary = shallow(
-        wrapper.instance().renderDataSummary('mockTotalFee'),
+      const { container } = renderTab('mockTotalFee');
+      const dataSummary = container.querySelector(
+        '.advanced-tab__transaction-data-summary',
       );
-      const dataNode = dataSummary.children().at(1);
+      assert.equal(dataSummary.textContent, 'newTransactionFeemockTotalFee');
+      const dataNode = dataSummary.children[1];
       assert(
-        dataNode.hasClass('advanced-tab__transaction-data-summary__container'),
+        dataNode.classList.contains(
+          'advanced-tab__transaction-data-summary__container',
+        ),
       );
-      assert.equal(dataNode.children().at(0).text(), 'mockTotalFee');
+      assert.equal(dataNode.children[0].textContent, 'mockTotalFee');
     });
   });
 });

@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { compose } from 'redux';
 
 import Button from '../../../components/ui/button';
+import { I18nContext } from '../../../contexts/i18n';
 import { getMostRecentOverviewPage } from '../../../ducks/history/history';
 import { SECRET_INPUT_PROPS } from '../../../helpers/constants/secret-input';
 import withRouter from '../../../helpers/higher-order-components/with-router';
@@ -11,9 +12,7 @@ import { getEcfWalletAccounts } from '../../../selectors';
 import * as actions from '../../../store/actions';
 
 class PrivateKeyImportView extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     importNewAccount: PropTypes.func.isRequired,
@@ -76,7 +75,7 @@ class PrivateKeyImportView extends Component {
     return (
       <div className="new-account-import-form__private-key">
         <span className="new-account-create-form__instruction">
-          {this.context.t('pastePrivateKey')}
+          {this.context('pastePrivateKey')}
         </span>
         <div className="new-account-import-form__private-key-password-container">
           <input
@@ -100,7 +99,7 @@ class PrivateKeyImportView extends Component {
               navigate(mostRecentOverviewPage);
             }}
           >
-            {this.context.t('cancel')}
+            {this.context('cancel')}
           </Button>
           <Button
             type="secondary"
@@ -109,7 +108,7 @@ class PrivateKeyImportView extends Component {
             onClick={() => this.createNewKeychain()}
             disabled={this.state.isEmpty}
           >
-            {this.context.t('import')}
+            {this.context('import')}
           </Button>
         </div>
         {error ? <span className="error">{error}</span> : null}

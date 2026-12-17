@@ -3,11 +3,10 @@ import React, { PureComponent } from 'react';
 
 import { ENVIRONMENT_TYPE_POPUP } from '../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../app/scripts/lib/util';
+import { I18nContext } from '../../contexts/i18n';
 
 class ErrorPage extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func.isRequired,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     error: PropTypes.object.isRequired,
@@ -32,7 +31,7 @@ class ErrorPage extends PureComponent {
 
   render() {
     const { error } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     const isPopup = getEnvironmentType() === ENVIRONMENT_TYPE_POPUP;
 

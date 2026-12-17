@@ -1,36 +1,35 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
-import shallow from '../../../../../../lib/shallow-with-context';
-import PageContainer from '../../../../ui/page-container';
-import { Tab } from '../../../../ui/tabs';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
+import { GAS_ESTIMATE_TYPES } from '../../../../../helpers/constants/common';
 import GasModalPageContainer from '../gas-modal-page-container.component';
-
-const propsMethodSpies = {
-  cancelAndClose: sinon.spy(),
-  onSubmit: sinon.spy(),
-  fetchBasicGasEstimates: sinon.spy(),
-};
 
 const mockGasPriceButtonGroupProps = {
   buttonDataLoading: false,
   className: 'gas-price-button-group',
   gasButtonInfo: [
     {
+      gasEstimateType: GAS_ESTIMATE_TYPES.SLOW,
       feeInPrimaryCurrency: '0.0048 ETH',
       priceInHexWei: '0xa1b2c3f',
     },
     {
+      gasEstimateType: GAS_ESTIMATE_TYPES.AVERAGE,
       feeInPrimaryCurrency: '0.004 ETH',
       priceInHexWei: '0xa1b2c39',
     },
     {
+      gasEstimateType: GAS_ESTIMATE_TYPES.FAST,
       feeInPrimaryCurrency: '0.00354 ETH',
       priceInHexWei: '0xa1b2c30',
     },
   ],
-  handleGasPriceSelection: 'mockSelectionFunction',
+  handleGasPriceSelection: () => undefined,
   noButtonActiveByDefault: true,
   showCheck: true,
   newTotalEth: 'mockNewTotalEth',
@@ -43,77 +42,90 @@ const mockInfoRowProps = {
 
 const GP = GasModalPageContainer.prototype;
 describe('GasModalPageContainer Component', function () {
-  let wrapper;
+  let propsMethodSpies;
 
   beforeEach(function () {
-    wrapper = shallow(
+    propsMethodSpies = {
+      cancelAndClose: sinon.spy(),
+      onSubmit: sinon.spy(),
+      fetchBasicGasEstimates: sinon.spy(),
+    };
+  });
+
+  const render = (props = {}) =>
+    renderWithProvider(
       <GasModalPageContainer
         cancelAndClose={propsMethodSpies.cancelAndClose}
         onSubmit={propsMethodSpies.onSubmit}
         fetchBasicGasEstimates={propsMethodSpies.fetchBasicGasEstimates}
         updateCustomGasPrice={() => 'mockupdateCustomGasPrice'}
         updateCustomGasLimit={() => 'mockupdateCustomGasLimit'}
-        customGasPrice={21}
-        customGasLimit={54321}
+        customModalGasPriceInHex="0x3b9aca00"
+        customModalGasLimitInHex="0x5208"
         gasPriceButtonGroupProps={mockGasPriceButtonGroupProps}
         infoRowProps={mockInfoRowProps}
-        customGasPriceInHex="mockCustomGasPriceInHex"
-        customGasLimitInHex="mockCustomGasLimitInHex"
         insufficientBalance={false}
         disableSave={false}
+        {...props}
       />,
+      configureMockStore([thunk])({}),
+      { t: (key) => key },
     );
-  });
-
-  afterEach(function () {
-    propsMethodSpies.cancelAndClose.resetHistory();
-  });
 
   describe('componentDidMount', function () {
     it('should call props.fetchBasicGasEstimates', function () {
-      propsMethodSpies.fetchBasicGasEstimates.resetHistory();
-      wrapper.instance().componentDidMount();
+      render();
       assert.equal(propsMethodSpies.fetchBasicGasEstimates.callCount, 1);
     });
 
     it('should not fetch estimates for a transaction with EIP-1559 fees', function () {
-      propsMethodSpies.fetchBasicGasEstimates.resetHistory();
-      wrapper.setProps({ feeMarketParams: { maxFeePerGas: '0x1' } });
-      wrapper.instance().componentDidMount();
+      render({
+        feeMarketParams: {
+          maxFeePerGas: '0x1',
+          maxPriorityFeePerGas: '0x1',
+          gas: '0x5208',
+        },
+      });
       assert.equal(propsMethodSpies.fetchBasicGasEstimates.callCount, 0);
     });
   });
 
   describe('render', function () {
-    it('should pass correct props to PageContainer', function () {
-      const { title, subtitle, disabled } = wrapper.find(PageContainer).props();
-      assert.equal(title, 'customGas');
-      assert.equal(subtitle, 'customGasSubTitle');
-      assert.equal(disabled, false);
-    });
-
-    it('should pass the correct onCancel and onClose methods to PageContainer', function () {
-      const { onCancel, onClose } = wrapper.find(PageContainer).props();
-      assert.equal(propsMethodSpies.cancelAndClose.callCount, 0);
-      onCancel();
-      assert.equal(propsMethodSpies.cancelAndClose.callCount, 1);
-      onClose();
-      assert.equal(propsMethodSpies.cancelAndClose.callCount, 2);
-    });
-
-    it('should pass the correct renderTabs property to PageContainer', function () {
-      sinon.stub(GP, 'renderTabs').returns('mockTabs');
-      const renderTabsWrapperTester = shallow(
-        <GasModalPageContainer
-          fetchBasicGasEstimates={propsMethodSpies.fetchBasicGasEstimates}
-        />,
-        { context: { t: (str1, str2) => (str2 ? str1 + str2 : str1) } },
+    it('should show the title, subtitle and an enabled save button', function () {
+      const { container, getByText } = render();
+      assert.equal(
+        container.querySelector('.page-container__title').textContent,
+        'customGas',
       );
-      const { tabsComponent } = renderTabsWrapperTester
-        .find(PageContainer)
-        .props();
-      assert.equal(tabsComponent, 'mockTabs');
-      GasModalPageContainer.prototype.renderTabs.restore();
+      assert.equal(
+        container.querySelector('.page-container__subtitle').textContent,
+        'customGasSubTitle',
+      );
+      assert.equal(getByText('save').disabled, false);
+    });
+
+    it('should call cancelAndClose when closed', function () {
+      const { getByText } = render();
+      assert.equal(propsMethodSpies.cancelAndClose.callCount, 0);
+      fireEvent.click(getByText('close'));
+      assert.equal(propsMethodSpies.cancelAndClose.callCount, 1);
+    });
+
+    it('should show the tabs renderTabs builds in the page container', function () {
+      const renderTabs = sinon.spy(GP, 'renderTabs');
+      try {
+        const { container } = render();
+        assert.ok(renderTabs.called);
+        const tabs = container.querySelectorAll(
+          '.page-container__tabs .page-container__tab',
+        );
+        assert.deepEqual(
+          Array.from(tabs, (tab) => tab.textContent),
+          ['basic', 'advanced'],
+        );
+      } finally {
+        renderTabs.restore();
+      }
     });
   });
 
@@ -130,31 +142,28 @@ describe('GasModalPageContainer Component', function () {
       GP.renderInfoRows.restore();
     });
 
-    it('should render a Tabs component with "Basic" and "Advanced" tabs', function () {
-      const renderTabsResult = wrapper.instance().renderTabs();
-      const renderedTabs = shallow(renderTabsResult);
-      assert.equal(renderedTabs.props().className, 'tabs');
+    it('should render "Basic" and "Advanced" tabs, each with gas modal content', function () {
+      const { container, getByText } = render();
 
-      const tabs = renderedTabs.find(Tab);
+      const tabs = container.querySelectorAll('.page-container__tab');
       assert.equal(tabs.length, 2);
+      assert.equal(tabs[0].textContent, 'basic');
+      assert.equal(tabs[1].textContent, 'advanced');
 
-      assert.equal(tabs.at(0).props().name, 'basic');
-      assert.equal(tabs.at(1).props().name, 'advanced');
+      const content = () =>
+        container.querySelector('.page-container__content').firstElementChild;
+      assert.equal(content().className, 'gas-modal-content');
+      assert.ok(content().querySelector('.basic-tab-content'));
 
-      assert.equal(
-        tabs.at(0).childAt(0).props().className,
-        'gas-modal-content',
-      );
-      assert.equal(
-        tabs.at(1).childAt(0).props().className,
-        'gas-modal-content',
-      );
+      fireEvent.click(getByText('advanced'));
+      assert.equal(content().className, 'gas-modal-content');
+      assert.ok(content().querySelector('.advanced-tab'));
     });
 
     it('should call renderInfoRows with the expected props', function () {
       assert.equal(GP.renderInfoRows.callCount, 0);
 
-      wrapper.instance().renderTabs();
+      render();
 
       assert.equal(GP.renderInfoRows.callCount, 2);
 
@@ -171,62 +180,47 @@ describe('GasModalPageContainer Component', function () {
     });
 
     it('should not render the basic tab if hideBasic is true', function () {
-      wrapper = shallow(
-        <GasModalPageContainer
-          cancelAndClose={propsMethodSpies.cancelAndClose}
-          onSubmit={propsMethodSpies.onSubmit}
-          fetchBasicGasEstimates={propsMethodSpies.fetchBasicGasEstimates}
-          updateCustomGasPrice={() => 'mockupdateCustomGasPrice'}
-          updateCustomGasLimit={() => 'mockupdateCustomGasLimit'}
-          customGasPrice={21}
-          customGasLimit={54321}
-          gasPriceButtonGroupProps={mockGasPriceButtonGroupProps}
-          infoRowProps={mockInfoRowProps}
-          customGasPriceInHex="mockCustomGasPriceInHex"
-          customGasLimitInHex="mockCustomGasLimitInHex"
-          insufficientBalance={false}
-          disableSave={false}
-          hideBasic
-        />,
-      );
-      const renderTabsResult = wrapper.instance().renderTabs();
-
-      const renderedTabs = shallow(renderTabsResult);
-      const tabs = renderedTabs.find(Tab);
+      const { container } = render({ hideBasic: true });
+      const tabs = container.querySelectorAll('.page-container__tab');
       assert.equal(tabs.length, 1);
-      assert.equal(tabs.at(0).props().name, 'advanced');
+      assert.equal(tabs[0].textContent, 'advanced');
+      assert.equal(container.querySelector('.basic-tab-content'), null);
+      assert.ok(container.querySelector('.advanced-tab'));
     });
   });
 
   describe('renderInfoRows', function () {
     it('should render the info rows with the passed data', function () {
+      const { container } = render();
       const baseClassName = 'gas-modal-content__info-row';
-      const renderedInfoRowsContainer = shallow(
-        wrapper
-          .instance()
-          .renderInfoRows(
-            ' mockNewTotalEth',
-            ' mockSendAmount',
-            ' mockTransactionFee',
-          ),
+
+      const infoRow = container.querySelector(
+        `.gas-modal-content__info-row-wrapper > .${baseClassName}`,
       );
+      assert.ok(infoRow);
 
-      assert(renderedInfoRowsContainer.childAt(0).hasClass(baseClassName));
-
-      const renderedInfoRows = renderedInfoRowsContainer.childAt(0).children();
+      const renderedInfoRows = infoRow.children;
       assert.equal(renderedInfoRows.length, 3);
-      assert(renderedInfoRows.at(0).hasClass(`${baseClassName}__send-info`));
       assert(
-        renderedInfoRows.at(1).hasClass(`${baseClassName}__transaction-info`),
+        renderedInfoRows[0].classList.contains(`${baseClassName}__send-info`),
       );
-      assert(renderedInfoRows.at(2).hasClass(`${baseClassName}__total-info`));
+      assert(
+        renderedInfoRows[1].classList.contains(
+          `${baseClassName}__transaction-info`,
+        ),
+      );
+      assert(
+        renderedInfoRows[2].classList.contains(`${baseClassName}__total-info`),
+      );
 
-      assert.equal(renderedInfoRows.at(0).text(), 'sendAmount mockSendAmount');
+      const text = (row) =>
+        Array.from(row.children, (span) => span.textContent).join(' ');
+      assert.equal(text(renderedInfoRows[0]), 'sendAmount mockSendAmount');
       assert.equal(
-        renderedInfoRows.at(1).text(),
+        text(renderedInfoRows[1]),
         'transactionFee mockTransactionFee',
       );
-      assert.equal(renderedInfoRows.at(2).text(), 'newTotal mockNewTotalEth');
+      assert.equal(text(renderedInfoRows[2]), 'newTotal mockNewTotalEth');
     });
   });
 });

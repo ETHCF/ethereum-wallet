@@ -19,10 +19,6 @@ const Copy = ({ className, size, color }) => (
   </svg>
 );
 
-Copy.defaultProps = {
-  className: undefined,
-};
-
 Copy.propTypes = {
   className: PropTypes.string,
   size: PropTypes.number.isRequired,

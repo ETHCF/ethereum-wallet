@@ -27,7 +27,3 @@ TokenBalance.propTypes = {
     symbol: PropTypes.string,
   }).isRequired,
 };
-
-TokenBalance.defaultProps = {
-  className: undefined,
-};

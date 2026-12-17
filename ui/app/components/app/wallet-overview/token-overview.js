@@ -66,8 +66,4 @@ TokenOverview.propTypes = {
   }).isRequired,
 };
 
-TokenOverview.defaultProps = {
-  className: undefined,
-};
-
 export default TokenOverview;

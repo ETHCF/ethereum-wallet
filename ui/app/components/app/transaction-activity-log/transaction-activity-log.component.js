@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
 import { getTxExplorerUrl } from '../../../../../app/scripts/lib/block-explorer';
+import { I18nContext } from '../../../contexts/i18n';
 import {
   getEthConversionFromWeiHex,
   getValueFromWeiHex,
@@ -12,10 +13,7 @@ import TransactionActivityLogIcon from './transaction-activity-log-icon';
 import { CONFIRMED_STATUS } from './transaction-activity-log.constants';
 
 export default class TransactionActivityLog extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-    metricEvent: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     activities: PropTypes.array,
@@ -40,7 +38,7 @@ export default class TransactionActivityLog extends PureComponent {
   };
 
   renderInlineRetry(index) {
-    const { t } = this.context;
+    const t = this.context;
     const {
       inlineRetryIndex,
       primaryTransaction = {},
@@ -60,7 +58,7 @@ export default class TransactionActivityLog extends PureComponent {
   }
 
   renderInlineCancel(index) {
-    const { t } = this.context;
+    const t = this.context;
     const {
       inlineCancelIndex,
       primaryTransaction = {},
@@ -96,10 +94,7 @@ export default class TransactionActivityLog extends PureComponent {
             numberOfDecimals: 3,
           });
     const formattedTimestamp = formatDate(timestamp, "T 'on' M/d/y");
-    const activityText = this.context.t(eventKey, [
-      ethValue,
-      formattedTimestamp,
-    ]);
+    const activityText = this.context(eventKey, [ethValue, formattedTimestamp]);
 
     return (
       <div key={index} className="transaction-activity-log__activity">
@@ -123,7 +118,7 @@ export default class TransactionActivityLog extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { className, activities } = this.props;
 
     if (activities.length === 0) {

@@ -2,19 +2,18 @@ import * as ethUtil from '@ethereumjs/util';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../contexts/i18n';
 import ConfirmTransactionBase from '../confirm-transaction-base';
 
 export default class ConfirmDeployContract extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     txData: PropTypes.object,
   };
 
   renderData() {
-    const { t } = this.context;
+    const t = this.context;
     const { txData: { origin, txParams: { data } = {} } = {} } = this.props;
 
     return (

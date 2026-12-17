@@ -1,10 +1,10 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import React, { act } from 'react';
-import { Provider } from 'react-redux';
+import React from 'react';
 import createMockStore from 'redux-mock-store';
 
 import MenuBar from '..';
-import { mountWithRouter } from '../../../../../../test/lib/render-helpers';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 
 const initState = {
   activeTab: {},
@@ -29,34 +29,27 @@ const initState = {
 const mockStore = createMockStore();
 
 describe('MenuBar', function () {
-  it('opens account detail menu when account options is clicked', function () {
-    const store = mockStore(initState);
-    const wrapper = mountWithRouter(
-      <Provider store={store}>
-        <MenuBar />
-      </Provider>,
-    );
-    assert.ok(!wrapper.exists('AccountOptionsMenu'));
-    const accountOptions = wrapper.find('.menu-bar__account-options');
-    accountOptions.simulate('click');
-    wrapper.update();
-    assert.ok(wrapper.exists('AccountOptionsMenu'));
+  const render = () =>
+    renderWithProvider(<MenuBar />, mockStore(initState), {
+      t: (str) => str,
+      pathname: '/',
+    });
+
+  const accountOptionsMenu = (baseElement) =>
+    baseElement.querySelector('.account-options-menu');
+
+  it('opens account detail menu when account options is clicked', async function () {
+    const { baseElement, getByTestId } = render();
+    assert.equal(accountOptionsMenu(baseElement), null);
+    fireEvent.click(getByTestId('account-options-menu-button'));
+    await waitFor(() => assert.ok(accountOptionsMenu(baseElement)));
   });
 
-  it('sets accountDetailsMenuOpen to false when closed', function () {
-    const store = mockStore(initState);
-    const wrapper = mountWithRouter(
-      <Provider store={store}>
-        <MenuBar />
-      </Provider>,
-    );
-    const accountOptions = wrapper.find('.menu-bar__account-options');
-    accountOptions.simulate('click');
-    wrapper.update();
-    assert.ok(wrapper.exists('AccountOptionsMenu'));
-    const accountDetailsMenu = wrapper.find('AccountOptionsMenu');
-    act(() => accountDetailsMenu.prop('onClose')());
-    wrapper.update();
-    assert.ok(!wrapper.exists('AccountOptionsMenu'));
+  it('closes the account options menu when clicked outside of it', async function () {
+    const { baseElement, getByTestId } = render();
+    fireEvent.click(getByTestId('account-options-menu-button'));
+    await waitFor(() => assert.ok(accountOptionsMenu(baseElement)));
+    fireEvent.click(baseElement.querySelector('.menu__background'));
+    await waitFor(() => assert.equal(accountOptionsMenu(baseElement), null));
   });
 });

@@ -4,12 +4,11 @@ import React, { Component } from 'react';
 
 import Button from '../../components/ui/button';
 import TextField from '../../components/ui/text-field';
+import { I18nContext } from '../../contexts/i18n';
 import { DEFAULT_ROUTE } from '../../helpers/constants/routes';
 
 export default class UnlockPage extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func.isRequired,
@@ -49,7 +48,7 @@ export default class UnlockPage extends Component {
     this.setState({ error: null });
     this.submitting = true;
 
-    const { t } = this.context;
+    const t = this.context;
 
     try {
       await onSubmit(password);
@@ -92,14 +91,14 @@ export default class UnlockPage extends Component {
         disabled={!this.state.password}
         onClick={this.handleSubmit}
       >
-        {this.context.t('unlock')}
+        {this.context('unlock')}
       </Button>
     );
   }
 
   render() {
     const { password, error } = this.state;
-    const { t } = this.context;
+    const t = this.context;
     const { onImport, onRestore } = this.props;
 
     return (

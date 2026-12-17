@@ -1,11 +1,11 @@
 import assert from 'assert';
 import React from 'react';
 
-import shallow from '../../../../../../../lib/shallow-with-context';
+import { renderWithProvider } from '../../../../../../../../test/lib/render-helpers';
 import { GAS_ESTIMATE_TYPES } from '../../../../../../helpers/constants/common';
-import Loading from '../../../../../ui/loading-screen';
-import GasPriceButtonGroup from '../../../gas-price-button-group';
 import BasicTabContent from '../basic-tab-content.component';
+
+const t = (str1, str2) => (str2 ? str1 + str2 : str1);
 
 const mockGasPriceButtonGroupProps = {
   buttonDataLoading: false,
@@ -33,7 +33,7 @@ const mockGasPriceButtonGroupProps = {
       gasEstimateType: GAS_ESTIMATE_TYPES.AVERAGE,
     },
   ],
-  handleGasPriceSelection: (newPrice) => console.log('NewPrice: ', newPrice),
+  handleGasPriceSelection: () => undefined,
   noButtonActiveByDefault: true,
   showCheck: true,
 };
@@ -41,20 +41,20 @@ const mockGasPriceButtonGroupProps = {
 describe('BasicTabContent Component', function () {
   describe('render', function () {
     it('should render a loading component instead of the GasPriceButtonGroup if gasPriceButtonGroupProps.loading is true', function () {
-      const wrapper = shallow(
+      const { container, queryAllByRole } = renderWithProvider(
         <BasicTabContent
-          gasPriceButtonGroupProps={mockGasPriceButtonGroupProps}
+          gasPriceButtonGroupProps={{
+            ...mockGasPriceButtonGroupProps,
+            loading: true,
+          }}
         />,
+        undefined,
+        { t },
       );
-      wrapper.setProps({
-        gasPriceButtonGroupProps: {
-          ...mockGasPriceButtonGroupProps,
-          loading: true,
-        },
-      });
 
-      assert.equal(wrapper.find(GasPriceButtonGroup).length, 0);
-      assert.equal(wrapper.find(Loading).length, 1);
+      assert.equal(queryAllByRole('button').length, 0);
+      assert.equal(container.querySelector('.gas-price-button-group'), null);
+      assert.equal(container.querySelectorAll('.loading-overlay').length, 1);
     });
   });
 });

@@ -5,6 +5,7 @@ import React, { PureComponent } from 'react';
 
 import Button from '../../../../components/ui/button';
 import TextField from '../../../../components/ui/text-field';
+import { I18nContext } from '../../../../contexts/i18n';
 import {
   INITIALIZE_SELECT_ACTION_ROUTE,
   INITIALIZE_END_OF_FLOW_ROUTE,
@@ -13,9 +14,7 @@ import { SECRET_INPUT_PROPS } from '../../../../helpers/constants/secret-input';
 import { getTermsOfUseUrl } from '../../../../helpers/constants/terms-of-use';
 
 export default class ImportWithSeedPhrase extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -45,9 +44,9 @@ export default class ImportWithSeedPhrase extends PureComponent {
       const parsedSeedPhrase = this.parseSeedPhrase(seedPhrase);
       const wordCount = parsedSeedPhrase.split(/\s/u).length;
       if (wordCount % 3 !== 0 || wordCount > 24 || wordCount < 12) {
-        seedPhraseError = this.context.t('seedPhraseReq');
+        seedPhraseError = this.context('seedPhraseReq');
       } else if (!validateMnemonic(parsedSeedPhrase, wordlist)) {
-        seedPhraseError = this.context.t('invalidSeedPhrase');
+        seedPhraseError = this.context('invalidSeedPhrase');
       }
     }
 
@@ -55,7 +54,7 @@ export default class ImportWithSeedPhrase extends PureComponent {
   }
 
   handlePasswordChange(password) {
-    const { t } = this.context;
+    const t = this.context;
 
     this.setState((state) => {
       const { confirmPassword } = state;
@@ -79,7 +78,7 @@ export default class ImportWithSeedPhrase extends PureComponent {
   }
 
   handleConfirmPasswordChange(confirmPassword) {
-    const { t } = this.context;
+    const t = this.context;
 
     this.setState((state) => {
       const { password } = state;
@@ -166,7 +165,7 @@ export default class ImportWithSeedPhrase extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       seedPhraseError,
       showSeedPhrase,

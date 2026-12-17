@@ -4,7 +4,6 @@ import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 
 import { ConnectHardwareForm } from '..';
-import { LegacyI18nProvider } from '../../../../contexts/i18n';
 import AccountList from '../account-list';
 
 const address = '0x8bf854d5c79e9d31d56a8feebbf3d11439f04988';
@@ -40,7 +39,7 @@ async function scrollToEnd() {
 function Harness({ connectHardware, ...props }) {
   const [accounts, setAccounts] = useState({});
   return (
-    <LegacyI18nProvider>
+    <>
       <ConnectHardwareForm
         connectHardware={connectHardware}
         checkHardwareStatus={async () => false}
@@ -57,7 +56,7 @@ function Harness({ connectHardware, ...props }) {
         navigate={() => undefined}
         {...props}
       />
-    </LegacyI18nProvider>
+    </>
   );
 }
 
@@ -291,7 +290,7 @@ describe('ConnectHardwareForm', function () {
       index,
     }));
     const { container } = render(
-      <LegacyI18nProvider>
+      <>
         <AccountList
           onPathChange={() => undefined}
           selectedPath="m/44'/60'/0'/0/0"
@@ -304,7 +303,7 @@ describe('ConnectHardwareForm', function () {
           importedAddresses={[]}
           onCancel={() => undefined}
         />
-      </LegacyI18nProvider>,
+      </>,
     );
     assert.equal(
       container.querySelectorAll('.hw-list-pagination__button').length,

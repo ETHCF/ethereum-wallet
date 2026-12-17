@@ -1,12 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import Button from '../../../ui/button/button.component';
 
 export default class AddToAddressBookModal extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     hideModal: PropTypes.func.isRequired,
@@ -37,7 +36,7 @@ export default class AddToAddressBookModal extends Component {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div className="add-to-address-book-modal">

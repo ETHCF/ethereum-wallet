@@ -3,13 +3,12 @@ import React, { PureComponent } from 'react';
 
 import Button from '../../../components/ui/button';
 import ToggleButton from '../../../components/ui/toggle-button';
+import { I18nContext } from '../../../contexts/i18n';
 import { REVEAL_SEED_ROUTE } from '../../../helpers/constants/routes';
 import ChangePassword from './change-password';
 
 export default class SecurityTab extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     warning: PropTypes.string,
@@ -34,7 +33,7 @@ export default class SecurityTab extends PureComponent {
   };
 
   renderSeedWords() {
-    const { t } = this.context;
+    const t = this.context;
     const { navigate } = this.props;
 
     return (
@@ -61,7 +60,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderPhishingDetectionToggle() {
-    const { t } = this.context;
+    const t = this.context;
     const { usePhishDetect, setUsePhishDetect } = this.props;
 
     return (
@@ -87,7 +86,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   render4ByteResolutionToggle() {
-    const { t } = this.context;
+    const t = this.context;
     const { use4ByteResolution, setUse4ByteResolution } = this.props;
 
     return (
@@ -113,7 +112,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderToggle({ title, description, value, onToggle, testId }) {
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div className="settings-page__content-row" data-testid={testId}>
@@ -138,7 +137,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderPhishingListUpdatesToggle() {
-    const { t } = this.context;
+    const t = this.context;
     const { usePhishDetect, updatePhishingList, setUpdatePhishingList } =
       this.props;
 
@@ -156,7 +155,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderRejectOnCloseToggle() {
-    const { t } = this.context;
+    const t = this.context;
     const { rejectRequestsOnClose, setRejectRequestsOnClose } = this.props;
 
     return this.renderToggle({
@@ -169,7 +168,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderNftToggles() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       useNftDetection,
       setUseNftDetection,
@@ -200,7 +199,7 @@ export default class SecurityTab extends PureComponent {
   }
 
   renderExperimentalToggles() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       useHegotaPostQuantum,
       setUseHegotaPostQuantum,

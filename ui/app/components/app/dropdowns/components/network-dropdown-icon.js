@@ -2,7 +2,13 @@ import PropTypes from 'prop-types';
 import React from 'react';
 
 function NetworkDropdownIcon(props) {
-  const { backgroundColor, isSelected, innerBorder, diameter, loading } = props;
+  const {
+    backgroundColor,
+    isSelected = false,
+    innerBorder = 'none',
+    diameter = '12',
+    loading = false,
+  } = props;
 
   return loading ? (
     <span
@@ -28,14 +34,6 @@ function NetworkDropdownIcon(props) {
     </div>
   );
 }
-
-NetworkDropdownIcon.defaultProps = {
-  backgroundColor: undefined,
-  loading: false,
-  innerBorder: 'none',
-  diameter: '12',
-  isSelected: false,
-};
 
 NetworkDropdownIcon.propTypes = {
   backgroundColor: PropTypes.string,

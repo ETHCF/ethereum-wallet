@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { getMostRecentOverviewPage } from '../../../ducks/history/history';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import { formatBalance } from '../../../helpers/utils/util';
@@ -75,7 +76,7 @@ export class ConnectHardwareForm extends Component {
           filters: [{ vendorId: 0x2c97 }],
         });
         if (!devices.length) {
-          this.setState({ error: this.context.t('ledgerNotSelected') });
+          this.setState({ error: this.context('ledgerNotSelected') });
           return;
         }
       } catch (error) {
@@ -107,11 +108,11 @@ export class ConnectHardwareForm extends Component {
   };
 
   onAccountRestriction = () => {
-    this.setState({ error: this.context.t('ledgerAccountRestriction') });
+    this.setState({ error: this.context('ledgerAccountRestriction') });
   };
 
   showTemporaryAlert() {
-    this.props.showAlert(this.context.t('hardwareWalletConnected'));
+    this.props.showAlert(this.context('hardwareWalletConnected'));
     // Autohide the alert after 5 seconds
     setTimeout((_) => {
       this.props.hideAlert();
@@ -218,7 +219,7 @@ export class ConnectHardwareForm extends Component {
       this.props;
 
     if (!this.state.selectedAccounts.length) {
-      this.setState({ error: this.context.t('accountSelectionRequired') });
+      this.setState({ error: this.context('accountSelectionRequired') });
       return;
     }
 
@@ -357,9 +358,7 @@ const mapDispatchToProps = (dispatch) => {
   };
 };
 
-ConnectHardwareForm.contextTypes = {
-  t: PropTypes.func,
-};
+ConnectHardwareForm.contextType = I18nContext;
 
 export default withRouter(
   connect(mapStateToProps, mapDispatchToProps)(ConnectHardwareForm),

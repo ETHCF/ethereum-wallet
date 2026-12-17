@@ -7,6 +7,7 @@ import RecipientGroup from '../../../../components/app/contact-list/recipient-gr
 import Button from '../../../../components/ui/button';
 import Dialog from '../../../../components/ui/dialog';
 import Identicon from '../../../../components/ui/identicon';
+import { I18nContext } from '../../../../contexts/i18n';
 import { isValidAddress } from '../../../../helpers/utils/util';
 
 export default class AddRecipient extends Component {
@@ -49,9 +50,7 @@ export default class AddRecipient extends Component {
     });
   }
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     isShowingTransfer: false,
@@ -139,7 +138,7 @@ export default class AddRecipient extends Component {
 
   renderTransfer() {
     const { ownedAccounts } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <div className="send__select-recipient-wrapper__list">
@@ -161,7 +160,7 @@ export default class AddRecipient extends Component {
   }
 
   renderMain() {
-    const { t } = this.context;
+    const t = this.context;
     const { query, ownedAccounts = [], addressBook } = this.props;
 
     return (
@@ -195,7 +194,7 @@ export default class AddRecipient extends Component {
       ensResolutionName,
       query,
     } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     // ENS maps some characters to others (paypaI.eth, with a capital I,
     // resolves paypai.eth), so a typed name can look like one it is not.

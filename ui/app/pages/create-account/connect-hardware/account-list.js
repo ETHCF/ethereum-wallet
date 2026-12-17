@@ -4,6 +4,7 @@ import React, { Component, createRef } from 'react';
 import getAccountLink from '../../../../lib/account-link';
 import Button from '../../../components/ui/button';
 import Dropdown from '../../../components/ui/dropdown';
+import { I18nContext } from '../../../contexts/i18n';
 
 class AccountList extends Component {
   listRef = createRef();
@@ -99,9 +100,9 @@ class AccountList extends Component {
     return (
       <div>
         <h3 className="hw-connect__hdPath__title">
-          {this.context.t('selectHdPath')}
+          {this.context('selectHdPath')}
         </h3>
-        <p className="hw-connect__msg">{this.context.t('selectPathHelp')}</p>
+        <p className="hw-connect__msg">{this.context('selectPathHelp')}</p>
         <div className="hw-connect__hdPath">
           <Dropdown
             className="hw-connect__hdPath__select"
@@ -125,15 +126,13 @@ class AccountList extends Component {
     return (
       <div className="hw-connect">
         <h3 className="hw-connect__unlock-title">
-          {`${this.context.t('unlock')} ${this.capitalizeDevice(device)}`}
+          {`${this.context('unlock')} ${this.capitalizeDevice(device)}`}
         </h3>
         {device.toLowerCase() === 'ledger' ? this.renderHdPathSelector() : null}
         <h3 className="hw-connect__hdPath__title">
-          {this.context.t('selectAccounts')}
+          {this.context('selectAccounts')}
         </h3>
-        <p className="hw-connect__msg">
-          {this.context.t('selectAccountsHelp')}
-        </p>
+        <p className="hw-connect__msg">{this.context('selectAccountsHelp')}</p>
       </div>
     );
   }
@@ -182,7 +181,7 @@ class AccountList extends Component {
                 href={getAccountLink(account.address, this.props.network)}
                 target="_blank"
                 rel="noopener noreferrer"
-                title={this.context.t('etherscanView')}
+                title={this.context('etherscanView')}
               >
                 <i className="fa fa-external-link-alt" />
               </a>
@@ -191,7 +190,7 @@ class AccountList extends Component {
         })}
         {scrolls && loadingMore ? (
           <div className="hw-account-list__loading">
-            {this.context.t('loading')}
+            {this.context('loading')}
           </div>
         ) : null}
         {scrolls ? (
@@ -208,13 +207,13 @@ class AccountList extends Component {
           className="hw-list-pagination__button"
           onClick={this.goToPreviousPage}
         >
-          {`< ${this.context.t('prev')}`}
+          {`< ${this.context('prev')}`}
         </button>
         <button
           className="hw-list-pagination__button"
           onClick={this.goToNextPage}
         >
-          {`${this.context.t('next')} >`}
+          {`${this.context('next')} >`}
         </button>
       </div>
     );
@@ -231,7 +230,7 @@ class AccountList extends Component {
           className="new-external-account-form__button"
           onClick={this.props.onCancel.bind(this)}
         >
-          {this.context.t('cancel')}
+          {this.context('cancel')}
         </Button>
         <Button
           type="primary"
@@ -240,7 +239,7 @@ class AccountList extends Component {
           disabled={disabled}
           onClick={() => this.props.onUnlockAccounts(this.props.device)}
         >
-          {this.context.t('unlock')}
+          {this.context('unlock')}
         </Button>
       </div>
     );
@@ -250,7 +249,7 @@ class AccountList extends Component {
     return (
       <div className="hw-forget-device-container">
         <a onClick={this.props.onForgetDevice.bind(this, this.props.device)}>
-          {this.context.t('forgetDevice')}
+          {this.context('forgetDevice')}
         </a>
       </div>
     );
@@ -287,8 +286,6 @@ AccountList.propTypes = {
   onAccountRestriction: PropTypes.func,
 };
 
-AccountList.contextTypes = {
-  t: PropTypes.func,
-};
+AccountList.contextType = I18nContext;
 
 export default AccountList;

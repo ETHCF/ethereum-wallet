@@ -124,7 +124,3 @@ AccountOptionsMenu.propTypes = {
   anchorElement: PropTypes.instanceOf(window.Element),
   onClose: PropTypes.func.isRequired,
 };
-
-AccountOptionsMenu.defaultProps = {
-  anchorElement: undefined,
-};

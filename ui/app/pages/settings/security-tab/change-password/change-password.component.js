@@ -5,6 +5,7 @@ import React, { PureComponent } from 'react';
 import { INCORRECT_PASSWORD_MESSAGE } from '../../../../../../app/scripts/lib/enums';
 import Button from '../../../../components/ui/button';
 import TextField from '../../../../components/ui/text-field';
+import { I18nContext } from '../../../../contexts/i18n';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -17,9 +18,7 @@ const EMPTY_FIELDS = {
 };
 
 export default class ChangePassword extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     changePassword: PropTypes.func.isRequired,
@@ -36,7 +35,7 @@ export default class ChangePassword extends PureComponent {
   }
 
   getNewPasswordError() {
-    const { t } = this.context;
+    const t = this.context;
     const { currentPassword, newPassword } = this.state;
     if (newPassword && newPassword.length < MIN_PASSWORD_LENGTH) {
       return t('passwordNotLongEnough');
@@ -48,7 +47,7 @@ export default class ChangePassword extends PureComponent {
   }
 
   getConfirmPasswordError() {
-    const { t } = this.context;
+    const t = this.context;
     const { newPassword, confirmPassword } = this.state;
     return confirmPassword && confirmPassword !== newPassword
       ? t('passwordsDontMatch')
@@ -80,7 +79,7 @@ export default class ChangePassword extends PureComponent {
     if (!this.isValid() || this.state.pending) {
       return;
     }
-    const { t } = this.context;
+    const t = this.context;
     const { currentPassword, newPassword } = this.state;
     this.setState({ pending: true, changed: false, submitError: '' });
     try {
@@ -108,7 +107,7 @@ export default class ChangePassword extends PureComponent {
   };
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const {
       currentPassword,
       newPassword,

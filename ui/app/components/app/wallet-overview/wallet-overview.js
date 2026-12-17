@@ -21,8 +21,4 @@ WalletOverview.propTypes = {
   icon: PropTypes.element.isRequired,
 };
 
-WalletOverview.defaultProps = {
-  className: undefined,
-};
-
 export default WalletOverview;

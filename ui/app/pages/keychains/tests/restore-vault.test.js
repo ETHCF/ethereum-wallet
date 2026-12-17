@@ -1,40 +1,44 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 
-import TextField from '../../../components/ui/text-field';
+import { renderWithProvider } from '../../../../../test/lib/render-helpers';
 import { UnconnectedRestoreVaultPage as RestoreVaultPage } from '../restore-vault';
 
+// How React writes SECRET_INPUT_PROPS to the DOM.
 const SECRET = {
-  spellCheck: false,
-  autoComplete: 'off',
-  autoCorrect: 'off',
-  autoCapitalize: 'off',
+  spellcheck: 'false',
+  autocomplete: 'off',
+  autocorrect: 'off',
+  autocapitalize: 'off',
 };
 
 function assertSecretField(field) {
   for (const [name, value] of Object.entries(SECRET)) {
-    assert.equal(field.prop(name), value, name);
+    assert.equal(field.getAttribute(name), value, name);
   }
 }
 
 describe('RestoreVaultPage', function () {
   it('masks the seed phrase until asked, and never spell checks or autocompletes it', function () {
-    const wrapper = shallow(
+    const { container } = renderWithProvider(
       <RestoreVaultPage
         createNewVaultAndRestore={() => undefined}
         navigate={() => undefined}
       />,
-      { context: { t: (key) => key } },
+      undefined,
+      { t: (key) => key },
     );
 
-    const masked = wrapper.find(TextField).filter('#seed-phrase');
-    assert.equal(masked.prop('type'), 'password');
+    const masked = container.querySelector('input#seed-phrase');
+    assert.equal(masked.getAttribute('type'), 'password');
     assertSecretField(masked);
-    assert.equal(wrapper.find('textarea').length, 0);
+    assert.equal(container.querySelectorAll('textarea').length, 0);
 
-    wrapper.find('.first-time-flow__checkbox-container').simulate('click');
-    assert.equal(wrapper.find(TextField).filter('#seed-phrase').length, 0);
-    assertSecretField(wrapper.find('textarea'));
+    fireEvent.click(
+      container.querySelector('.first-time-flow__checkbox-container'),
+    );
+    assert.equal(container.querySelector('#seed-phrase'), null);
+    assertSecretField(container.querySelector('textarea'));
   });
 });

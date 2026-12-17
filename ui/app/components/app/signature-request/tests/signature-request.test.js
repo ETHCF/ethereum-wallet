@@ -1,18 +1,21 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
 import TypedMessageManager from '../../../../../../app/scripts/lib/typed-message-manager';
 import * as environment from '../../../../../../app/scripts/lib/util';
-import shallow from '../../../../../lib/shallow-with-context';
-import Footer from '../signature-request-footer';
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import SignatureRequest from '../signature-request.component';
+
+const FROM = '0xc42edfcc21ed14dda456aa0756c153f7985d8813';
 
 describe('Signature Request Component', function () {
   describe('notification lifecycle', function () {
     let sandbox,
       addedListeners,
-      wrapper,
+      rendered,
       manager,
       message,
       response,
@@ -26,9 +29,9 @@ describe('Signature Request Component', function () {
     });
 
     afterEach(function () {
-      if (wrapper) {
-        wrapper.unmount();
-        wrapper = undefined;
+      if (rendered) {
+        rendered.unmount();
+        rendered = undefined;
       }
       // Clean up even when testing the old implementation, which leaked listeners.
       addedListeners.getCalls().forEach(({ args: [type, listener] }) => {
@@ -42,7 +45,7 @@ describe('Signature Request Component', function () {
       response = manager
         .addUnapprovedMessageAsync(
           {
-            from: '0xc42edfcc21ed14dda456aa0756c153f7985d8813',
+            from: FROM,
             data: {
               types: {
                 EIP712Domain: [{ name: 'chainId', type: 'uint256' }],
@@ -66,7 +69,15 @@ describe('Signature Request Component', function () {
     }
 
     function renderRequest(sign = sandbox.spy()) {
-      wrapper = shallow(
+      const store = configureMockStore()({
+        ecfWallet: {
+          provider: { type: 'test' },
+          accounts: { [FROM]: { address: FROM, balance: '0x03' } },
+          cachedBalances: {},
+          selectedAddress: FROM,
+        },
+      });
+      rendered = renderWithProvider(
         <SignatureRequest
           txData={message}
           fromAccount={{ address: message.msgParams.from }}
@@ -74,6 +85,8 @@ describe('Signature Request Component', function () {
           cancel={cancel}
           sign={sign}
         />,
+        store,
+        { t: (str1, str2) => (str2 ? str1 + str2 : str1) },
       );
     }
 
@@ -84,16 +97,17 @@ describe('Signature Request Component', function () {
         const hardwareResult = new Promise((resolve) => {
           finishSigning = resolve;
         });
-        renderRequest(async () => {
+        const sign = sandbox.spy(async () => {
           await manager.approveMessage({ ecfWalletId: message.id });
           const signature = await hardwareResult;
           manager.setMsgStatusSigned(message.id, signature);
           return signature;
         });
+        renderRequest(sign);
 
-        const signing = wrapper.find(Footer).prop('signAction')(
-          new window.Event('click'),
-        );
+        fireEvent.click(rendered.getByRole('button', { name: 'sign' }));
+        sinon.assert.calledOnce(sign);
+        const signing = sign.firstCall.returnValue;
         assert.equal(message.status, 'approved');
         assert.equal(manager.unapprovedTypedMessagesCount, 0);
         window.dispatchEvent(new window.Event('beforeunload'));
@@ -119,7 +133,7 @@ describe('Signature Request Component', function () {
     it('does not cancel again when the notification closes after Cancel', async function () {
       createRequest();
       renderRequest();
-      wrapper.find(Footer).prop('cancelAction')(new window.Event('click'));
+      fireEvent.click(rendered.getByRole('button', { name: 'cancel' }));
       window.dispatchEvent(new window.Event('beforeunload'));
       assert.deepEqual(await response, { error: 4001 });
       sinon.assert.calledOnce(cancel);
@@ -128,8 +142,8 @@ describe('Signature Request Component', function () {
     it('removes the previous request close handler on unmount', function () {
       createRequest();
       renderRequest();
-      wrapper.unmount();
-      wrapper = undefined;
+      rendered.unmount();
+      rendered = undefined;
       window.dispatchEvent(new window.Event('beforeunload'));
       sinon.assert.notCalled(cancel);
       sinon.assert.notCalled(clearConfirmTransaction);

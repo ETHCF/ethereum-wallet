@@ -1,9 +1,11 @@
+import { fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
+import { thunk } from 'redux-thunk';
 import sinon from 'sinon';
 
-import Modal from '../../../modal';
+import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 import CancelTransaction from '../cancel-transaction.component';
 
 describe('CancelTransaction Component', function () {
@@ -15,29 +17,31 @@ describe('CancelTransaction Component', function () {
       .callsFake(() => Promise.resolve());
     const hideModalSpy = sinon.spy();
 
-    const wrapper = shallow(
+    const { container, getByText } = renderWithProvider(
       <CancelTransaction
         defaultNewGasPrice="0x3b9aca00"
         createCancelTransaction={createCancelTransactionSpy}
         hideModal={hideModalSpy}
         showTransactionConfirmedModal={() => undefined}
       />,
-      { context: { t } },
+      configureMockStore([thunk])({
+        ecfWallet: { provider: { type: 'mainnet', ticker: 'ETH' } },
+      }),
+      { t },
     );
 
-    assert.equal(wrapper.find(Modal).length, 1);
-    const modalProps = wrapper.find(Modal).props();
-
-    assert.equal(modalProps.headerText, 'attemptToCancel');
-    assert.equal(modalProps.submitText, 'yesLetsTry');
-    assert.equal(modalProps.cancelText, 'nevermind');
+    assert.equal(container.querySelectorAll('.modal-container').length, 1);
+    assert.equal(
+      container.querySelector('.modal-container__header-text').textContent,
+      'attemptToCancel',
+    );
 
     assert.equal(createCancelTransactionSpy.callCount, 0);
     assert.equal(hideModalSpy.callCount, 0);
-    await modalProps.onSubmit();
+    fireEvent.click(getByText('yesLetsTry'));
     assert.equal(createCancelTransactionSpy.callCount, 1);
-    assert.equal(hideModalSpy.callCount, 1);
-    modalProps.onCancel();
+    await waitFor(() => assert.equal(hideModalSpy.callCount, 1));
+    fireEvent.click(getByText('nevermind'));
     assert.equal(hideModalSpy.callCount, 2);
   });
 });

@@ -46,10 +46,4 @@ Menu.propTypes = {
   popperOptions: PropTypes.object,
 };
 
-Menu.defaultProps = {
-  anchorElement: undefined,
-  className: undefined,
-  popperOptions: undefined,
-};
-
 export default Menu;

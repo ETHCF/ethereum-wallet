@@ -5,6 +5,7 @@ import { Route, Routes } from 'react-router-dom';
 import Button from '../../../components/ui/button';
 import MetaFoxLogo from '../../../components/ui/metafox-logo';
 import TextField from '../../../components/ui/text-field';
+import { I18nContext } from '../../../contexts/i18n';
 import {
   INITIALIZE_SEED_PHRASE_ROUTE,
   INITIALIZE_CONFIRM_SEED_PHRASE_ROUTE,
@@ -14,9 +15,7 @@ import ConfirmSeedPhrase from './confirm-seed-phrase';
 import RevealSeedPhrase from './reveal-seed-phrase';
 
 export default class SeedPhrase extends PureComponent {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     seedPhrase: PropTypes.string,
@@ -46,14 +45,14 @@ export default class SeedPhrase extends PureComponent {
       this.setState({ verifiedSeedPhrase, password: '', submitting: false });
     } catch (_) {
       this.setState({
-        error: this.context.t('incorrectPassword'),
+        error: this.context('incorrectPassword'),
         submitting: false,
       });
     }
   };
 
   renderPasswordPrompt() {
-    const { t } = this.context;
+    const t = this.context;
     const { password, error, submitting } = this.state;
 
     return (

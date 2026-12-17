@@ -3,6 +3,7 @@ import classnames from 'classnames';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import { calcTokenAmount } from '../../../../helpers/utils/token-util';
 import Identicon from '../../../ui/identicon';
 import TextField from '../../../ui/text-field';
@@ -23,9 +24,7 @@ export default class EditApprovalPermission extends PureComponent {
     origin: PropTypes.string.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   state = {
     customSpendLimit: this.props.customTokenAmount,
@@ -33,7 +32,7 @@ export default class EditApprovalPermission extends PureComponent {
   };
 
   renderModalContent(error) {
-    const { t } = this.context;
+    const t = this.context;
     const {
       hideModal,
       selectedIdentity,
@@ -175,7 +174,7 @@ export default class EditApprovalPermission extends PureComponent {
   }
 
   validateSpendLimit() {
-    const { t } = this.context;
+    const t = this.context;
     const { decimals } = this.props;
     const { selectedOptionIsUnlimited, customSpendLimit } = this.state;
 
@@ -207,7 +206,7 @@ export default class EditApprovalPermission extends PureComponent {
   }
 
   render() {
-    const { t } = this.context;
+    const t = this.context;
     const { setCustomAmount, hideModal, customTokenAmount } = this.props;
     const { selectedOptionIsUnlimited, customSpendLimit } = this.state;
 

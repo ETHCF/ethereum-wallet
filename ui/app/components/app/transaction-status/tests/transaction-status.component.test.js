@@ -1,10 +1,9 @@
+import { fireEvent, render, screen } from '@testing-library/react';
 import assert from 'assert';
-import { mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import * as i18nHook from '../../../../hooks/useI18nContext';
-import Tooltip from '../../../ui/tooltip';
 import TransactionStatus from '../transaction-status.component';
 
 describe('TransactionStatus Component', function () {
@@ -12,17 +11,20 @@ describe('TransactionStatus Component', function () {
     sinon.stub(i18nHook, 'useI18nContext').returns((str) => str.toUpperCase());
   });
 
+  after(function () {
+    sinon.restore();
+  });
+
   it('should render CONFIRMED properly', function () {
-    const wrapper = mount(
+    const { container } = render(
       <TransactionStatus status="confirmed" date="June 1" />,
     );
 
-    assert.ok(wrapper);
-    assert.equal(wrapper.text(), 'June 1');
+    assert.equal(container.textContent, 'June 1');
   });
 
-  it('should render PENDING properly when status is APPROVED', function () {
-    const wrapper = mount(
+  it('should render PENDING properly when status is APPROVED', async function () {
+    const { container, getByText } = render(
       <TransactionStatus
         status="approved"
         isEarliestNonce
@@ -30,43 +32,37 @@ describe('TransactionStatus Component', function () {
       />,
     );
 
-    assert.ok(wrapper);
-    assert.equal(wrapper.text(), 'PENDING');
-    assert.equal(wrapper.find(Tooltip).props().title, 'test-title');
+    assert.equal(container.textContent, 'PENDING');
+    fireEvent.mouseEnter(getByText('PENDING'));
+    const tooltip = await screen.findByRole('tooltip');
+    assert.equal(tooltip.textContent, 'test-title');
   });
 
   it('should render PENDING properly', function () {
-    const wrapper = mount(
+    const { container } = render(
       <TransactionStatus date="June 1" status="submitted" isEarliestNonce />,
     );
 
-    assert.ok(wrapper);
-    assert.equal(wrapper.text(), 'PENDING');
+    assert.equal(container.textContent, 'PENDING');
   });
 
   it('should render QUEUED properly', function () {
-    const wrapper = mount(<TransactionStatus status="queued" />);
+    const { container } = render(<TransactionStatus status="queued" />);
 
-    assert.ok(wrapper);
     assert.ok(
-      wrapper.find('.transaction-status--queued').length,
+      container.querySelector('.transaction-status--queued'),
       'queued className not found',
     );
-    assert.equal(wrapper.text(), 'QUEUED');
+    assert.equal(container.textContent, 'QUEUED');
   });
 
   it('should render UNAPPROVED properly', function () {
-    const wrapper = mount(<TransactionStatus status="unapproved" />);
+    const { container } = render(<TransactionStatus status="unapproved" />);
 
-    assert.ok(wrapper);
     assert.ok(
-      wrapper.find('.transaction-status--unapproved').length,
+      container.querySelector('.transaction-status--unapproved'),
       'unapproved className not found',
     );
-    assert.equal(wrapper.text(), 'UNAPPROVED');
-  });
-
-  after(function () {
-    sinon.restore();
+    assert.equal(container.textContent, 'UNAPPROVED');
   });
 });

@@ -1,9 +1,8 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow, mount } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
-import UnitInput from '../../unit-input';
 import TokenInput from '../token-input.component';
 
 describe('TokenInput Component', function () {
@@ -13,24 +12,27 @@ describe('TokenInput Component', function () {
     symbol: 'ABC',
   };
 
+  const inputOf = (container) => container.querySelector('.unit-input__input');
+
   describe('rendering', function () {
     it('should render the token symbol and no conversion', function () {
-      const wrapper = mount(<TokenInput token={token} />);
+      const { container } = render(<TokenInput token={token} />);
 
-      assert.equal(wrapper.find('.unit-input__suffix').text(), 'ABC');
       assert.equal(
-        wrapper.find('.currency-input__conversion-component').length,
+        container.querySelector('.unit-input__suffix').textContent,
+        'ABC',
+      );
+      assert.equal(
+        container.querySelectorAll('.currency-input__conversion-component')
+          .length,
         0,
       );
     });
 
     it('should render a hex token value as a decimal amount', function () {
-      const wrapper = mount(<TokenInput value="2710" token={token} />);
+      const { container } = render(<TokenInput value="2710" token={token} />);
 
-      const tokenInputInstance = wrapper.find(TokenInput).at(0).instance();
-      assert.equal(tokenInputInstance.state.decimalValue, 1);
-      assert.equal(tokenInputInstance.state.hexValue, '2710');
-      assert.equal(wrapper.find('.unit-input__input').props().value, '1');
+      assert.equal(inputOf(container).value, '1');
     });
   });
 
@@ -42,36 +44,30 @@ describe('TokenInput Component', function () {
     });
 
     it('should call onChange on input changes with the hex value', function () {
-      const wrapper = mount(
+      const { container } = render(
         <TokenInput onChange={handleChangeSpy} token={token} />,
       );
 
-      const tokenInputInstance = wrapper.find(TokenInput).at(0).instance();
-      assert.equal(tokenInputInstance.state.decimalValue, 0);
-      assert.equal(tokenInputInstance.state.hexValue, undefined);
-      const input = wrapper.find('input');
-      assert.equal(input.props().value, 0);
+      const input = inputOf(container);
+      assert.equal(input.value, '0');
 
-      input.simulate('change', { target: { value: 1 } });
+      fireEvent.change(input, { target: { value: '1' } });
       assert.ok(handleChangeSpy.calledOnceWith('2710'));
-      assert.equal(tokenInputInstance.state.decimalValue, 1);
-      assert.equal(tokenInputInstance.state.hexValue, '2710');
+      assert.equal(input.value, '1');
     });
 
-    it('should change the state and pass in a new decimalValue when props.value changes', function () {
-      const wrapper = shallow(
+    it('should show a new decimal value when props.value changes', function () {
+      const { container, rerender } = render(
         <TokenInput onChange={handleChangeSpy} token={token} />,
       );
 
-      assert.equal(wrapper.state('decimalValue'), 0);
-      assert.equal(wrapper.state('hexValue'), undefined);
-      assert.equal(wrapper.find(UnitInput).props().value, 0);
+      assert.equal(inputOf(container).value, '0');
 
-      wrapper.setProps({ value: '2710' });
-      wrapper.update();
-      assert.equal(wrapper.state('decimalValue'), 1);
-      assert.equal(wrapper.state('hexValue'), '2710');
-      assert.equal(wrapper.find(UnitInput).props().value, 1);
+      rerender(
+        <TokenInput onChange={handleChangeSpy} token={token} value="2710" />,
+      );
+      assert.equal(inputOf(container).value, '1');
+      assert.equal(handleChangeSpy.callCount, 0);
     });
   });
 });

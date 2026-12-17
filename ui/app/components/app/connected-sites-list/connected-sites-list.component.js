@@ -1,13 +1,12 @@
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../contexts/i18n';
 import { stripHttpSchemes } from '../../../helpers/utils/util';
 import SiteIcon from '../../ui/site-icon';
 
 export default class ConnectedSitesList extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     connectedDomains: PropTypes.arrayOf(
@@ -24,7 +23,7 @@ export default class ConnectedSitesList extends Component {
 
   render() {
     const { connectedDomains, onDisconnect } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <main className="connected-sites-list__content-rows">
@@ -55,7 +54,7 @@ export default class ConnectedSitesList extends Component {
 
   getDomainDisplayName(domain) {
     if (domain.extensionId) {
-      return this.context.t('externalExtension');
+      return this.context('externalExtension');
     }
 
     return this.props.domainHostCount[domain.host] > 1

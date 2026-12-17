@@ -6,14 +6,13 @@ import {
   ConfirmPageContainerContent,
   ConfirmPageContainerNavigation,
 } from '.';
+import { I18nContext } from '../../../contexts/i18n';
 import { PageContainerFooter } from '../../ui/page-container';
 import RequestSite from '../../ui/request-site';
 import SenderToRecipient from '../../ui/sender-to-recipient';
 
 export default class ConfirmPageContainer extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     // Header
@@ -169,26 +168,26 @@ export default class ConfirmPageContainer extends Component {
             warning={warning}
             onCancelAll={onCancelAll}
             onCancel={onCancel}
-            cancelText={this.context.t('reject')}
+            cancelText={this.context('reject')}
             onSubmit={onSubmit}
-            submitText={this.context.t('confirm')}
+            submitText={this.context('confirm')}
             disabled={disabled}
             unapprovedTxCount={unapprovedTxCount}
-            rejectNText={this.context.t('rejectTxsN', [unapprovedTxCount])}
+            rejectNText={this.context('rejectTxsN', [unapprovedTxCount])}
           />
         )}
         {contentComponent && (
           <PageContainerFooter
             onCancel={onCancel}
-            cancelText={this.context.t('reject')}
+            cancelText={this.context('reject')}
             onSubmit={onSubmit}
-            submitText={this.context.t('confirm')}
+            submitText={this.context('confirm')}
             submitButtonType="primary"
             disabled={disabled}
           >
             {unapprovedTxCount > 1 && (
               <a onClick={onCancelAll}>
-                {this.context.t('rejectTxsN', [unapprovedTxCount])}
+                {this.context('rejectTxsN', [unapprovedTxCount])}
               </a>
             )}
           </PageContainerFooter>

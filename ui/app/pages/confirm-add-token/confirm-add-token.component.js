@@ -4,12 +4,11 @@ import React, { Component } from 'react';
 import Button from '../../components/ui/button';
 import Identicon from '../../components/ui/identicon';
 import TokenBalance from '../../components/ui/token-balance';
+import { I18nContext } from '../../contexts/i18n';
 import { ASSET_ROUTE, ADD_TOKEN_ROUTE } from '../../helpers/constants/routes';
 
 export default class ConfirmAddToken extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -44,20 +43,20 @@ export default class ConfirmAddToken extends Component {
       <div className="page-container">
         <div className="page-container__header">
           <div className="page-container__title">
-            {this.context.t('addTokens')}
+            {this.context('addTokens')}
           </div>
           <div className="page-container__subtitle">
-            {this.context.t('likeToAddTokens')}
+            {this.context('likeToAddTokens')}
           </div>
         </div>
         <div className="page-container__content">
           <div className="confirm-add-token">
             <div className="confirm-add-token__header">
               <div className="confirm-add-token__token">
-                {this.context.t('token')}
+                {this.context('token')}
               </div>
               <div className="confirm-add-token__balance">
-                {this.context.t('balance')}
+                {this.context('balance')}
               </div>
             </div>
             <div className="confirm-add-token__token-list">
@@ -96,7 +95,7 @@ export default class ConfirmAddToken extends Component {
               className="page-container__footer-button"
               onClick={() => navigate(ADD_TOKEN_ROUTE)}
             >
-              {this.context.t('back')}
+              {this.context('back')}
             </Button>
             <Button
               type="secondary"
@@ -116,7 +115,7 @@ export default class ConfirmAddToken extends Component {
                 });
               }}
             >
-              {this.context.t('addTokens')}
+              {this.context('addTokens')}
             </Button>
           </footer>
         </div>

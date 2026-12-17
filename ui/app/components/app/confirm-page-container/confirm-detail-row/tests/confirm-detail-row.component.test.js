@@ -1,69 +1,64 @@
+import { fireEvent, render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 import sinon from 'sinon';
 
 import ConfirmDetailRow from '../confirm-detail-row.component';
 
-const propsMethodSpies = {
-  onHeaderClick: sinon.spy(),
-};
-
 describe('Confirm Detail Row Component', function () {
   describe('render', function () {
-    let wrapper;
+    let onHeaderClick;
+    let container;
 
     beforeEach(function () {
-      wrapper = shallow(
+      onHeaderClick = sinon.spy();
+      ({ container } = render(
         <ConfirmDetailRow
           errorType="mockErrorType"
           label="mockLabel"
           showError={false}
           primaryText="mockPrimaryText"
           primaryValueTextColor="mockColor"
-          onHeaderClick={propsMethodSpies.onHeaderClick}
+          onHeaderClick={onHeaderClick}
           headerText="mockHeaderText"
           headerTextClassName="mockHeaderClass"
         />,
-      );
+      ));
     });
 
     it('should render the label, headerText and primaryText', function () {
       assert.equal(
-        wrapper
-          .find('.confirm-detail-row > .confirm-detail-row__label')
-          .childAt(0)
-          .text(),
+        container.querySelector(
+          '.confirm-detail-row > .confirm-detail-row__label',
+        ).textContent,
         'mockLabel',
       );
       assert.equal(
-        wrapper
-          .find(
-            '.confirm-detail-row__details > .confirm-detail-row__header-text',
-          )
-          .childAt(0)
-          .text(),
+        container.querySelector(
+          '.confirm-detail-row__details > .confirm-detail-row__header-text',
+        ).textContent,
         'mockHeaderText',
       );
       assert.equal(
-        wrapper
-          .find('.confirm-detail-row__details > .confirm-detail-row__primary')
-          .childAt(0)
-          .text(),
+        container.querySelector(
+          '.confirm-detail-row__details > .confirm-detail-row__primary',
+        ).textContent,
         'mockPrimaryText',
       );
     });
 
     it('should assure the confirm-detail-row__header-text classname is correct', function () {
       assert.equal(
-        wrapper.find('.confirm-detail-row__header-text').props().className,
+        container.querySelector('.confirm-detail-row__header-text').className,
         'confirm-detail-row__header-text mockHeaderClass',
       );
     });
 
     it('should call onHeaderClick when headerText div gets clicked', function () {
-      wrapper.find('.confirm-detail-row__header-text').props().onClick();
-      assert.ok(propsMethodSpies.onHeaderClick.calledOnce);
+      fireEvent.click(
+        container.querySelector('.confirm-detail-row__header-text'),
+      );
+      assert.ok(onHeaderClick.calledOnce);
     });
   });
 });

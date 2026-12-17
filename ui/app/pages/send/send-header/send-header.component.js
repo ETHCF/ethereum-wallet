@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import PageContainerHeader from '../../../components/ui/page-container/page-container-header';
+import { I18nContext } from '../../../contexts/i18n';
 
 export default class SendHeader extends Component {
   static propTypes = {
@@ -11,9 +12,7 @@ export default class SendHeader extends Component {
     titleKey: PropTypes.string,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   onClose() {
     const { clearSend, navigate, mostRecentOverviewPage } = this.props;
@@ -26,8 +25,8 @@ export default class SendHeader extends Component {
       <PageContainerHeader
         className="send__header"
         onClose={() => this.onClose()}
-        title={this.context.t(this.props.titleKey)}
-        headerCloseText={this.context.t('cancel')}
+        title={this.context(this.props.titleKey)}
+        headerCloseText={this.context('cancel')}
       />
     );
   }

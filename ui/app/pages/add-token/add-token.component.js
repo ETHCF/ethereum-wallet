@@ -5,6 +5,7 @@ import React, { Component } from 'react';
 import PageContainer from '../../components/ui/page-container';
 import { Tabs, Tab } from '../../components/ui/tabs';
 import TextField from '../../components/ui/text-field';
+import { I18nContext } from '../../contexts/i18n';
 import { CONFIRM_ADD_TOKEN_ROUTE } from '../../helpers/constants/routes';
 import { tokenInfoGetter } from '../../helpers/utils/token-util';
 import { checkExistingAddresses } from '../../helpers/utils/util';
@@ -14,9 +15,7 @@ import TokenSearch from './token-search';
 const emptyAddr = '0x0000000000000000000000000000000000000000';
 
 class AddToken extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static propTypes = {
     navigate: PropTypes.func,
@@ -121,7 +120,7 @@ class AddToken extends Component {
     }
 
     if (!this.hasSelected()) {
-      this.setState({ tokenSelectorError: this.context.t('mustSelectOne') });
+      this.setState({ tokenSelectorError: this.context('mustSelectOne') });
       return;
     }
 
@@ -167,7 +166,7 @@ class AddToken extends Component {
     switch (true) {
       case !isValidAddress:
         this.setState({
-          customAddressError: this.context.t('invalidAddress'),
+          customAddressError: this.context('invalidAddress'),
           customSymbol: '',
           customDecimals: 0,
           customSymbolError: null,
@@ -177,13 +176,13 @@ class AddToken extends Component {
         break;
       case Boolean(this.props.identities[standardAddress]):
         this.setState({
-          customAddressError: this.context.t('personalAddressDetected'),
+          customAddressError: this.context('personalAddressDetected'),
         });
 
         break;
       case checkExistingAddresses(customAddress, this.props.tokens):
         this.setState({
-          customAddressError: this.context.t('tokenAlreadyAdded'),
+          customAddressError: this.context('tokenAlreadyAdded'),
         });
 
         break;
@@ -200,7 +199,7 @@ class AddToken extends Component {
     let customSymbolError = null;
 
     if (symbolLength <= 0 || symbolLength >= 12) {
-      customSymbolError = this.context.t('symbolBetweenZeroTwelve');
+      customSymbolError = this.context('symbolBetweenZeroTwelve');
     }
 
     this.setState({ customSymbol, customSymbolError });
@@ -216,7 +215,7 @@ class AddToken extends Component {
     let customDecimalsError = null;
 
     if (!validDecimals) {
-      customDecimalsError = this.context.t('decimalsMustZerotoTen');
+      customDecimalsError = this.context('decimalsMustZerotoTen');
     }
 
     this.setState({ customDecimals, customDecimalsError });
@@ -238,7 +237,7 @@ class AddToken extends Component {
       <div className="add-token__custom-token-form">
         <TextField
           id="custom-address"
-          label={this.context.t('tokenContractAddress')}
+          label={this.context('tokenContractAddress')}
           type="text"
           value={customAddress}
           onChange={(e) => this.handleCustomAddressChange(e.target.value)}
@@ -251,14 +250,14 @@ class AddToken extends Component {
           label={
             <div className="add-token__custom-symbol__label-wrapper">
               <span className="add-token__custom-symbol__label">
-                {this.context.t('tokenSymbol')}
+                {this.context('tokenSymbol')}
               </span>
               {autoFilled && !forceEditSymbol && (
                 <div
                   className="add-token__custom-symbol__edit"
                   onClick={() => this.setState({ forceEditSymbol: true })}
                 >
-                  {this.context.t('edit')}
+                  {this.context('edit')}
                 </div>
               )}
             </div>
@@ -273,7 +272,7 @@ class AddToken extends Component {
         />
         <TextField
           id="custom-decimals"
-          label={this.context.t('decimal')}
+          label={this.context('decimal')}
           type="number"
           value={customDecimals}
           onChange={(e) => this.handleCustomDecimalsChange(e.target.value)}
@@ -311,8 +310,8 @@ class AddToken extends Component {
   renderTabs() {
     return (
       <Tabs>
-        <Tab name={this.context.t('search')}>{this.renderSearchToken()}</Tab>
-        <Tab name={this.context.t('customToken')}>
+        <Tab name={this.context('search')}>{this.renderSearchToken()}</Tab>
+        <Tab name={this.context('customToken')}>
           {this.renderCustomTokenForm()}
         </Tab>
       </Tabs>
@@ -324,7 +323,7 @@ class AddToken extends Component {
 
     return (
       <PageContainer
-        title={this.context.t('addTokens')}
+        title={this.context('addTokens')}
         tabsComponent={this.renderTabs()}
         onSubmit={() => this.handleNext()}
         disabled={Boolean(this.hasError()) || !this.hasSelected()}

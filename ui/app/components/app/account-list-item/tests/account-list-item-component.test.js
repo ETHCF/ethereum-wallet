@@ -1,16 +1,46 @@
+import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
+import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import * as utils from '../../../../helpers/utils/util';
 import AccountListItem from '../account-list-item';
 
 describe('AccountListItem Component', function () {
-  let wrapper, propsMethodSpies, checksumAddressStub;
+  let propsMethodSpies, checksumAddressStub;
+
+  // AccountMismatchWarning, inside the item, reads the selected account.
+  const store = configureMockStore()({
+    ecfWallet: {
+      network: '1',
+      selectedAddress: 'mockAddress',
+      accounts: { mockAddress: { address: 'mockAddress', balance: '0x0' } },
+      cachedBalances: {},
+    },
+  });
+
+  const render = (props = {}) =>
+    renderWithProvider(
+      <AccountListItem
+        account={{
+          address: 'mockAddress',
+          name: 'mockName',
+          balance: 'mockBalance',
+        }}
+        className="mockClassName"
+        displayAddress={false}
+        handleClick={propsMethodSpies.handleClick}
+        icon={<i className="mockIcon" />}
+        {...props}
+      />,
+      store,
+      { t: (str) => `${str}_t` },
+    );
 
   describe('render', function () {
-    before(function () {
+    beforeEach(function () {
       checksumAddressStub = sinon
         .stub(utils, 'checksumAddress')
         .returns('mockCheckSumAddress');
@@ -19,42 +49,22 @@ describe('AccountListItem Component', function () {
       };
     });
 
-    beforeEach(function () {
-      wrapper = shallow(
-        <AccountListItem
-          account={{
-            address: 'mockAddress',
-            name: 'mockName',
-            balance: 'mockBalance',
-          }}
-          className="mockClassName"
-          displayAddress={false}
-          handleClick={propsMethodSpies.handleClick}
-          icon={<i className="mockIcon" />}
-        />,
-        { context: { t: (str) => `${str}_t` } },
-      );
-    });
-
     afterEach(function () {
-      propsMethodSpies.handleClick.resetHistory();
-      checksumAddressStub.resetHistory();
-    });
-
-    after(function () {
       sinon.restore();
     });
 
     it('should render a div with the passed className', function () {
-      assert.equal(wrapper.find('.mockClassName').length, 1);
-      assert(wrapper.find('.mockClassName').is('div'));
-      assert(wrapper.find('.mockClassName').hasClass('account-list-item'));
+      const { container } = render();
+      const items = container.querySelectorAll('.mockClassName');
+      assert.equal(items.length, 1);
+      assert.equal(items[0].tagName, 'DIV');
+      assert(items[0].classList.contains('account-list-item'));
     });
 
     it('should call handleClick with the expected props when the root div is clicked', function () {
-      const { onClick } = wrapper.find('.mockClassName').props();
+      const { container } = render();
       assert.equal(propsMethodSpies.handleClick.callCount, 0);
-      onClick();
+      fireEvent.click(container.querySelector('.mockClassName'));
       assert.equal(propsMethodSpies.handleClick.callCount, 1);
       assert.deepEqual(propsMethodSpies.handleClick.getCall(0).args, [
         { address: 'mockAddress', name: 'mockName', balance: 'mockBalance' },
@@ -62,69 +72,74 @@ describe('AccountListItem Component', function () {
     });
 
     it('should show the account name if it exists', function () {
-      const topRow = wrapper.find(
-        '.mockClassName > .account-list-item__top-row',
-      );
+      const { container } = render();
       assert.equal(
-        topRow.find('.account-list-item__account-name').text(),
+        container.querySelector(
+          '.mockClassName > .account-list-item__top-row .account-list-item__account-name',
+        ).textContent,
         'mockName',
       );
     });
 
     it('should show the account address if there is no name', function () {
-      wrapper.setProps({ account: { address: 'addressButNoName' } });
-      const topRow = wrapper.find(
-        '.mockClassName > .account-list-item__top-row',
-      );
+      const { container } = render({
+        account: { address: 'addressButNoName' },
+      });
       assert.equal(
-        topRow.find('.account-list-item__account-name').text(),
+        container.querySelector(
+          '.mockClassName > .account-list-item__top-row .account-list-item__account-name',
+        ).textContent,
         'addressButNoName',
       );
     });
 
     it('should render the passed icon', function () {
-      const topRow = wrapper.find(
-        '.mockClassName > .account-list-item__top-row',
+      const { container } = render();
+      const icon = container.querySelector(
+        '.mockClassName > .account-list-item__top-row .account-list-item__icon',
       );
-      assert(topRow.find('.account-list-item__icon').childAt(0).is('i'));
-      assert(
-        topRow.find('.account-list-item__icon').childAt(0).hasClass('mockIcon'),
-      );
+      const child = icon.firstElementChild;
+      assert.equal(child.tagName, 'I');
+      assert(child.classList.contains('mockIcon'));
     });
 
     it('should not render an icon if none is passed', function () {
-      wrapper.setProps({ icon: null });
-      const topRow = wrapper.find(
-        '.mockClassName > .account-list-item__top-row',
+      const { container } = render({ icon: null });
+      assert.equal(
+        container.querySelectorAll(
+          '.mockClassName > .account-list-item__top-row .account-list-item__icon',
+        ).length,
+        0,
       );
-      assert.equal(topRow.find('.account-list-item__icon').length, 0);
     });
 
     it('should render the account address as a checksumAddress if displayAddress is true and name is provided', function () {
-      wrapper.setProps({ displayAddress: true });
-      assert.equal(
-        wrapper.find('.account-list-item__account-address').length,
-        1,
+      const { container } = render({ displayAddress: true });
+      const addresses = container.querySelectorAll(
+        '.account-list-item__account-address',
       );
-      assert.equal(
-        wrapper.find('.account-list-item__account-address').text(),
-        'mockCheckSumAddress',
-      );
-      assert.deepEqual(checksumAddressStub.getCall(0).args, ['mockAddress']);
+      assert.equal(addresses.length, 1);
+      assert.equal(addresses[0].textContent, 'mockCheckSumAddress');
+      assert(checksumAddressStub.calledWith('mockAddress'));
     });
 
     it('should not render the account address as a checksumAddress if displayAddress is false', function () {
-      wrapper.setProps({ displayAddress: false });
+      const { container } = render({ displayAddress: false });
       assert.equal(
-        wrapper.find('.account-list-item__account-address').length,
+        container.querySelectorAll('.account-list-item__account-address')
+          .length,
         0,
       );
     });
 
     it('should not render the account address as a checksumAddress if name is not provided', function () {
-      wrapper.setProps({ account: { address: 'someAddressButNoName' } });
+      const { container } = render({
+        account: { address: 'someAddressButNoName' },
+        displayAddress: true,
+      });
       assert.equal(
-        wrapper.find('.account-list-item__account-address').length,
+        container.querySelectorAll('.account-list-item__account-address')
+          .length,
         0,
       );
     });

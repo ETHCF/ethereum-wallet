@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import UserPreferencedCurrencyDisplay from '../../../../../components/app/user-preferenced-currency-display';
+import { I18nContext } from '../../../../../contexts/i18n';
 
 export default class GasFeeDisplay extends Component {
   static propTypes = {
@@ -10,9 +11,7 @@ export default class GasFeeDisplay extends Component {
     onReset: PropTypes.func,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const { gasTotal, gasLoadingError, onReset } = this.props;
@@ -26,13 +25,13 @@ export default class GasFeeDisplay extends Component {
           </div>
         ) : gasLoadingError ? (
           <div className="currency-display.currency-display--message">
-            {this.context.t('setGasPrice')}
+            {this.context('setGasPrice')}
           </div>
         ) : (
-          <div className="currency-display">{this.context.t('loading')}</div>
+          <div className="currency-display">{this.context('loading')}</div>
         )}
         <button className="gas-fee-reset" onClick={onReset}>
-          {this.context.t('reset')}
+          {this.context('reset')}
         </button>
       </div>
     );

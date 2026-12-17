@@ -4,6 +4,7 @@ import { connect } from 'react-redux';
 import { compose } from 'redux';
 
 import Button from '../../../components/ui/button';
+import { I18nContext } from '../../../contexts/i18n';
 import { getMostRecentOverviewPage } from '../../../ducks/history/history';
 import { getHelpUrl } from '../../../helpers/constants/help';
 import { SECRET_INPUT_PROPS } from '../../../helpers/constants/secret-input';
@@ -27,14 +28,14 @@ class JsonImportSubview extends Component {
 
     return (
       <div className="new-account-import-form__json">
-        <p>{this.context.t('usedByClients')}</p>
+        <p>{this.context('usedByClients')}</p>
         <a
           className="warning"
           href={HELP_LINK}
           target="_blank"
           rel="noopener noreferrer"
         >
-          {this.context.t('fileImportFail')}
+          {this.context('fileImportFail')}
         </a>
         <input
           type="file"
@@ -50,7 +51,7 @@ class JsonImportSubview extends Component {
         <input
           className="new-account-import-form__input-password"
           type="password"
-          placeholder={this.context.t('enterPassword')}
+          placeholder={this.context('enterPassword')}
           id="json-password-box"
           {...SECRET_INPUT_PROPS}
           onKeyPress={this.createKeyringOnEnter.bind(this)}
@@ -64,7 +65,7 @@ class JsonImportSubview extends Component {
             className="new-account-create-form__button"
             onClick={() => navigate(mostRecentOverviewPage)}
           >
-            {this.context.t('cancel')}
+            {this.context('cancel')}
           </Button>
           <Button
             type="secondary"
@@ -73,7 +74,7 @@ class JsonImportSubview extends Component {
             onClick={() => this.createNewKeychain()}
             disabled={!enabled}
           >
-            {this.context.t('import')}
+            {this.context('import')}
           </Button>
         </div>
         {error ? <span className="error">{error}</span> : null}
@@ -105,7 +106,7 @@ class JsonImportSubview extends Component {
     const { fileContents } = this.state;
 
     if (!fileContents) {
-      const message = this.context.t('needImportFile');
+      const message = this.context('needImportFile');
       displayWarning(message);
       return;
     }
@@ -164,9 +165,7 @@ const mapDispatchToProps = (dispatch) => {
   };
 };
 
-JsonImportSubview.contextTypes = {
-  t: PropTypes.func,
-};
+JsonImportSubview.contextType = I18nContext;
 
 export default compose(
   withRouter,

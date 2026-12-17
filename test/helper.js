@@ -1,7 +1,4 @@
-import Adapter from '@cfaester/enzyme-adapter-react-18';
 import { webcrypto } from 'crypto';
-import Enzyme from 'enzyme';
-import { JSDOM } from 'jsdom';
 import log from 'loglevel';
 import nock from 'nock';
 
@@ -32,8 +29,6 @@ process.on('exit', () => {
     process.exit(1);
   }
 });
-
-Enzyme.configure({ adapter: new Adapter() });
 
 // React Redux exports read-only getters, which sinon cannot stub. Tests stub
 // its hooks (`sinon.stub(reactRedux, 'useSelector')`), so give every module a
@@ -67,18 +62,8 @@ global.log = log;
 // polyfills
 //
 
-// dom
-// A URL gives the page an origin, and so a working localStorage.
-const jsdom = new JSDOM('', { url: 'http://localhost/' });
-global.window = jsdom.window;
-
-// required by `dom-helpers` and various other libraries
-global.document = window.document;
-global.Element = window.Element;
-// required by `react-popper`
-global.HTMLElement = window.HTMLElement;
-
-// required by any components anchored on `popover-content`
+// required by any components anchored on `popover-content`. The DOM itself
+// is created in test/env.js.
 const popoverContent = window.document.createElement('div');
 popoverContent.setAttribute('id', 'popover-content');
 window.document.body.appendChild(popoverContent);

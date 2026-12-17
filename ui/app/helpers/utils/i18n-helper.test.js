@@ -1,5 +1,5 @@
+import { render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
 
 import { getMessage } from './i18n-helper';
@@ -83,7 +83,7 @@ describe('i18n helper', function () {
     </div>
   );
   const TEST_SUBSTITUTION_7_2 = (
-    <div style={{ color: 'blue' }} key="test-react-substitutions-1">
+    <div style={{ color: 'blue' }} key="test-react-substitutions-2">
       {t(TEST_KEY_7_HELPER_2)}
     </div>
   );
@@ -93,7 +93,7 @@ describe('i18n helper', function () {
     </div>
   );
   const TEST_SUBSTITUTION_8_2 = (
-    <div style={{ color: 'pink' }} key="test-react-substitutions-1">
+    <div style={{ color: 'pink' }} key="test-react-substitutions-2">
       {t(TEST_KEY_8_HELPER_2)}
     </div>
   );
@@ -147,8 +147,8 @@ describe('i18n helper', function () {
     it('should return the correct message when a single react substitution is made', function () {
       const result = t(TEST_KEY_6, [TEST_SUBSTITUTION_6]);
       assert.equal(
-        shallow(result).html(),
-        '<span> Testing a react substitution <div style="color:red">TEST_SUBSTITUTION_1</div>. </span>',
+        render(result).container.innerHTML,
+        '<span> Testing a react substitution <div style="color: red;">TEST_SUBSTITUTION_1</div>. </span>',
       );
     });
 
@@ -158,8 +158,8 @@ describe('i18n helper', function () {
         TEST_SUBSTITUTION_7_2,
       ]);
       assert.equal(
-        shallow(result).html(),
-        '<span> Testing a react substitution <div style="color:red">TEST_SUBSTITUTION_1</div> and another <div style="color:blue">TEST_SUBSTITUTION_2</div>. </span>',
+        render(result).container.innerHTML,
+        '<span> Testing a react substitution <div style="color: red;">TEST_SUBSTITUTION_1</div> and another <div style="color: blue;">TEST_SUBSTITUTION_2</div>. </span>',
       );
     });
 
@@ -171,8 +171,8 @@ describe('i18n helper', function () {
         TEST_SUBSTITUTION_8_2,
       ]);
       assert.equal(
-        shallow(result).html(),
-        '<span> Testing a mix TEST_SUBSTITUTION_1 of react substitutions <div style="color:orange">TEST_SUBSTITUTION_3</div> and string substitutions TEST_SUBSTITUTION_2 + <div style="color:pink">TEST_SUBSTITUTION_4</div>. </span>',
+        render(result).container.innerHTML,
+        '<span> Testing a mix TEST_SUBSTITUTION_1 of react substitutions <div style="color: orange;">TEST_SUBSTITUTION_3</div> and string substitutions TEST_SUBSTITUTION_2 + <div style="color: pink;">TEST_SUBSTITUTION_4</div>. </span>',
       );
     });
   });

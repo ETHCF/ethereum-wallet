@@ -4,6 +4,7 @@ import React, { PureComponent } from 'react';
 import { Route, Routes, matchPath } from 'react-router-dom';
 
 import TabBar from '../../components/app/tab-bar';
+import { I18nContext } from '../../contexts/i18n';
 import {
   SECURITY_ROUTE,
   GENERAL_ROUTE,
@@ -27,9 +28,7 @@ class SettingsPage extends PureComponent {
     mostRecentOverviewPage: PropTypes.string.isRequired,
   };
 
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   render() {
     const { navigate, backRoute, currentPath, mostRecentOverviewPage } =
@@ -68,7 +67,7 @@ class SettingsPage extends PureComponent {
   }
 
   renderTitle() {
-    const { t } = this.context;
+    const t = this.context;
     const { isPopupView, pathnameI18nKey } = this.props;
     const titleText =
       isPopupView && pathnameI18nKey ? t(pathnameI18nKey) : t('settings');
@@ -77,7 +76,7 @@ class SettingsPage extends PureComponent {
   }
 
   renderSubHeader() {
-    const { t } = this.context;
+    const t = this.context;
     const { currentPath, pathnameI18nKey } = this.props;
 
     return (
@@ -91,7 +90,7 @@ class SettingsPage extends PureComponent {
 
   renderTabs() {
     const { navigate, currentPath } = this.props;
-    const { t } = this.context;
+    const t = this.context;
 
     return (
       <TabBar

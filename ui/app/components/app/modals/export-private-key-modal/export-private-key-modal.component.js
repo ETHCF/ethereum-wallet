@@ -3,6 +3,7 @@ import log from 'loglevel';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
+import { I18nContext } from '../../../../contexts/i18n';
 import { checksumAddress } from '../../../../helpers/utils/util';
 import { useSensitiveClipboard } from '../../../../hooks/useSensitiveClipboard';
 import Button from '../../../ui/button';
@@ -32,9 +33,7 @@ PrivateKeyDisplay.propTypes = {
 };
 
 export default class ExportPrivateKeyModal extends Component {
-  static contextTypes = {
-    t: PropTypes.func,
-  };
+  static contextType = I18nContext;
 
   static defaultProps = {
     warning: null,
@@ -79,10 +78,10 @@ export default class ExportPrivateKeyModal extends Component {
     return (
       <span className="export-private-key-modal__password-label">
         {privateKey
-          ? this.context.t(
+          ? this.context(
               this.state.revealed ? 'copyPrivateKey' : 'holdToRevealHint',
             )
-          : this.context.t('typePassword')}
+          : this.context('typePassword')}
       </span>
     );
   }
@@ -103,7 +102,7 @@ export default class ExportPrivateKeyModal extends Component {
     if (!this.state.revealed) {
       return (
         <HoldToRevealButton
-          buttonText={this.context.t('holdToRevealPrivateKey')}
+          buttonText={this.context('holdToRevealPrivateKey')}
           onLongPressed={() => this.setState({ revealed: true })}
         />
       );
@@ -122,7 +121,7 @@ export default class ExportPrivateKeyModal extends Component {
             className="export-private-key-modal__button export-private-key-modal__button--cancel"
             onClick={() => hideModal()}
           >
-            {this.context.t('cancel')}
+            {this.context('cancel')}
           </Button>
         )}
         {privateKey ? (
@@ -132,7 +131,7 @@ export default class ExportPrivateKeyModal extends Component {
             large
             className="export-private-key-modal__button"
           >
-            {this.context.t('done')}
+            {this.context('done')}
           </Button>
         ) : (
           <Button
@@ -144,7 +143,7 @@ export default class ExportPrivateKeyModal extends Component {
             className="export-private-key-modal__button"
             disabled={!this.state.password}
           >
-            {this.context.t('confirm')}
+            {this.context('confirm')}
           </Button>
         )}
       </div>
@@ -177,7 +176,7 @@ export default class ExportPrivateKeyModal extends Component {
         />
         <div className="export-private-key-modal__divider" />
         <span className="export-private-key-modal__body-title">
-          {this.context.t('showPrivateKeys')}
+          {this.context('showPrivateKeys')}
         </span>
         <div className="export-private-key-modal__password">
           {this.renderPasswordLabel(privateKey)}
@@ -189,7 +188,7 @@ export default class ExportPrivateKeyModal extends Component {
           ) : null}
         </div>
         <div className="export-private-key-modal__password--warning">
-          {this.context.t('privateKeyWarning')}
+          {this.context('privateKeyWarning')}
         </div>
         {this.renderButtons(privateKey, address, hideModal)}
       </AccountModalContainer>

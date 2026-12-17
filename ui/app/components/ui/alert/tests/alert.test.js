@@ -1,42 +1,34 @@
+import { render } from '@testing-library/react';
 import assert from 'assert';
-import { shallow } from 'enzyme';
 import React from 'react';
-import sinon from 'sinon';
 
 import Alert from '..';
 
 describe('Alert', function () {
-  let wrapper;
+  const errorMessage = 'Error Message';
 
-  beforeEach(function () {
-    wrapper = shallow(<Alert />);
+  it('renders nothing when not visible', function () {
+    const { container } = render(<Alert visible={false} />);
+    assert.equal(container.querySelectorAll('.global-alert').length, 0);
   });
 
-  it('renders nothing with no visible boolean in state', function () {
-    const alert = wrapper.find('.global-alert');
-    assert.equal(alert.length, 0);
-  });
+  it('renders the message once it becomes visible', function () {
+    const { container, rerender } = render(<Alert visible={false} />);
+    rerender(<Alert visible msg={errorMessage} />);
 
-  it('renders when visible in state is true, and message', function () {
-    const errorMessage = 'Error Message';
-
-    wrapper.setState({ visible: true, msg: errorMessage });
-
-    const alert = wrapper.find('.global-alert');
+    const alert = container.querySelectorAll('.global-alert');
     assert.equal(alert.length, 1);
-
-    const errorText = wrapper.find('.msg');
-    assert.equal(errorText.text(), errorMessage);
+    assert.ok(alert[0].classList.contains('visible'));
+    assert.equal(container.querySelector('.msg').textContent, errorMessage);
   });
 
-  it('calls component method when componentWillReceiveProps is called', function () {
-    const animateInSpy = sinon.stub(wrapper.instance(), 'animateIn');
-    const animateOutSpy = sinon.stub(wrapper.instance(), 'animateOut');
+  it('animates out, clearing the message, once it stops being visible', function () {
+    const { container, rerender } = render(<Alert visible={false} />);
+    rerender(<Alert visible msg={errorMessage} />);
+    rerender(<Alert visible={false} />);
 
-    wrapper.setProps({ visible: true });
-    assert(animateInSpy.calledOnce);
-
-    wrapper.setProps({ visible: false });
-    assert(animateOutSpy.calledOnce);
+    const alert = container.querySelector('.global-alert');
+    assert.ok(alert.classList.contains('hidden'));
+    assert.equal(container.querySelector('.msg').textContent, '');
   });
 });
