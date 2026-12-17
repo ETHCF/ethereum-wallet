@@ -24,7 +24,7 @@ const GeckoDriverCommand = {
 };
 
 /**
- * A wrapper around a {@code WebDriver} instance exposing Firefox-specific functionality
+ * A wrapper around a `WebDriver` instance exposing Firefox-specific functionality
  */
 class FirefoxDriver {
   /**
@@ -85,7 +85,7 @@ class FirefoxDriver {
    * Wraps a WebDriver instance for Firefox.
    *
    * @class
-   * @param {!ThenableWebDriver} driver - a {@code WebDriver} instance
+   * @param {!ThenableWebDriver} driver - a `WebDriver` instance
    */
   constructor(driver) {
     this._driver = driver;

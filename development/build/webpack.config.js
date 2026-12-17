@@ -121,6 +121,10 @@ module.exports = function createWebpackConfigs({
     target: ['web', 'es2022'],
     // Production keeps source maps out of the packaged extension, in dist/sourcemaps.
     devtool: devMode ? 'inline-source-map' : 'source-map',
+    // Webpack 5.113 turns this on by default, which resolves the "typescript"
+    // export condition and bundles the .ts sources of @ethereumjs packages
+    // instead of their published JavaScript. LavaMoat cannot parse those.
+    experiments: { typescript: false },
     output: {
       path: path.join(rootDir, 'dist/chrome'),
       filename: '[name].js',

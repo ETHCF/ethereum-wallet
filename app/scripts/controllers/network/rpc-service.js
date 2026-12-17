@@ -42,7 +42,7 @@ function prepareTarget(rpcUrl) {
 
 /**
  * Sends JSON-RPC requests to a chain's endpoints, for createFetchMiddleware
- * from @metamask/eth-json-rpc-middleware. It keeps the retry and error
+ * from `@metamask/eth-json-rpc-middleware`. It keeps the retry and error
  * handling of the fetch middleware in eth-json-rpc-middleware 5, and moves to
  * the next endpoint when one cannot be reached, so a single unreachable host
  * does not take the wallet offline.

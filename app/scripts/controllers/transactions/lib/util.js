@@ -232,7 +232,7 @@ export function validateEnvelope(params) {
 }
 
 /**
- * Validates the {@code from} field in the given tx params
+ * Validates the `from` field in the given tx params
  *
  * @param {object} txParams - the tx params
  * @throws {Error} if the from address isn't valid
@@ -247,7 +247,7 @@ export function validateFrom(txParams) {
 }
 
 /**
- * Validates the {@code to} field in the given tx params
+ * Validates the `to` field in the given tx params
  *
  * @param {object} txParams - the tx params
  * @returns {object} the tx params

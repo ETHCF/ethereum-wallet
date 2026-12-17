@@ -135,7 +135,7 @@ export default class AppStateController extends EventEmitter {
   /**
    * Resets the internal inactive timer
    *
-   * If the {@code timeoutMinutes} state is falsy (i.e., zero) then a new
+   * If the `timeoutMinutes` state is falsy (i.e., zero) then a new
    * timer will not be created.
    *
    * @param {boolean} [reset] - Whether to set the last active time to now. If

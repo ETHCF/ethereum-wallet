@@ -69,7 +69,7 @@ export default class TransactionStateManager extends EventEmitter {
    * The list is iterated backwards as new transactions are pushed onto it.
    *
    * @param {number} [limit] - a limit for the number of transactions to return
-   * @returns {object[]} The {@code txMeta}s, filtered to the current network
+   * @returns {object[]} The `txMeta`s, filtered to the current network
    */
   getTxList(limit) {
     const network = this.getNetwork();
@@ -309,6 +309,8 @@ export default class TransactionStateManager extends EventEmitter {
   }
 
   /**
+   * Returns the transactions whose fields match every given search value.
+   *
    * @param {object} opts - an object of fields to search for eg:<br>
    * let <code>thingsToLookFor = {<br>
    * to: '0x0..',<br>
@@ -318,7 +320,8 @@ export default class TransactionStateManager extends EventEmitter {
    * }<br></code>
    * optionally the values of the keys can be functions for situations like where
    * you want all but one status.
-   * @param [initialList=this.getTxList()]
+   * @param {Array} [initialList] - the list to search; defaults to
+   * this.getTxList()
    * @returns {Array} array of txMeta with all
    * options matching
    */
@@ -454,8 +457,8 @@ export default class TransactionStateManager extends EventEmitter {
    *
    * @param {number} txId - the txMeta Id
    * @param {string} status - the status to set on the txMeta
-   * @fires event:"tx:status-update" - passes txId and status
-   * @fires event:"${txMeta.id}:finished" - if it is a finished state. Passes the txMeta
+   * @fires TransactionStateManager#event:"tx:status-update" - passes txId and status
+   * @fires TransactionStateManager#event:"${txMeta.id}:finished" - if it is a finished state. Passes the txMeta
    */
   _setTxStatus(txId, status) {
     // An in-flight request must finish even if its network is no longer selected.

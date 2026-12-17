@@ -5,7 +5,7 @@ const chrome = require('selenium-webdriver/chrome');
 const connectBrowser = require('./browser-cdp');
 
 /**
- * A wrapper around a {@code WebDriver} instance exposing Chrome-specific functionality
+ * A wrapper around a `WebDriver` instance exposing Chrome-specific functionality
  */
 class ChromeDriver {
   static async build({ extensionPath, responsive, port, hostResolverRules }) {

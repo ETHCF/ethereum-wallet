@@ -8,7 +8,7 @@ class Driver {
   /**
    * Wraps a WebDriver instance with helpers for the e2e tests.
    *
-   * @param {!ThenableWebDriver} driver - A {@code WebDriver} instance
+   * @param {!ThenableWebDriver} driver - A `WebDriver` instance
    * @param {string} browser - The type of browser this driver is controlling
    * @param {string} extensionUrl - The base URL of the extension's pages
    * @param {number} timeout - The default timeout for waits, in milliseconds

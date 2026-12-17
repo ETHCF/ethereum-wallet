@@ -74,7 +74,7 @@ export default class PendingTransactionTracker extends EventEmitter {
    * Resubmits each pending transaction
    *
    * @param {string} blockNumber - the latest block number in hex
-   * @fires event:"tx:warning"
+   * @fires PendingTransactionTracker#event:"tx:warning"
    * @returns {Promise<void>}
    */
   async resubmitPendingTxs(blockNumber) {
@@ -113,13 +113,13 @@ export default class PendingTransactionTracker extends EventEmitter {
   /**
    * Attempts to resubmit the given transaction with exponential backoff
    *
-   * Will only attempt to retry the given tx every {@code 2**(txMeta.retryCount)} blocks.
+   * Will only attempt to retry the given tx every `2**(txMeta.retryCount)` blocks.
    *
    * @param {object} txMeta - the transaction metadata
    * @param {string} latestBlockNumber - the latest block number in hex
    * @returns {Promise<string|undefined>} the tx hash if retried
-   * @fires event:"tx:block-update"
-   * @fires event:"tx:retry"
+   * @fires PendingTransactionTracker#event:"tx:block-update"
+   * @fires PendingTransactionTracker#event:"tx:retry"
    * @private
    */
   async _resubmitTx(txMeta, latestBlockNumber) {
@@ -154,14 +154,14 @@ export default class PendingTransactionTracker extends EventEmitter {
   }
 
   /**
-   * Query the network to see if the given {@code txMeta} has been included in a block
+   * Query the network to see if the given `txMeta` has been included in a block
    *
    * @param {object} txMeta - the transaction metadata
    * @returns {Promise<void>}
-   * @fires event:"tx:confirmed"
-   * @fires event:"tx:dropped"
-   * @fires event:"tx:failed"
-   * @fires event:"tx:warning"
+   * @fires PendingTransactionTracker#event:"tx:confirmed"
+   * @fires PendingTransactionTracker#event:"tx:dropped"
+   * @fires PendingTransactionTracker#event:"tx:failed"
+   * @fires PendingTransactionTracker#event:"tx:warning"
    * @private
    */
   async _checkPendingTx(txMeta) {
@@ -211,7 +211,7 @@ export default class PendingTransactionTracker extends EventEmitter {
   }
 
   /**
-   * Checks whether the nonce in the given {@code txMeta} is behind the network nonce
+   * Checks whether the nonce in the given `txMeta` is behind the network nonce
    *
    * @param {object} txMeta - the transaction metadata
    * @returns {Promise<boolean>} Whether the transaction is considered dropped.
@@ -244,7 +244,7 @@ export default class PendingTransactionTracker extends EventEmitter {
   }
 
   /**
-   * Checks whether the nonce in the given {@code txMeta} is correct against the local set of transactions
+   * Checks whether the nonce in the given `txMeta` is correct against the local set of transactions
    *
    * @param {object} txMeta - the transaction metadata
    * @returns {Promise<boolean>} Whether a completed transaction already uses the nonce.

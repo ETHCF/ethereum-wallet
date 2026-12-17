@@ -70,7 +70,7 @@ function canonicalStruct(type, value, types) {
  * @param {object | object[]} data - Parsed typed data (an array for V1).
  * @param {string} version - The typed data version: 'V1', 'V3' or 'V4'.
  * @returns {object | object[]} The data with canonical values.
- * @throws If an address is not 0x and 40 hex digits, or a bool is not a
+ * @throws {Error} If an address is not 0x and 40 hex digits, or a bool is not a
  * boolean or the string "true" or "false".
  */
 export function canonicalizeTypedData(data, version) {

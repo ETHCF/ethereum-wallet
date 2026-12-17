@@ -206,7 +206,7 @@ export default class TransactionController extends EventEmitter {
    * Adds a tx to the txlist
    *
    * @param {object} txMeta - The transaction metadata to add.
-   * @fires event:"${txMeta.id}:unapproved"
+   * @fires TransactionController#event:"${txMeta.id}:unapproved"
    */
   addTx(txMeta) {
     this.txStateManager.addTx(txMeta);
@@ -1256,7 +1256,7 @@ export default class TransactionController extends EventEmitter {
    * @private
    * @param {number} txId - The transaction's id.
    * @returns {object} The stored transaction metadata.
-   * @throws If the transaction is unknown or no longer unapproved.
+   * @throws {Error} If the transaction is unknown or no longer unapproved.
    */
   _getUnapprovedTx(txId) {
     const stored = this.txStateManager.getTx(txId);

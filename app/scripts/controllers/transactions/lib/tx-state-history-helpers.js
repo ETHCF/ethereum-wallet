@@ -43,7 +43,7 @@ export function replayHistory(_shortHistory) {
 }
 
 /**
- * Snapshot {@code txMeta}
+ * Snapshot `txMeta`
  *
  * @param {object} txMeta - the tx metadata object
  * @returns {object} a deep clone without history

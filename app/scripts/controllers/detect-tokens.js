@@ -66,7 +66,7 @@ export default class DetectTokensController {
   }
 
   /**
-   * For each token in @metamask/contract-metadata, check the selectedAddress balance.
+   * For each token in `@metamask/contract-metadata`, check the selectedAddress balance.
    */
   async detectNewTokens() {
     if (!this.isActive) {

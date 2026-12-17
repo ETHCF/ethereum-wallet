@@ -38,7 +38,7 @@ function isValidConfig(config) {
 
 /**
  * Checks hostnames against the eth-phishing-detect lists. Replaces
- * PhishingController from the legacy @metamask/controllers package.
+ * PhishingController from the legacy `@metamask/controllers` package.
  *
  * The background can be stopped and restarted many times an hour, so the
  * downloaded list and the time of the next check are saved. A restart reuses

@@ -124,7 +124,7 @@ export class PermissionsController {
   }
 
   /**
-   * Request {@code eth_accounts} permissions
+   * Request `eth_accounts` permissions
    *
    * @param {string} origin - The requesting origin
    * @returns {Promise<string>} The permissions request ID

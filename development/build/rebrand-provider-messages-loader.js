@@ -3,7 +3,7 @@
  * export them for us to replace. Rename the wallet in them as they are bundled.
  * In these files, MetaMask as a whole word appears only in strings and comments.
  *
- * @param {string} source - A @metamask/providers dist file
+ * @param {string} source - A `@metamask/providers` dist file
  * @returns {string} The file with the wallet renamed
  */
 module.exports = function rebrandProviderMessages(source) {

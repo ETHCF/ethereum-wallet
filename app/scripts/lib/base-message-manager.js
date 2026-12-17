@@ -269,7 +269,7 @@ export default class BaseMessageManager extends EventEmitter {
    *
    * @param {number} msgId - The id of the message.
    * @returns {Message} The message.
-   * @throws If there is no message with that id.
+   * @throws {Error} If there is no message with that id.
    */
   _requireMsg(msgId) {
     const msg = this.getMsg(msgId);
@@ -315,7 +315,7 @@ export default class BaseMessageManager extends EventEmitter {
    * Saves the unapproved messages, and their count, to this.memStore.
    *
    * @private
-   * @fires 'updateBadge'
+   * @fires BaseMessageManager#event:"updateBadge"
    */
   _saveMsgList() {
     const unapproved = this.getUnapprovedMsgs();

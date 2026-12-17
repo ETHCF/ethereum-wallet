@@ -85,7 +85,7 @@
       "packages": {
         "buffer": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "process": true,
         "@metamask/post-message-stream>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true

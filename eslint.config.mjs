@@ -88,6 +88,10 @@ export default createConfig([
       // Existing JSDoc comments are checked, but documenting every function
       // of this JavaScript codebase is not required.
       'jsdoc/require-jsdoc': 'off',
+      // The JSDoc types here are documentation, not type checks, so the
+      // generic {Function} and {*} types are allowed.
+      'jsdoc/reject-function-type': 'off',
+      'jsdoc/reject-any-type': 'off',
 
       // Naming and wording rules the existing code does not follow; adopting
       // them would mean renaming identifiers across most of the codebase

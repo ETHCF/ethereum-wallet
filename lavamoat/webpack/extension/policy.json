@@ -1439,7 +1439,7 @@
     },
     "@metamask/eth-token-tracker>deep-equal>array-buffer-byte-length": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "@metamask/eth-token-tracker>deep-equal>is-array-buffer": true
       }
     },
@@ -1447,7 +1447,7 @@
       "packages": {
         "crypto-browserify>public-encrypt>parse-asn1>asn1.js>bn.js": true,
         "buffer": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>create-ecdh>elliptic>minimalistic-assert": true
       }
     },
@@ -1463,7 +1463,7 @@
         "assert>object-is": true,
         "assert>object.assign": true,
         "process": true,
-        "assert>util": true
+        "util": true
       }
     },
     "@metamask/nonce-tracker>async-mutex": {
@@ -1475,9 +1475,9 @@
         "@trezor/connect-web>tslib": true
       }
     },
-    "assert>util>which-typed-array>available-typed-arrays": {
+    "util>which-typed-array>available-typed-arrays": {
       "packages": {
-        "assert>util>which-typed-array>available-typed-arrays>possible-typed-array-names": true
+        "util>which-typed-array>available-typed-arrays>possible-typed-array-names": true
       }
     },
     "await-semaphore": {
@@ -1565,7 +1565,7 @@
         "crypto-browserify>browserify-cipher>browserify-aes>buffer-xor": true,
         "crypto-browserify>create-hash>cipher-base": true,
         "crypto-browserify>browserify-cipher>evp_bytestokey": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "string_decoder>safe-buffer": true
       }
     },
@@ -1580,7 +1580,7 @@
       "packages": {
         "crypto-browserify>create-hash>cipher-base": true,
         "crypto-browserify>browserify-cipher>browserify-des>des.js": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "string_decoder>safe-buffer": true
       }
     },
@@ -1598,7 +1598,7 @@
         "crypto-browserify>create-hash": true,
         "crypto-browserify>create-hmac": true,
         "crypto-browserify>create-ecdh>elliptic": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>public-encrypt>parse-asn1": true,
         "crypto-browserify>browserify-sign>readable-stream": true,
         "string_decoder>safe-buffer": true
@@ -1661,7 +1661,7 @@
         "assert>call-bind>set-function-length": true
       }
     },
-    "assert>object.assign>call-bound": {
+    "util>is-arguments>call-bound": {
       "packages": {
         "assert>call-bind>call-bind-apply-helpers": true,
         "assert>call-bind>get-intrinsic": true
@@ -1669,7 +1669,7 @@
     },
     "crypto-browserify>create-hash>cipher-base": {
       "packages": {
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "string_decoder>safe-buffer": true,
         "stream-browserify": true,
         "string_decoder": true,
@@ -1720,7 +1720,7 @@
     "crypto-browserify>create-hash": {
       "packages": {
         "crypto-browserify>create-hash>cipher-base": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>create-hash>md5.js": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
         "crypto-browserify>pbkdf2>sha.js": true
@@ -1730,7 +1730,7 @@
       "packages": {
         "crypto-browserify>create-hash>cipher-base": true,
         "crypto-browserify>create-hash": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
         "string_decoder>safe-buffer": true,
         "crypto-browserify>pbkdf2>sha.js": true
@@ -1776,7 +1776,7 @@
         "assert>call-bind": true,
         "@metamask/eth-token-tracker>deep-equal>es-get-iterator": true,
         "assert>call-bind>get-intrinsic": true,
-        "assert>util>is-arguments": true,
+        "util>is-arguments": true,
         "@metamask/eth-token-tracker>deep-equal>is-array-buffer": true,
         "@metamask/eth-token-tracker>deep-equal>is-date-object": true,
         "enzyme>is-regex": true,
@@ -1789,14 +1789,14 @@
         "url>qs>side-channel": true,
         "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive": true,
         "@metamask/eth-token-tracker>deep-equal>which-collection": true,
-        "assert>util>which-typed-array": true
+        "util>which-typed-array": true
       }
     },
     "enzyme>string.prototype.trim>define-data-property": {
       "packages": {
         "url>qs>es-define-property": true,
         "enzyme>html-element-map>es-errors": true,
-        "enzyme>is-regex>gopd": true
+        "util>which-typed-array>gopd": true
       }
     },
     "assert>is-nan>define-properties": {
@@ -1808,7 +1808,7 @@
     },
     "crypto-browserify>browserify-cipher>browserify-des>des.js": {
       "packages": {
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>create-ecdh>elliptic>minimalistic-assert": true
       }
     },
@@ -1823,10 +1823,10 @@
         "crypto-browserify>randombytes": true
       }
     },
-    "eslint-plugin-react>es-iterator-helpers>has-proto>dunder-proto": {
+    "util>which-typed-array>get-proto>dunder-proto": {
       "packages": {
         "assert>call-bind>call-bind-apply-helpers": true,
-        "enzyme>is-regex>gopd": true
+        "util>which-typed-array>gopd": true
       }
     },
     "crypto-browserify>create-ecdh>elliptic": {
@@ -1835,7 +1835,7 @@
         "crypto-browserify>create-ecdh>elliptic>brorand": true,
         "crypto-browserify>create-ecdh>elliptic>hash.js": true,
         "crypto-browserify>create-ecdh>elliptic>hmac-drbg": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>create-ecdh>elliptic>minimalistic-assert": true,
         "crypto-browserify>create-ecdh>elliptic>minimalistic-crypto-utils": true
       }
@@ -1859,7 +1859,7 @@
         "assert>call-bind": true,
         "assert>call-bind>get-intrinsic": true,
         "assert>object.assign>has-symbols": true,
-        "assert>util>is-arguments": true,
+        "util>is-arguments": true,
         "@metamask/eth-token-tracker>deep-equal>es-get-iterator>is-map": true,
         "enzyme>array.prototype.flat>es-abstract>is-set": true,
         "enzyme>is-string": true,
@@ -2009,7 +2009,7 @@
         "postMessage": true
       }
     },
-    "assert>util>which-typed-array>for-each": {
+    "util>which-typed-array>for-each": {
       "packages": {
         "enzyme>is-callable": true
       }
@@ -2034,16 +2034,16 @@
         "enzyme>html-element-map>es-errors": true,
         "assert>object.assign>es-object-atoms": true,
         "eslint-plugin-react>hasown>function-bind": true,
-        "assert>util>which-typed-array>get-proto": true,
-        "enzyme>is-regex>gopd": true,
+        "util>which-typed-array>get-proto": true,
+        "util>which-typed-array>gopd": true,
         "assert>object.assign>has-symbols": true,
         "eslint-plugin-react>hasown": true,
         "eslint-plugin-react>array-includes>math-intrinsics": true
       }
     },
-    "assert>util>which-typed-array>get-proto": {
+    "util>which-typed-array>get-proto": {
       "packages": {
-        "eslint-plugin-react>es-iterator-helpers>has-proto>dunder-proto": true,
+        "util>which-typed-array>get-proto>dunder-proto": true,
         "assert>object.assign>es-object-atoms": true
       }
     },
@@ -2052,14 +2052,14 @@
         "url>qs>es-define-property": true
       }
     },
-    "enzyme>is-regex>has-tostringtag": {
+    "util>is-arguments>has-tostringtag": {
       "packages": {
         "assert>object.assign>has-symbols": true
       }
     },
     "crypto-browserify>pbkdf2>ripemd160>hash-base": {
       "packages": {
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>pbkdf2>ripemd160>hash-base>readable-stream": true,
         "string_decoder>safe-buffer": true,
         "crypto-browserify>pbkdf2>to-buffer": true
@@ -2067,7 +2067,7 @@
     },
     "crypto-browserify>create-ecdh>elliptic>hash.js": {
       "packages": {
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>create-ecdh>elliptic>minimalistic-assert": true
       }
     },
@@ -2126,16 +2126,16 @@
         "url>qs>side-channel": true
       }
     },
-    "assert>util>is-arguments": {
+    "util>is-arguments": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
     "@metamask/eth-token-tracker>deep-equal>is-array-buffer": {
       "packages": {
         "assert>call-bind": true,
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "assert>call-bind>get-intrinsic": true
       }
     },
@@ -2146,8 +2146,8 @@
     },
     "enzyme>is-boolean-object": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
     "enzyme>is-callable": {
@@ -2157,17 +2157,17 @@
     },
     "@metamask/eth-token-tracker>deep-equal>is-date-object": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
-    "assert>util>is-generator-function": {
+    "util>is-generator-function": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "assert>util>is-generator-function>generator-function": true,
-        "assert>util>which-typed-array>get-proto": true,
-        "enzyme>is-regex>has-tostringtag": true,
-        "enzyme>string.prototype.trim>safe-regex-test": true
+        "util>is-arguments>call-bound": true,
+        "util>is-generator-function>generator-function": true,
+        "util>which-typed-array>get-proto": true,
+        "util>is-arguments>has-tostringtag": true,
+        "util>is-generator-function>safe-regex-test": true
       }
     },
     "assert>is-nan": {
@@ -2178,44 +2178,44 @@
     },
     "enzyme>is-number-object": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
     "enzyme>is-regex": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>gopd": true,
-        "enzyme>is-regex>has-tostringtag": true,
+        "util>is-arguments>call-bound": true,
+        "util>which-typed-array>gopd": true,
+        "util>is-arguments>has-tostringtag": true,
         "eslint-plugin-react>hasown": true
       }
     },
     "@metamask/eth-token-tracker>deep-equal>is-shared-array-buffer": {
       "packages": {
-        "assert>object.assign>call-bound": true
+        "util>is-arguments>call-bound": true
       }
     },
     "enzyme>is-string": {
       "packages": {
-        "assert>object.assign>call-bound": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
     "@metamask/eth-token-tracker>deep-equal>which-boxed-primitive>is-symbol": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "assert>object.assign>has-symbols": true,
-        "enzyme>string.prototype.trim>safe-regex-test": true
+        "util>is-generator-function>safe-regex-test": true
       }
     },
-    "assert>util>is-typed-array": {
+    "util>is-typed-array": {
       "packages": {
-        "assert>util>which-typed-array": true
+        "util>which-typed-array": true
       }
     },
     "@metamask/eth-token-tracker>deep-equal>which-collection>is-weakset": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "assert>call-bind>get-intrinsic": true
       }
     },
@@ -2310,7 +2310,7 @@
     "crypto-browserify>create-hash>md5.js": {
       "packages": {
         "crypto-browserify>pbkdf2>ripemd160>hash-base": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "string_decoder>safe-buffer": true
       }
     },
@@ -2364,7 +2364,7 @@
     "assert>object.assign": {
       "packages": {
         "assert>call-bind": true,
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "assert>is-nan>define-properties": true,
         "assert>object.assign>es-object-atoms": true,
         "assert>object.assign>has-symbols": true,
@@ -2656,7 +2656,7 @@
       "packages": {
         "buffer": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "process": true,
         "@metamask/json-rpc-middleware-stream>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
@@ -2671,7 +2671,7 @@
       "packages": {
         "buffer": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "process": true,
         "@metamask/object-multiplex>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
@@ -2686,7 +2686,7 @@
       "packages": {
         "buffer": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "process": true,
         "@metamask/obs-store>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
@@ -2703,7 +2703,7 @@
       "packages": {
         "gulp-rtlcss>through2>readable-stream>core-util-is": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>browserify-sign>readable-stream>isarray": true,
         "process": true,
         "gulp-rtlcss>through2>readable-stream>process-nextick-args": true,
@@ -2723,7 +2723,7 @@
       "packages": {
         "gulp-rtlcss>through2>readable-stream>core-util-is": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "crypto-browserify>pbkdf2>ripemd160>hash-base>readable-stream>isarray": true,
         "process": true,
         "gulp-rtlcss>through2>readable-stream>process-nextick-args": true,
@@ -2741,7 +2741,7 @@
       "packages": {
         "buffer": true,
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "process": true,
         "stream-browserify>readable-stream>string_decoder": true,
         "stylelint>postcss-selector-parser>util-deprecate": true
@@ -2764,8 +2764,8 @@
         "assert>call-bind": true,
         "assert>is-nan>define-properties": true,
         "enzyme>html-element-map>es-errors": true,
-        "assert>util>which-typed-array>get-proto": true,
-        "enzyme>is-regex>gopd": true,
+        "util>which-typed-array>get-proto": true,
+        "util>which-typed-array>gopd": true,
         "eslint-plugin-react>string.prototype.matchall>set-function-name": true
       }
     },
@@ -2780,7 +2780,7 @@
       "packages": {
         "buffer": true,
         "crypto-browserify>pbkdf2>ripemd160>hash-base": true,
-        "crypto-browserify>inherits": true
+        "util>inherits": true
       }
     },
     "concurrently>rxjs": {
@@ -2819,9 +2819,9 @@
         "buffer": true
       }
     },
-    "enzyme>string.prototype.trim>safe-regex-test": {
+    "util>is-generator-function>safe-regex-test": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "enzyme>html-element-map>es-errors": true,
         "enzyme>is-regex": true
       }
@@ -2857,7 +2857,7 @@
         "enzyme>string.prototype.trim>define-data-property": true,
         "enzyme>html-element-map>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
-        "enzyme>is-regex>gopd": true,
+        "util>which-typed-array>gopd": true,
         "enzyme>string.prototype.trim>has-property-descriptors": true
       }
     },
@@ -2877,7 +2877,7 @@
     },
     "crypto-browserify>pbkdf2>sha.js": {
       "packages": {
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "string_decoder>safe-buffer": true,
         "crypto-browserify>pbkdf2>to-buffer": true
       }
@@ -2890,7 +2890,7 @@
     },
     "url>qs>side-channel>side-channel-map": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "enzyme>html-element-map>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
         "enzyme>object-inspect": true
@@ -2898,7 +2898,7 @@
     },
     "url>qs>side-channel>side-channel-weakmap": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "enzyme>html-element-map>es-errors": true,
         "assert>call-bind>get-intrinsic": true,
         "enzyme>object-inspect": true,
@@ -2926,7 +2926,7 @@
     "stream-browserify": {
       "packages": {
         "events": true,
-        "crypto-browserify>inherits": true,
+        "util>inherits": true,
         "stream-browserify>readable-stream": true
       }
     },
@@ -2991,9 +2991,9 @@
     },
     "enzyme>array.prototype.flat>es-abstract>typed-array-buffer": {
       "packages": {
-        "assert>object.assign>call-bound": true,
+        "util>is-arguments>call-bound": true,
         "enzyme>html-element-map>es-errors": true,
-        "assert>util>is-typed-array": true
+        "util>is-typed-array": true
       }
     },
     "react-redux>use-sync-external-store": {
@@ -3013,7 +3013,11 @@
       },
       "packages": {
         "util>inherits": true,
-        "process": true
+        "util>is-arguments": true,
+        "util>is-generator-function": true,
+        "util>is-typed-array": true,
+        "process": true,
+        "util>which-typed-array": true
       }
     },
     "stylelint>postcss-selector-parser>util-deprecate": {
@@ -3021,22 +3025,6 @@
         "console.trace": true,
         "console.warn": true,
         "localStorage": true
-      }
-    },
-    "assert>util": {
-      "globals": {
-        "console.error": true,
-        "console.log": true,
-        "console.trace": true,
-        "process": true
-      },
-      "packages": {
-        "crypto-browserify>inherits": true,
-        "assert>util>is-arguments": true,
-        "assert>util>is-generator-function": true,
-        "assert>util>is-typed-array": true,
-        "process": true,
-        "assert>util>which-typed-array": true
       }
     },
     "@ethereumjs/wallet>uuid": {
@@ -3080,15 +3068,15 @@
         "@metamask/eth-token-tracker>deep-equal>which-collection>is-weakset": true
       }
     },
-    "assert>util>which-typed-array": {
+    "util>which-typed-array": {
       "packages": {
-        "assert>util>which-typed-array>available-typed-arrays": true,
+        "util>which-typed-array>available-typed-arrays": true,
         "assert>call-bind": true,
-        "assert>object.assign>call-bound": true,
-        "assert>util>which-typed-array>for-each": true,
-        "assert>util>which-typed-array>get-proto": true,
-        "enzyme>is-regex>gopd": true,
-        "enzyme>is-regex>has-tostringtag": true
+        "util>is-arguments>call-bound": true,
+        "util>which-typed-array>for-each": true,
+        "util>which-typed-array>get-proto": true,
+        "util>which-typed-array>gopd": true,
+        "util>is-arguments>has-tostringtag": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": {

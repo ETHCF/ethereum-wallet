@@ -12,7 +12,7 @@ export const PBKDF2_ITERATIONS = 600000;
 
 /**
  * Reads the PBKDF2 round count a vault was encrypted with. The metadata format
- * matches @metamask/browser-passworder so upgraded vaults stay portable.
+ * matches `@metamask/browser-passworder` so upgraded vaults stay portable.
  *
  * @param {object} payload - The parsed vault.
  * @returns {number} The vault's PBKDF2 iteration count.

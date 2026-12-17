@@ -2,7 +2,7 @@ import { ObservableStore } from '@metamask/obs-store';
 
 /**
  * @typedef {object} CachedBalancesOptions
- * @property {object} accountTracker An {@code AccountTracker} reference
+ * @property {object} accountTracker An `AccountTracker` reference
  * @property {Function} getNetwork A function to get the current network
  * @property {object} initState The initial controller state
  */
