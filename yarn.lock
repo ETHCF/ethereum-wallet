@@ -2124,12 +2124,14 @@
     semver "7.7.2"
     xstate "5.19.2"
 
-"@ledgerhq/devices@8.16.0":
-  version "8.16.0"
-  resolved "https://registry.yarnpkg.com/@ledgerhq/devices/-/devices-8.16.0.tgz#497c945dd6f0e46454b73acc971721621be3835a"
-  integrity sha512-brXLPzkvGM3D5YNsWQ25P5G4SmWdSNBed9W8wKoOIRLGdRfvE+bg9mzFty0iZ+aRLBkLoXwX7xKIL9zUi6LBKQ==
+"@ledgerhq/device-transport-kit-web-hid@1.2.4":
+  version "1.2.4"
+  resolved "https://registry.yarnpkg.com/@ledgerhq/device-transport-kit-web-hid/-/device-transport-kit-web-hid-1.2.4.tgz#fc4f5f7dfefef0460a9de827153949e54a8fdb33"
+  integrity sha512-VMwkZ6QTUJpj4fS45ihnqdcNrJFDI58kg/KGKCDVhsknSZAe52R0JoH9yRqryemjL0eeo11Yj2KifXM8dNpsDA==
   dependencies:
-    semver "7.7.3"
+    "@sentry/minimal" "6.19.7"
+    purify-ts "2.1.0"
+    uuid "11.0.3"
 
 "@ledgerhq/devices@8.18.1":
   version "8.18.1"
@@ -2157,7 +2159,7 @@
     axios "1.20.0"
     eip55 "^2.1.1"
 
-"@ledgerhq/errors@^6.27.0", "@ledgerhq/errors@^6.37.0":
+"@ledgerhq/errors@^6.27.0":
   version "6.37.0"
   resolved "https://registry.yarnpkg.com/@ledgerhq/errors/-/errors-6.37.0.tgz#b54078180ae474d29592643e2a30e3c8043bff1e"
   integrity sha512-T5yiKI5UX7ugeocdTF3TUsCIN2BH41Bio4ZeN410YFjFOf3es08n/5JyMzzKwzRgP0blG3HfBf7s7vJKqCSAeg==
@@ -2203,16 +2205,6 @@
     events "^3.3.0"
     rxjs "7.8.2"
 
-"@ledgerhq/hw-transport-webhid@^6.36.0":
-  version "6.36.0"
-  resolved "https://registry.yarnpkg.com/@ledgerhq/hw-transport-webhid/-/hw-transport-webhid-6.36.0.tgz#ac8de6d8015046d4b7f93e84b028d85f24c80bb8"
-  integrity sha512-1mKWm3LyGOgmaYlAiqbmaGoupOZHbj2Kow5sXLxKZzQa4kFvQuUdinYOWhs7T8hqJyAkz9WlHYyKM7aIs8kjNg==
-  dependencies:
-    "@ledgerhq/devices" "8.16.0"
-    "@ledgerhq/errors" "^6.37.0"
-    "@ledgerhq/hw-transport" "6.35.5"
-    "@ledgerhq/logs" "^6.17.0"
-
 "@ledgerhq/hw-transport@6.31.13":
   version "6.31.13"
   resolved "https://registry.yarnpkg.com/@ledgerhq/hw-transport/-/hw-transport-6.31.13.tgz#87e4a53bdcca257eeea6cbcc7a662c449a0cfa92"
@@ -2221,16 +2213,6 @@
     "@ledgerhq/devices" "8.7.0"
     "@ledgerhq/errors" "^6.27.0"
     "@ledgerhq/logs" "^6.13.0"
-    events "^3.3.0"
-
-"@ledgerhq/hw-transport@6.35.5":
-  version "6.35.5"
-  resolved "https://registry.yarnpkg.com/@ledgerhq/hw-transport/-/hw-transport-6.35.5.tgz#d851f0afa9a03144d04b094796ad2fae3d087b77"
-  integrity sha512-P4+wtLewLWgxPtIb90h5kjpzXVlC6f4IBQBmvowVFkInvZt34ffXkX7wa5KfMzu4l3cqCcpNSqtPSCMp+0vuqg==
-  dependencies:
-    "@ledgerhq/devices" "8.16.0"
-    "@ledgerhq/errors" "^6.37.0"
-    "@ledgerhq/logs" "^6.17.0"
     events "^3.3.0"
 
 "@ledgerhq/hw-transport@6.36.1", "@ledgerhq/hw-transport@^6.31.3":
@@ -2255,7 +2237,7 @@
     rxjs "7.8.2"
     utility-types "^3.10.0"
 
-"@ledgerhq/logs@6.19.0", "@ledgerhq/logs@^6.13.0", "@ledgerhq/logs@^6.17.0":
+"@ledgerhq/logs@6.19.0", "@ledgerhq/logs@^6.13.0":
   version "6.19.0"
   resolved "https://registry.yarnpkg.com/@ledgerhq/logs/-/logs-6.19.0.tgz#80b628992799ce26fe8d2675e3ca2940b91f838b"
   integrity sha512-kmWj18C7eTtuytdaWygzVrQm9EoD4YWuYnd/kY8stVBBAzRdJzrGlm013ijQF6I/kGLKlGY7JKmll6j32KGpfQ==
@@ -12293,7 +12275,7 @@ semver-greatest-satisfied-range@^2.0.0:
   dependencies:
     sver "^1.8.3"
 
-semver@7.7.2, semver@7.7.3, semver@7.8.5, semver@7.8.6, semver@^7.3.5, semver@^7.5.3, semver@^7.5.4, semver@^7.6.3, semver@^7.7.2, semver@^7.8.5, semver@^7.8.6:
+semver@7.7.2, semver@7.8.5, semver@7.8.6, semver@^7.3.5, semver@^7.5.3, semver@^7.5.4, semver@^7.6.3, semver@^7.7.2, semver@^7.8.5, semver@^7.8.6:
   version "7.8.6"
   resolved "https://registry.yarnpkg.com/semver/-/semver-7.8.6.tgz#67c0cda133a3ceb6f70b803e67625bf969000424"
   integrity sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==

@@ -1,13 +1,12 @@
 import { createCustomCommon, Hardfork, Mainnet } from '@ethereumjs/common';
 import { createTx } from '@ethereumjs/tx';
-import TransportWebHID from '@ledgerhq/hw-transport-webhid';
 import {
-  ERC20_WRITE_SELECTORS,
+  webHidIdentifier,
+  webHidTransportFactory,
+} from '@ledgerhq/device-transport-kit-web-hid';
+import {
+  LedgerDmkBridge,
   LedgerKeyring,
-  LedgerMobileBridge,
-  LedgerTransportMiddleware,
-  NFT_ONLY_SELECTORS,
-  getTransactionSelector,
 } from '@metamask/eth-ledger-bridge-keyring';
 import {
   TrezorKeyring,
@@ -16,76 +15,78 @@ import {
 
 import { HARDWARE_KEYRING_METHODS } from './enums';
 
-// The status a Ledger returns when the user rejects on the device.
-const LEDGER_USER_REJECTED = 0x6985;
+const LEDGER_VENDOR_ID = 0x2c97;
+// How long to wait for the transport to list a device that WebHID reports.
+const DEVICE_LIST_TIMEOUT_MS = 5000;
 
-// The upstream transport bridge also accepts desktop transports. Open only a
-// device already authorized by the wallet's Connect button (a user gesture).
-export class LedgerWebHIDBridge extends LedgerMobileBridge {
-  #middleware;
+const NOT_AUTHORIZED_MESSAGE =
+  'Connect and authorize your Ledger in Connect Hardware Wallet, then open its Ethereum app.';
 
-  constructor() {
-    const middleware = new LedgerTransportMiddleware();
-    super(middleware);
-    this.#middleware = middleware;
-  }
-
-  /**
-   * Signs with clear signing, falling back to blind signing only when clear
-   * signing fails for a reason other than the user rejecting on the device.
-   * The upstream bridge recognizes a rejection with instanceof against its own
-   * copy of @ledgerhq/hw-transport, but TransportWebHID throws the error class
-   * of another copy, so a rejection would be sent to the device again.
-   *
-   * @param {object} params - Parameters.
-   * @param {string} params.tx - The unsigned transaction, as hex.
-   * @param {string} params.hdPath - The account's derivation path.
-   * @returns {Promise<object>} The signature's v, r and s.
-   */
-  async deviceSignTransaction({ tx, hdPath }) {
-    const selector = getTransactionSelector(tx);
-    const ethApp = this.#middleware.getEthApp();
-    try {
-      return await ethApp.clearSignTransaction(hdPath, tx, {
-        externalPlugins: true,
-        erc20: Boolean(selector && ERC20_WRITE_SELECTORS.has(selector)),
-        nft: Boolean(selector && NFT_ONLY_SELECTORS.has(selector)),
-      });
-    } catch (error) {
-      if (error?.statusCode === LEDGER_USER_REJECTED) {
-        throw error;
+/**
+ * Resolves with the first non-empty list of devices the transport reports,
+ * or rejects if none arrives in time. The list starts empty and is filled in
+ * asynchronously from navigator.hid.getDevices().
+ *
+ * @param {object} dmk - The Device Management Kit.
+ * @returns {Promise<object[]>} The discovered devices.
+ */
+function firstAvailableDevices(dmk) {
+  return new Promise((resolve, reject) => {
+    let subscription = null;
+    let done = false;
+    let timer = null;
+    const finish = (settle, value) => {
+      if (done) {
+        return;
       }
-      return ethApp.signTransaction(hdPath, tx, null);
+      done = true;
+      clearTimeout(timer);
+      subscription?.unsubscribe();
+      settle(value);
+    };
+    timer = setTimeout(
+      () => finish(reject, new Error(NOT_AUTHORIZED_MESSAGE)),
+      DEVICE_LIST_TIMEOUT_MS,
+    );
+    subscription = dmk
+      .listenToAvailableDevices({ transport: webHidIdentifier })
+      .subscribe({
+        next: (devices) => {
+          if (devices.length) {
+            finish(resolve, devices);
+          }
+        },
+        error: (error) => finish(reject, error),
+      });
+    if (done) {
+      subscription.unsubscribe();
     }
+  });
+}
+
+// The Device Management Kit can also prompt for a device, which needs a user
+// gesture. Open only a device already authorized by the wallet's Connect button.
+export class LedgerWebHIDBridge extends LedgerDmkBridge {
+  constructor() {
+    super({ transportFactory: webHidTransportFactory });
   }
 
   async connect() {
     if (this.isDeviceConnected) {
       return;
     }
-    if (!(await TransportWebHID.isSupported())) {
+    const hid = window.navigator?.hid;
+    if (!hid) {
       throw new Error(
         'Ledger requires a browser with WebHID support, such as Chrome, Edge, or Brave.',
       );
     }
-    const transport = await TransportWebHID.openConnected();
-    if (!transport) {
-      throw new Error(
-        'Connect and authorize your Ledger in Connect Hardware Wallet, then open its Ethereum app.',
-      );
+    const authorized = await hid.getDevices();
+    if (!authorized.some(({ vendorId }) => vendorId === LEDGER_VENDOR_ID)) {
+      throw new Error(NOT_AUTHORIZED_MESSAGE);
     }
-    this.transport = transport;
-    transport.on('disconnect', () => {
-      this.isDeviceConnected = false;
-    });
-    await this.updateTransportMethod(transport);
-  }
-
-  async destroy() {
-    if (this.transport) {
-      await super.destroy();
-      this.transport = null;
-    }
+    const [device] = await firstAvailableDevices(this.dmk);
+    await super.connect({ device });
   }
 }
 

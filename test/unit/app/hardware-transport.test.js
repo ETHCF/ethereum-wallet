@@ -2,8 +2,8 @@ import { RLP as rlp } from '@ethereumjs/rlp';
 import { bytesToHex, toChecksumAddress } from '@ethereumjs/util';
 import { hdkey } from '@ethereumjs/wallet';
 import {
+  LedgerDmkBridge,
   LedgerKeyring,
-  LedgerTransportMiddleware,
 } from '@metamask/eth-ledger-bridge-keyring';
 import * as sigUtil from '@metamask/eth-sig-util';
 import { TrezorKeyring } from '@metamask/eth-trezor-keyring';
@@ -448,61 +448,81 @@ describe('Hardware wallets', function () {
     });
   });
 
-  describe('Ledger transaction signing over WebHID', function () {
-    const tx =
-      'ec098504a817c800825208943535353535353535353535353535353535353535880de0b6b3a764000080018080';
+  describe('Ledger connection over WebHID', function () {
+    const ledgerDevice = { vendorId: 0x2c97, productId: 0x4011 };
+    const discovered = { id: 'ledger-1', transport: 'WEB-HID' };
+    // jsdom's navigator, which the bridge reads as window.navigator; not Node's.
+    // eslint-disable-next-line n/no-unsupported-features/node-builtins
+    const { navigator } = window;
 
-    // The WebHID transport throws a TransportStatusError class the upstream
-    // bridge does not recognize, so only its status code identifies it.
-    function deviceError(statusCode) {
-      return Object.assign(new Error(`Ledger status ${statusCode}`), {
-        statusCode,
+    function setNavigatorHid(hid) {
+      Object.defineProperty(navigator, 'hid', {
+        configurable: true,
+        value: hid,
       });
     }
 
-    function setupEthApp(clearSignError) {
-      const ethApp = {
-        clearSignTransaction: sinon.stub().rejects(clearSignError),
-        signTransaction: sinon.stub().resolves({ v: '25', r: '01', s: '02' }),
-      };
-      sinon
-        .stub(LedgerTransportMiddleware.prototype, 'getEthApp')
-        .returns(ethApp);
-      return ethApp;
-    }
-
     afterEach(function () {
+      delete navigator.hid;
       sinon.restore();
     });
 
-    it('does not ask the device again after the user rejects on it', async function () {
-      const ethApp = setupEthApp(deviceError(0x6985));
-      await assert.rejects(
-        new LedgerWebHIDBridge().deviceSignTransaction({
-          tx,
-          hdPath: ledgerPath,
-        }),
-        { statusCode: 0x6985 },
-      );
-      assert.equal(ethApp.clearSignTransaction.callCount, 1);
-      assert.equal(ethApp.signTransaction.callCount, 0);
+    it('rejects when the browser has no WebHID', async function () {
+      setNavigatorHid(undefined);
+      await assert.rejects(new LedgerWebHIDBridge().connect(), {
+        message: /requires a browser with WebHID support/u,
+      });
     });
 
-    it('falls back to blind signing once when clear signing fails otherwise', async function () {
-      const ethApp = setupEthApp(deviceError(0x6a80));
-      assert.deepEqual(
-        await new LedgerWebHIDBridge().deviceSignTransaction({
-          tx,
-          hdPath: ledgerPath,
-        }),
-        { v: '25', r: '01', s: '02' },
-      );
-      assert.equal(ethApp.signTransaction.callCount, 1);
-      assert.deepEqual(ethApp.signTransaction.firstCall.args, [
-        ledgerPath,
-        tx,
-        null,
-      ]);
+    it('never prompts and rejects when no Ledger was authorized', async function () {
+      const requestDevice = sinon.stub().resolves([]);
+      setNavigatorHid({
+        getDevices: sinon.stub().resolves([{ vendorId: 0x1234 }]),
+        requestDevice,
+      });
+      const connect = sinon.stub(LedgerDmkBridge.prototype, 'connect');
+      await assert.rejects(new LedgerWebHIDBridge().connect(), {
+        message: /Connect and authorize your Ledger/u,
+      });
+      assert.equal(requestDevice.callCount, 0);
+      assert.equal(connect.callCount, 0);
+    });
+
+    it('connects to the authorized device once the transport lists it', async function () {
+      setNavigatorHid({ getDevices: sinon.stub().resolves([ledgerDevice]) });
+      const bridge = new LedgerWebHIDBridge();
+      // Like the transport's device list, it starts empty.
+      const observer = {};
+      const unsubscribe = sinon.spy();
+      const listen = sinon
+        .stub(bridge.dmk, 'listenToAvailableDevices')
+        .returns({
+          subscribe: (handlers) => {
+            Object.assign(observer, handlers);
+            handlers.next([]);
+            return { unsubscribe };
+          },
+        });
+      const connect = sinon
+        .stub(LedgerDmkBridge.prototype, 'connect')
+        .resolves('session');
+      const connecting = bridge.connect();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      observer.next([discovered]);
+      await connecting;
+      assert.deepEqual(listen.firstCall.args, [{ transport: 'WEB-HID' }]);
+      assert.deepEqual(connect.firstCall.args, [{ device: discovered }]);
+      assert.equal(unsubscribe.callCount, 1);
+    });
+
+    it('does not reconnect a connected device', async function () {
+      sinon
+        .stub(LedgerDmkBridge.prototype, 'isDeviceConnected')
+        .get(() => true);
+      const connect = sinon.stub(LedgerDmkBridge.prototype, 'connect');
+      setNavigatorHid(undefined);
+      await new LedgerWebHIDBridge().connect();
+      assert.equal(connect.callCount, 0);
     });
   });
 

@@ -379,85 +379,140 @@
         "@metamask/nonce-tracker>@ethersproject/providers>@ethersproject/strings": true
       }
     },
-    "@ledgerhq/hw-transport-webhid>@ledgerhq/devices": {
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container": {
       "packages": {
-        "addons-linter>semver": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/common": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
       }
     },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/domain-service": {
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": {
       "packages": {
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/common": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/prototype-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core>@inversifyjs/reflect-metadata-utils": true
       }
     },
-    "@ledgerhq/hw-transport-webhid>@ledgerhq/errors": {
-      "globals": {
-        "console.warn": true
-      }
-    },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/evm-tools": {
-      "globals": {
-        "Intl.DateTimeFormat": true
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module": {
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core' and webpack collapsed that to a direct import."
+        ]
       },
       "packages": {
-        "@metamask/nonce-tracker>@ethersproject/providers>@ethersproject/constants": true,
-        "@metamask/nonce-tracker>@ethersproject/providers>@ethersproject/hash": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/evm-tools>@ledgerhq/live-env": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>crypto-js": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true,
+        "@trezor/connect-web>@trezor/connect>bs58": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>crypto-js": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
       }
     },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth": {
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/device-contacts-kit": {
       "globals": {
-        "Buffer.alloc": true,
-        "Buffer.concat": true,
-        "Buffer.from": true,
-        "console.warn": true
+        "TextEncoder": true
+      },
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core' and webpack collapsed that to a direct import."
+        ]
       },
       "packages": {
-        "@metamask/assets-controllers>@ethersproject/abi": true,
-        "@metamask/nonce-tracker>@ethersproject/providers>@ethersproject/rlp": true,
-        "@metamask/nonce-tracker>@ethersproject/providers>@ethersproject/transactions": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/cryptoassets-evm-signatures": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/domain-service": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/errors": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/evm-tools": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>bignumber.js": true,
-        "buffer": true,
-        "addons-linter>semver": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/signer-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
+        "addons-linter>semver": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": true
       }
     },
-    "@ledgerhq/hw-transport-webhid": {
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": {
       "globals": {
-        "Buffer.alloc": true,
-        "Buffer.concat": true,
-        "Buffer.from": true,
-        "navigator": true
-      },
-      "packages": {
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/devices": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/errors": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/hw-transport": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": true,
-        "buffer": true
-      }
-    },
-    "@ledgerhq/hw-transport-webhid>@ledgerhq/hw-transport": {
-      "globals": {
-        "Buffer.alloc": true,
-        "Buffer.concat": true,
-        "Buffer.from": true,
+        "AbortController": true,
+        "Blob": true,
+        "FormData": true,
+        "ReadableStream": true,
+        "TextEncoder": true,
+        "URL.createObjectURL": true,
+        "URLSearchParams": true,
         "clearTimeout": true,
+        "console.debug": true,
+        "console.error": true,
+        "console.info": true,
+        "console.log": true,
         "console.warn": true,
+        "document.createElement": true,
+        "fetch.bind": true,
+        "setTimeout": true,
+        "vi.fn": true
+      },
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container' and webpack collapsed that to a direct import."
+        ]
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>isomorphic-ws": true,
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
+        "concurrently>rxjs": true,
+        "addons-linter>semver": true,
+        "@ethereumjs/wallet>uuid": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum": {
+      "globals": {
+        "TextEncoder": true
+      },
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify' reexports from '@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container' and webpack collapsed that to a direct import."
+        ]
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/container": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify>@inversifyjs/core": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/device-contacts-kit": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/signer-utils": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>inversify": true,
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": true
+      }
+    },
+    "@ledgerhq/device-transport-kit-web-hid": {
+      "globals": {
+        "AbortController": true,
+        "DOMException": true,
+        "clearTimeout": true,
+        "event": true,
+        "navigator.hid": true,
         "setTimeout": true
       },
       "packages": {
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/errors": true,
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": true,
-        "buffer": true,
-        "events": true
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true,
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal": true,
+        "@ledgerhq/device-transport-kit-web-hid>purify-ts": true,
+        "concurrently>rxjs": true,
+        "@ethereumjs/wallet>uuid": true
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-transport": {
@@ -470,15 +525,20 @@
         "setTimeout": true
       },
       "packages": {
-        "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/logs": true,
         "buffer": true,
         "events": true
       }
     },
-    "@ledgerhq/hw-transport-webhid>@ledgerhq/logs": {
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>@ledgerhq/logs": {
       "globals": {
         "__ledgerLogsListen": "write",
         "console.error": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum>@ledgerhq/signer-utils": {
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true
       }
     },
     "@metamask/abi-utils": {
@@ -673,8 +733,6 @@
     },
     "@metamask/eth-ledger-bridge-keyring": {
       "globals": {
-        "console.error": true,
-        "console.warn": true,
         "fetch": true
       },
       "meta": {
@@ -686,14 +744,17 @@
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
         "@ethereumjs/tx": true,
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/util": true,
-        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-signer-kit-ethereum": true,
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-transport": true,
         "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
         "@metamask/eth-ledger-bridge-keyring>@metamask/eth-sig-util": true,
         "@metamask/eth-trezor-keyring>@metamask/hw-wallet-sdk": true,
         "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-api>@metamask/utils": true,
         "buffer": true,
-        "@metamask/eth-trezor-keyring>hdkey": true
+        "@metamask/eth-trezor-keyring>hdkey": true,
+        "concurrently>rxjs": true
       }
     },
     "@metamask/eth-query": {
@@ -1052,6 +1113,14 @@
         "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": true
       }
     },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers>@noble/curves": {
+      "globals": {
+        "TextEncoder": true
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers>@noble/hashes": true
+      }
+    },
     "@noble/hashes": {
       "globals": {
         "TextEncoder": true,
@@ -1110,6 +1179,12 @@
       }
     },
     "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": {
+      "globals": {
+        "TextEncoder": true,
+        "crypto": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers>@noble/hashes": {
       "globals": {
         "TextEncoder": true,
         "crypto": true
@@ -1189,6 +1264,36 @@
         "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography>@scure/bip32>@scure/base": true
+      }
+    },
+    "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub": {
+      "globals": {
+        "__SENTRY_DEBUG__": true
+      },
+      "packages": {
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub>@sentry/utils": true,
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub>tslib": true
+      }
+    },
+    "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal": {
+      "packages": {
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub": true,
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>tslib": true
+      }
+    },
+    "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub>@sentry/utils": {
+      "globals": {
+        "CustomEvent": true,
+        "Element": true,
+        "Event": true,
+        "__SENTRY_BROWSER_BUNDLE__": true,
+        "__SENTRY_DEBUG__": true,
+        "module": true,
+        "process": true
+      },
+      "packages": {
+        "process": true,
+        "@ledgerhq/device-transport-kit-web-hid>@sentry/minimal>@sentry/hub>@sentry/utils>tslib": true
       }
     },
     "@trezor/connect-web>@trezor/connect>@trezor/schema-utils>@sinclair/typebox": {
@@ -1384,46 +1489,12 @@
         "process": true
       }
     },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>axios": {
-      "globals": {
-        "AbortController": true,
-        "Blob": true,
-        "FormData": true,
-        "ReadableStream": true,
-        "URL": true,
-        "URLSearchParams": true,
-        "WorkerGlobalScope": true,
-        "XMLHttpRequest": true,
-        "btoa": true,
-        "clearTimeout": true,
-        "console.warn": true,
-        "cookieStore": true,
-        "document": true,
-        "fetch": true,
-        "importScripts": true,
-        "location.href": true,
-        "navigator": true,
-        "performance": true,
-        "process": true,
-        "queueMicrotask": true,
-        "setImmediate": true,
-        "setTimeout": true
-      },
-      "packages": {
-        "process": true
-      }
-    },
     "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58>base-x": {
       "packages": {
         "string_decoder>safe-buffer": true
       }
     },
     "bignumber.js": {
-      "globals": {
-        "crypto": true
-      }
-    },
-    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/hw-app-eth>bignumber.js": {
       "globals": {
         "crypto": true
       }
@@ -1531,6 +1602,11 @@
         "crypto-browserify>public-encrypt>parse-asn1": true,
         "crypto-browserify>browserify-sign>readable-stream": true,
         "string_decoder>safe-buffer": true
+      }
+    },
+    "@trezor/connect-web>@trezor/connect>bs58": {
+      "packages": {
+        "@trezor/connect-web>@trezor/connect>bs58>base-x": true
       }
     },
     "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58": {
@@ -1871,6 +1947,15 @@
         "@metamask/eth-ledger-bridge-keyring>@metamask/keyring-sdk>@noble/hashes": true
       }
     },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers": {
+      "globals": {
+        "console.log": true
+      },
+      "packages": {
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers>@noble/curves": true,
+        "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>ethers>@noble/hashes": true
+      }
+    },
     "eth-method-registry>@metamask/ethjs-contract>ethjs-abi": {
       "globals": {
         "Buffer": true
@@ -2132,6 +2217,12 @@
       "packages": {
         "assert>object.assign>call-bound": true,
         "assert>call-bind>get-intrinsic": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>isomorphic-ws": {
+      "globals": {
+        "MozWebSocket": true,
+        "WebSocket": true
       }
     },
     "@ethereumjs/wallet>js-md5": {
@@ -2662,6 +2753,12 @@
         "process.env.NODE_ENV": true
       }
     },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": {
+      "globals": {
+        "crypto": true,
+        "msCrypto": true
+      }
+    },
     "eslint-plugin-react>string.prototype.matchall>regexp.prototype.flags": {
       "packages": {
         "assert>call-bind": true,
@@ -2684,6 +2781,17 @@
         "buffer": true,
         "crypto-browserify>pbkdf2>ripemd160>hash-base": true,
         "crypto-browserify>inherits": true
+      }
+    },
+    "concurrently>rxjs": {
+      "globals": {
+        "clearInterval": true,
+        "clearTimeout": true,
+        "setInterval.apply": true,
+        "setTimeout.apply": true
+      },
+      "packages": {
+        "@trezor/connect-web>tslib": true
       }
     },
     "crypto-browserify>browserify-sign>readable-stream>safe-buffer": {
@@ -2981,6 +3089,14 @@
         "assert>util>which-typed-array>get-proto": true,
         "enzyme>is-regex>gopd": true,
         "enzyme>is-regex>has-tostringtag": true
+      }
+    },
+    "@metamask/eth-ledger-bridge-keyring>@ledgerhq/device-management-kit>xstate": {
+      "globals": {
+        "AbortController": true,
+        "clearTimeout": true,
+        "console": true,
+        "setTimeout": true
       }
     }
   }
