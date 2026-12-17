@@ -33,18 +33,16 @@ function knownMessage() {
   );
 }
 
-function fromHex(hex) {
-  return new Uint8Array(Buffer.from(hex.trim(), 'hex'));
+function readVectors(name) {
+  return fs
+    .readFileSync(path.join(FIXTURES, 'leansphincs', name), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/u));
 }
 
-function loadOracle() {
-  try {
-    // A native Node addon, used only to cross-check the JavaScript port.
-    // eslint-disable-next-line n/global-require
-    return require('@kevaundray/lean-pq');
-  } catch (_) {
-    return null;
-  }
+function fromHex(hex) {
+  return new Uint8Array(Buffer.from(hex.trim(), 'hex'));
 }
 
 describe('leanSPHINCS', function () {
@@ -167,65 +165,34 @@ describe('leanSPHINCS', function () {
     assert.throws(() => key.sign(knownMessage()));
   });
 
-  describe('against the leanVM Node bindings', function () {
-    const oracle = loadOracle();
-
-    before(function () {
-      if (!oracle) {
-        this.skip();
+  // Vectors recorded from the leanVM Node bindings (@kevaundray/lean-pq
+  // 0.23.0-beta.3) for random seeds and messages: seed, public key, message
+  // and signature per line.
+  it('matches the leanVM bindings for recorded seeds and messages', function () {
+    const lines = readVectors('oracle_signatures.hex');
+    assert.equal(lines.length, 9);
+    const keys = new Map();
+    for (const [seed, pk, msg, sig] of lines) {
+      if (!keys.has(seed)) {
+        keys.set(seed, new LeanSphincsKey(fromHex(seed)));
       }
-    });
+      const key = keys.get(seed);
+      assert.equal(bytesToHex(key.publicKey), `0x${pk}`);
+      assert.equal(bytesToHex(key.sign(fromHex(msg))), `0x${sig}`);
+      assert.ok(verify(fromHex(pk), fromHex(msg), fromHex(sig)));
+    }
+  });
 
-    it('derives the same public keys and signatures for random seeds and messages', async function () {
-      for (let i = 0; i < 3; i++) {
-        const seed = randomBytes(32);
-        const key = new LeanSphincsKey(new Uint8Array(seed));
-        const reference = await oracle.SphincsSecretKey.fromSeed(seed);
-        assert.equal(
-          bytesToHex(key.publicKey),
-          bytesToHex(reference.publicKey),
-        );
-        for (let j = 0; j < 3; j++) {
-          const msg = randomBytes(36);
-          const signature = key.sign(new Uint8Array(msg));
-          const expected = await reference.sign(msg);
-          assert.equal(bytesToHex(signature), bytesToHex(expected));
-          // Each implementation accepts the other's signature.
-          assert.ok(verify(key.publicKey, new Uint8Array(msg), expected));
-          assert.doesNotThrow(() =>
-            oracle.sphincsVerify(
-              reference.publicKey,
-              msg,
-              Buffer.from(signature),
-            ),
-          );
-        }
-      }
-    });
-
-    it('agrees on rejecting corrupted signatures', async function () {
-      const seed = randomBytes(32);
-      const reference = await oracle.SphincsSecretKey.fromSeed(seed);
-      const msg = randomBytes(36);
-      const signature = await reference.sign(msg);
-      for (let i = 0; i < 20; i++) {
-        const corrupted = Buffer.from(signature);
-        const position = Math.floor(Math.random() * corrupted.length);
-        corrupted[position] ^= 1 << Math.floor(Math.random() * 8);
-        const ours = verify(
-          new Uint8Array(reference.publicKey),
-          new Uint8Array(msg),
-          new Uint8Array(corrupted),
-        );
-        let theirs = true;
-        try {
-          oracle.sphincsVerify(reference.publicKey, msg, corrupted);
-        } catch (_) {
-          theirs = false;
-        }
-        assert.equal(ours, theirs, `byte ${position}`);
-        assert.equal(ours, false);
-      }
-    });
+  // Single bit flips of a bindings signature, each rejected by the bindings.
+  it('rejects the corrupted signatures the leanVM bindings reject', function () {
+    const lines = readVectors('oracle_rejects.hex');
+    assert.equal(lines.length, 20);
+    for (const [name, pk, msg, sig] of lines) {
+      assert.equal(
+        verify(fromHex(pk), fromHex(msg), fromHex(sig)),
+        false,
+        name,
+      );
+    }
   });
 });

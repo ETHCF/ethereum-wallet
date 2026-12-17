@@ -177,7 +177,6 @@
     "@babel/preset-react": "^8",
     "@babel/register": "^8.1.2",
     "@cfaester/enzyme-adapter-react-18": "^0.8.0",
-    "@kevaundray/lean-pq": "0.23.0-beta.3",
     "@lavamoat/webpack": "^3.0.2",
     "@metamask/eslint-config": "^15.0.1",
     "@metamask/eslint-config-browser": "^15.0.1",
