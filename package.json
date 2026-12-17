@@ -230,7 +230,7 @@
     "redux-mock-store": "^1.5.5",
     "redux-thunk": "^3.1.0",
     "sass": "^1.108.2",
-    "selenium-webdriver": "^4.51.0",
+    "selenium-webdriver": "^4.55.0",
     "serve-handler": "^6.1.8",
     "sinon": "^22.1.0",
     "source-map": "^0.8",
@@ -254,7 +254,7 @@
     "usb": false
   },
   "engines": {
-    "node": "^24.21.0",
+    "node": "^24.24.0",
     "yarn": "^1.22.22"
   },
   "foundryup": {
