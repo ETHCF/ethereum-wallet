@@ -12212,15 +12212,15 @@ secp256k1@^4.0.0, secp256k1@^4.0.1:
     node-addon-api "^5.0.0"
     node-gyp-build "^4.2.0"
 
-selenium-webdriver@^4.51.0:
-  version "4.51.0"
-  resolved "https://registry.yarnpkg.com/selenium-webdriver/-/selenium-webdriver-4.51.0.tgz#86abb9d72d559ca40f43a7da42112bb52632a898"
-  integrity sha512-2FY/x+THHk9uWj+WLBib0r+53D1G0pidox796H5AfbRHhJdPc7CVQPNJi31ip1Tb9duBYRw0zX0wJovnbwSDHg==
+selenium-webdriver@^4.55.0:
+  version "4.55.0"
+  resolved "https://registry.yarnpkg.com/selenium-webdriver/-/selenium-webdriver-4.55.0.tgz#b22dbb85bd85aa81823ea48fc307d35969c19cf9"
+  integrity sha512-mcVsBbRqspg1SbquUlvhyTR4Npw3AywXRxB+Hi+hHTsFxO8bseyYC7q4UyaBpZiCC1JxwemzdMYS4kpKhPFaFA==
   dependencies:
     "@bazel/runfiles" "^6.5.0"
     jszip "^3.10.2"
     tmp "^0.2.7"
-    ws "^8.22.0"
+    ws "^8.23.1"
 
 semver-greatest-satisfied-range@^2.0.0:
   version "2.0.0"
@@ -13913,7 +13913,7 @@ write-file-atomic@^7.0.1:
   dependencies:
     signal-exit "^4.0.1"
 
-ws@8.17.1, ws@8.18.0, ws@^8.13.0, ws@^8.18.0, ws@^8.20.0, ws@^8.22.0, ws@^8.23.1:
+ws@8.17.1, ws@8.18.0, ws@^8.13.0, ws@^8.18.0, ws@^8.20.0, ws@^8.23.1:
   version "8.23.3"
   resolved "https://registry.yarnpkg.com/ws/-/ws-8.23.3.tgz#de8dc65285510808b1bd50e0378763d41ebfc74a"
   integrity sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==
