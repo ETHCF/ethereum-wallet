@@ -8,12 +8,13 @@ import { PostQuantumTransactions } from '../../../../app/scripts/controllers/tra
 import {
   ACCOUNT_RUNTIME_HEX,
   ACCOUNT_TEMPLATE_ADDRESS,
-  DETERMINISTIC_DEPLOYER,
+  DEFAULT_POST_QUANTUM_CONFIG,
   MIGRATOR_ADDRESS,
   MIGRATOR_RUNTIME_HEX,
   accountInitcode,
   canarySalt,
   create2Address,
+  createPostQuantumConfig,
   ecdsaDisabledDelegation,
   migrateCalldata,
 } from '../../../../app/scripts/lib/pq/contracts';
@@ -40,7 +41,9 @@ const ETH = 10n ** 18n;
  * transactions from accounts running the account code.
  */
 class FakeChain {
-  constructor() {
+  constructor(config = DEFAULT_POST_QUANTUM_CONFIG) {
+    this.config = config;
+    this.migratedCode = ecdsaDisabledDelegation(config.template.address);
     this.code = {};
     this.storage = {};
     this.balance = { [ACCOUNT]: 100n * ETH };
@@ -96,13 +99,13 @@ class FakeChain {
     this.rawFrameTransactions.push(tx);
     const sender = tx.sender.toLowerCase();
     const runsAccountCode =
-      this.getCode(sender) === ACCOUNT_RUNTIME_HEX ||
-      this.getCode(sender) === ecdsaDisabledDelegation();
+      this.getCode(sender) === this.config.accountRuntime ||
+      this.getCode(sender) === this.migratedCode;
     const proof = tx.frames.find((frame) => frame.mode === MODE.PROOF);
     const ok =
       !this.rejectFrames &&
       runsAccountCode &&
-      verifyLeanSphincsProofs(tx, verify) &&
+      verifyLeanSphincsProofs(tx, verify, this.config.verifier) &&
       bytesToHex(proof.data.subarray(0, 32)) === this.getStorage(sender);
     const hash = bytesToHex(computeTxHash(tx));
     // As on the chain: once the account approves payment, its whole fee
@@ -139,10 +142,10 @@ class FakeChain {
     const from = txParams.from.toLowerCase();
     const to = txParams.to.toLowerCase();
     const hash = this.nextHash();
-    if (to === DETERMINISTIC_DEPLOYER) {
+    if (to === this.config.deployer) {
       const salt = txParams.data.slice(0, 66);
       const initcode = `0x${txParams.data.slice(66)}`;
-      const address = create2Address(initcode, salt);
+      const address = create2Address(initcode, salt, this.config.deployer);
       if (initcode.startsWith('0x7f')) {
         this.storage[address] = `0x${initcode.slice(4, 68)}`;
         this.code[address] = `0x${initcode.slice(2 + 2 * 47)}`;
@@ -152,7 +155,7 @@ class FakeChain {
     } else if (txParams.authorizationList) {
       const [authorization] = txParams.authorizationList;
       assert.equal(Number(authorization.nonce), Number(txParams.nonce) + 1);
-      assert.equal(authorization.address, MIGRATOR_ADDRESS);
+      assert.equal(authorization.address, this.config.migrator.address);
       assert.equal(Number(authorization.chainId), Number(CHAIN_ID));
       if (this.applyMigration) {
         this.storage[from] = txParams.data.slice(0, 66);
@@ -166,7 +169,7 @@ class FakeChain {
     this.receipts[hash] = { transactionHash: hash, status: '0x1' };
     if (
       !txParams.authorizationList &&
-      this.getCode(from) === ecdsaDisabledDelegation()
+      this.getCode(from) === this.migratedCode
     ) {
       this.receipts[hash].frameReceipts = Array.from({ length: 3 }, () => ({
         status: '0x1',
@@ -232,6 +235,7 @@ describe('PostQuantumMigrationController', function () {
       postQuantum: new PostQuantumTransactions({
         query: chain.query.bind(chain),
         isEnabled: () => true,
+        getConfig: () => chain.config,
         getKey: keyringController.getPostQuantumKey,
         getRecord: (address, chainId) =>
           preferencesController.getPostQuantumAccount(chainId, address),
@@ -258,8 +262,7 @@ describe('PostQuantumMigrationController', function () {
             error.code = 4001;
             throw error;
           }
-          const migrated =
-            chain.getCode(txParams.from) === ecdsaDisabledDelegation();
+          const migrated = chain.getCode(txParams.from) === chain.migratedCode;
           assertCurrent();
           let approved = txParams;
           if (delegation) {
@@ -287,6 +290,7 @@ describe('PostQuantumMigrationController', function () {
     const controller = new PostQuantumMigrationController({
       query: chain.query.bind(chain),
       isEnabled: () => enabled,
+      getConfig: () => chain.config,
       shouldRunCanary: () => settings.runCanary,
       getChainId: () => CHAIN_ID,
       keyringController,
@@ -303,6 +307,87 @@ describe('PostQuantumMigrationController', function () {
       settings,
     };
   }
+
+  describe('on a network with its own quantum settings', function () {
+    const settings = {
+      verifier: `0x${'0'.repeat(36)}91b4`,
+      proofGas: 30000,
+      deployer: `0x${'de'.repeat(20)}`,
+    };
+
+    it('proves the key and migrates with them', async function () {
+      const config = createPostQuantumConfig(settings);
+      const { controller, chain, records, authorizations } = createHarness({
+        chain: new FakeChain(config),
+      });
+      const info = await controller.getInfo(ACCOUNT);
+      assert.equal(info.template.address, config.template.address);
+      await controller.prepare(ACCOUNT);
+      await controller.complete(ACCOUNT);
+
+      assert.equal(
+        chain.getCode(config.template.address),
+        config.accountRuntime,
+      );
+      assert.equal(authorizations[0].address, config.migrator.address);
+      assert.equal(chain.getCode(ACCOUNT), chain.migratedCode);
+      const record = records[`${CHAIN_ID}:${ACCOUNT}`];
+      assert.equal(record.template, config.template.address);
+      assert.ok(record.migratedAt);
+      const proof = chain.rawFrameTransactions[0].frames.find(
+        (frame) => frame.mode === MODE.PROOF,
+      );
+      assert.equal(proof.target, settings.verifier);
+      assert.equal(Number(proof.gasLimit), settings.proofGas);
+    });
+
+    it('does not count checks passed on another network, or with other settings', async function () {
+      const {
+        controller,
+        chain,
+        records,
+        settings: options,
+      } = createHarness({
+        runCanary: false,
+      });
+      // Checked on the devnet, where the test transaction is optional.
+      await controller.prepare(ACCOUNT);
+      chain.config = createPostQuantumConfig(settings);
+      chain.migratedCode = ecdsaDisabledDelegation(
+        chain.config.template.address,
+      );
+      await assert.rejects(
+        controller.complete(ACCOUNT),
+        /Run the safety checks first/u,
+      );
+      assert.equal(chain.getCode(ACCOUNT), '0x');
+
+      // A test transaction is remembered only for the settings it used.
+      options.runCanary = true;
+      await controller.prepare(ACCOUNT);
+      const { canary } = records[`${CHAIN_ID}:${ACCOUNT}`];
+      chain.config = createPostQuantumConfig({ ...settings, proofGas: 40000 });
+      const sent = chain.rawFrameTransactions.length;
+      await controller.prepare(ACCOUNT);
+      assert.equal(chain.rawFrameTransactions.length, sent + 1);
+      assert.notDeepEqual(records[`${CHAIN_ID}:${ACCOUNT}`].canary, canary);
+    });
+
+    it('does not use entered contracts that are missing or have other code', async function () {
+      const template = `0x${'77'.repeat(20)}`;
+      const chain = new FakeChain(
+        createPostQuantumConfig({ ...settings, template }),
+      );
+      const { controller, proposals } = createHarness({ chain });
+      await assert.rejects(
+        controller.prepare(ACCOUNT),
+        /There is no contract at 0x7777/u,
+      );
+      chain.code[template] = '0x6001';
+      await assert.rejects(controller.prepare(ACCOUNT), /Unexpected code/u);
+      assert.equal(proposals.length, 0);
+    });
+  });
 
   describe('getInfo', function () {
     it('reports the key, the contracts and the canary', async function () {
@@ -725,10 +810,10 @@ describe('PostQuantumMigrationController', function () {
       await first.controller.prepare(ACCOUNT);
       const { canaryTransaction } = (await first.controller.getInfo(ACCOUNT))
         .progress;
-      assert.deepEqual(first.records[`${CHAIN_ID}:${ACCOUNT}`].canary, {
-        keyHash,
-        transaction: canaryTransaction,
-      });
+      const { network, ...canary } =
+        first.records[`${CHAIN_ID}:${ACCOUNT}`].canary;
+      assert.deepEqual(canary, { keyHash, transaction: canaryTransaction });
+      assert.ok(network);
 
       // As after the background restarted: the same chain and records.
       const again = createHarness({
@@ -741,7 +826,9 @@ describe('PostQuantumMigrationController', function () {
       assert.equal(progress.step, 'confirm');
       assert.equal(progress.canaryTransaction, canaryTransaction);
 
-      // Running the checks again sends nothing.
+      // Running the checks again sends nothing, also with a record from before
+      // networks had their own settings.
+      delete first.records[`${CHAIN_ID}:${ACCOUNT}`].canary.network;
       const sent = first.chain.sent.length;
       await again.controller.prepare(ACCOUNT);
       assert.equal(first.chain.rawFrameTransactions.length, 1);

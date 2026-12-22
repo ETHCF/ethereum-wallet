@@ -5,6 +5,7 @@ import {
   BUILT_IN_NETWORKS,
   POLYGON,
 } from '../../../app/scripts/controllers/network/enums';
+import { getPostQuantumNetwork } from '../../../app/scripts/lib/pq/network-settings';
 import { NETWORK_TYPES } from '../helpers/constants/common';
 import { checksumAddress, getAccountByAddress } from '../helpers/utils/util';
 import { getPermissionsRequestCount } from './permissions';
@@ -300,39 +301,49 @@ export function getNftChainId(state) {
   return BUILT_IN_NETWORKS[state.ecfWallet.provider?.type]?.chainId;
 }
 
+function getSelectedPostQuantumNetwork(state) {
+  const { provider, frequentRpcListDetail } = state.ecfWallet;
+  return getPostQuantumNetwork(provider, frequentRpcListDetail);
+}
+
 /**
- * Whether the selected network is a post-quantum chain (such as the Hegota
- * devnet), where migrated accounts sign post-quantum whatever the setting.
+ * Whether the selected network has post-quantum accounts (such as the Hegota
+ * devnet, or one the user set up for them), where migrated accounts sign post-quantum whatever the setting.
  *
  * @param {object} state - The Redux state.
  * @returns {boolean} Whether it is.
  */
 export function isPostQuantumNetwork(state) {
-  return (
-    BUILT_IN_NETWORKS[state.ecfWallet.provider?.type]?.postQuantum === true
-  );
+  return getSelectedPostQuantumNetwork(state) !== undefined;
 }
 
 /**
- * Whether a post-quantum migration first sends a test transaction.
+ * Whether a post-quantum migration first sends a test transaction, as it
+ * always does on a network the user set up.
  *
  * @param {object} state - Redux state.
  * @returns {boolean} Whether it does.
  */
 export function isPostQuantumCanaryEnabled(state) {
-  return state.ecfWallet.usePostQuantumCanary === true;
+  return (
+    getSelectedPostQuantumNetwork(state)?.custom === true ||
+    state.ecfWallet.usePostQuantumCanary === true
+  );
 }
 
 /**
- * Whether accounts can be migrated to post-quantum keys now: the
- * experimental setting is on and a post-quantum chain is selected.
+ * Whether accounts can be migrated to post-quantum keys now: the user set the
+ * selected network up for them, or it is the Hegota devnet and the experimental
+ * setting is on.
  *
  * @param {object} state - The Redux state.
  * @returns {boolean} Whether they can.
  */
 export function isPostQuantumMigrationAvailable(state) {
+  const network = getSelectedPostQuantumNetwork(state);
   return (
-    state.ecfWallet.useHegotaPostQuantum === true && isPostQuantumNetwork(state)
+    network !== undefined &&
+    (network.custom || state.ecfWallet.useHegotaPostQuantum === true)
   );
 }
 
@@ -344,11 +355,12 @@ export function isPostQuantumMigrationAvailable(state) {
  * @returns {object | undefined} The record.
  */
 export function getSelectedPostQuantumAccount(state) {
-  if (!isPostQuantumNetwork(state)) {
+  const network = getSelectedPostQuantumNetwork(state);
+  if (!network) {
     return undefined;
   }
   const address = state.ecfWallet.selectedAddress?.toLowerCase();
-  const { chainId } = BUILT_IN_NETWORKS[state.ecfWallet.provider.type];
+  const { chainId } = network;
   return state.ecfWallet.postQuantumAccounts?.[chainId]?.[address];
 }
 
@@ -360,10 +372,11 @@ export function getSelectedPostQuantumAccount(state) {
  * @returns {string[]} Their addresses.
  */
 export function getPostQuantumAddresses(state) {
-  if (!isPostQuantumNetwork(state)) {
+  const network = getSelectedPostQuantumNetwork(state);
+  if (!network) {
     return [];
   }
-  const { chainId } = BUILT_IN_NETWORKS[state.ecfWallet.provider.type];
+  const { chainId } = network;
   return Object.entries(state.ecfWallet.postQuantumAccounts?.[chainId] ?? {})
     .filter(([, record]) => record?.migratedAt)
     .map(([address]) => address.toLowerCase());

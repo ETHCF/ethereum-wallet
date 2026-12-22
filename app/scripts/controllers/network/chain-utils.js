@@ -6,7 +6,7 @@ import { BUILT_IN_NETWORKS, BUILT_IN_NETWORK_TYPES } from './enums';
 const MAX_SAFE_CHAIN_ID = 4503599627370476;
 
 /**
- * Well-known networks that are not built in, used only to warn when a site
+ * Well-known networks that are not built in, used, like the built-in ones, only to warn when a site
  * describes one of them with a different currency. Nothing here is fetched
  * from the network.
  */
@@ -267,7 +267,14 @@ export function validateAddChainParams(params) {
  */
 export function getAddChainWarnings({ chainId, ticker, rpcUrl }, existing) {
   const warnings = [['networkRequestRpcNotice', []]];
-  const known = KNOWN_CHAINS[chainId];
+  const builtIn = BUILT_IN_NETWORKS[getBuiltInNetworkType(chainId)];
+  const known = builtIn
+    ? {
+        name: builtIn.name,
+        // Sites call a testnet's currency ETH.
+        symbols: [builtIn.ticker, ...(builtIn.testnet ? ['ETH'] : [])],
+      }
+    : KNOWN_CHAINS[chainId];
   if (!known) {
     warnings.push(['networkRequestUnknownChain', []]);
   } else if (!known.symbols.includes(ticker)) {

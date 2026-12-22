@@ -452,6 +452,8 @@ export function computeGas(tx) {
  * state limit.
  * @param {number|bigint|string} options.maxFee - The total fee budget, in wei.
  * @param {number|bigint|string} options.maxPriorityFeePerGas - The tip.
+ * @param {string} [options.verifier] - The network's leanSPHINCS verifier.
+ * @param {number} [options.proofGas] - The PROOF frame's limit.
  * @returns {object} The normalized, unsigned transaction.
  */
 export function buildLeanSphincsTransaction({
@@ -467,6 +469,8 @@ export function buildLeanSphincsTransaction({
   callStateGas = 0,
   maxFee,
   maxPriorityFeePerGas,
+  verifier = LEANSPHINCS_VERIFIER,
+  proofGas = LEANSPHINCS_PROOF_GAS,
 }) {
   if (to === null || to === undefined) {
     throw new Error('Post-quantum accounts cannot deploy contracts directly');
@@ -486,8 +490,8 @@ export function buildLeanSphincsTransaction({
       {
         mode: MODE.PROOF,
         flags: 0,
-        target: LEANSPHINCS_VERIFIER,
-        gasLimit: LEANSPHINCS_PROOF_GAS,
+        target: verifier,
+        gasLimit: proofGas,
         stateGasLimit: 0,
         value: 0,
         data: proof,
@@ -523,13 +527,19 @@ export function buildLeanSphincsTransaction({
  * @param {object} tx - A normalized transaction with one leanSPHINCS proof frame.
  * @param {{publicKey: Uint8Array, sign: Function}} key - The account's key.
  * @param {Function} verify - leanSPHINCS verification, to check the result.
+ * @param {string} [verifier] - The network's leanSPHINCS verifier.
  * @returns {object} The signed transaction (a new object).
  */
-export function signLeanSphincsFrameTransaction(tx, key, verify) {
+export function signLeanSphincsFrameTransaction(
+  tx,
+  key,
+  verify,
+  verifier = LEANSPHINCS_VERIFIER,
+) {
   const proofFrames = tx.frames.filter((frame) => frame.mode === MODE.PROOF);
   if (
     proofFrames.length !== 1 ||
-    proofFrames[0].target !== LEANSPHINCS_VERIFIER ||
+    proofFrames[0].target !== verifier ||
     proofFrames[0].data.length !== 64 + LEANSPHINCS_PROOF_LENGTH
   ) {
     throw new Error('Expected exactly one leanSPHINCS proof frame');
@@ -571,15 +581,17 @@ export function signLeanSphincsFrameTransaction(tx, key, verify) {
  *
  * @param {object} tx - A normalized frame transaction.
  * @param {Function} verify - leanSPHINCS verification.
+ * @param {string} [verifier] - The network's leanSPHINCS verifier.
  * @returns {boolean} Whether every leanSPHINCS proof holds.
  */
-export function verifyLeanSphincsProofs(tx, verify) {
+export function verifyLeanSphincsProofs(
+  tx,
+  verify,
+  verifier = LEANSPHINCS_VERIFIER,
+) {
   const sigHash = computeSigHash(tx);
   return tx.frames
-    .filter(
-      (frame) =>
-        frame.mode === MODE.PROOF && frame.target === LEANSPHINCS_VERIFIER,
-    )
+    .filter((frame) => frame.mode === MODE.PROOF && frame.target === verifier)
     .every((frame) => {
       const { data } = frame;
       if (data.length !== 64 + LEANSPHINCS_PROOF_LENGTH) {

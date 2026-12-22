@@ -32,8 +32,12 @@ import CachedBalancesController from './controllers/cached-balances';
 import DetectTokensController from './controllers/detect-tokens';
 import EnsController from './controllers/ens';
 import NetworkController from './controllers/network';
-import { normalizeChainId } from './controllers/network/chain-utils';
-import { isPostQuantumChainId } from './controllers/network/enums';
+import {
+  getBuiltInNetworkType,
+  normalizeChainId,
+} from './controllers/network/chain-utils';
+import { BUILT_IN_NETWORKS } from './controllers/network/enums';
+import probeRpc from './controllers/network/probe-rpc';
 import NetworkRequestController from './controllers/network-requests';
 import NftsController from './controllers/nfts';
 import OnboardingController from './controllers/onboarding';
@@ -72,6 +76,11 @@ import nodeify from './lib/nodeify';
 import OriginThrottler from './lib/origin-throttler';
 import PersonalMessageManager from './lib/personal-message-manager';
 import PhishingWarnings from './lib/phishing-warnings';
+import {
+  DEFAULT_POST_QUANTUM_CONFIG,
+  createPostQuantumConfig,
+} from './lib/pq/contracts';
+import { getPostQuantumNetwork } from './lib/pq/network-settings';
 import { checksFailedAlert, getTypedDataAlerts } from './lib/security-checks';
 import seedPhraseVerifier from './lib/seed-phrase-verifier';
 import selectChainId from './lib/select-chain-id';
@@ -194,9 +203,14 @@ export default class EcfWalletController extends EventEmitter {
     // The list is only downloaded while phishing detection and list updates
     // are both on; otherwise sites are checked against the list already saved.
     const canUpdatePhishingList = () => {
-      const { usePhishDetect, updatePhishingList } =
+      const { useBuiltInNetworks, usePhishDetect, updatePhishingList } =
         this.preferencesController.store.getState();
-      return usePhishDetect !== false && updatePhishingList !== false;
+      return (
+        // Nothing is contacted before the user has chosen during setup.
+        useBuiltInNetworks !== null &&
+        usePhishDetect !== false &&
+        updatePhishingList !== false
+      );
     };
     this.phishingController = new PhishingController({
       canUpdate: canUpdatePhishingList,
@@ -361,7 +375,11 @@ export default class EcfWalletController extends EventEmitter {
           rpcPrefs,
         );
       },
-      setBuiltInNetwork: (type) => this.networkController.setProviderType(type),
+      setBuiltInNetwork: (type) => this.setBuiltInNetwork(type),
+      getBuiltInNetworkType: (chainId) =>
+        this.preferencesController.store.getState().useBuiltInNetworks === false
+          ? undefined
+          : getBuiltInNetworkType(chainId),
       showApprovalRequest: opts.showPermissionRequest,
     });
 
@@ -377,6 +395,7 @@ export default class EcfWalletController extends EventEmitter {
     this.postQuantumTransactions = new PostQuantumTransactions({
       query: providerRequest,
       isEnabled: () => this.isPostQuantumNetwork(),
+      getConfig: () => this.getPostQuantumConfig(),
       // An imported account already migrated on-chain must remain usable.
       getKey: (address) =>
         this.keyringController.getPostQuantumKey(address, {
@@ -420,9 +439,13 @@ export default class EcfWalletController extends EventEmitter {
     this.postQuantumMigrationController = new PostQuantumMigrationController({
       query: providerRequest,
       isEnabled: () => this.isPostQuantumMigrationEnabled(),
+      getConfig: () => this.getPostQuantumConfig(),
+      // A network the user set up has not been tested with this wallet, so
+      // the key must be proven there first.
       shouldRunCanary: () =>
+        this._getPostQuantumNetwork()?.custom === true ||
         this.preferencesController.store.getState().usePostQuantumCanary ===
-        true,
+          true,
       getChainId: () => normalizeChainId(this.networkController.getChainId()),
       keyringController: this.keyringController,
       preferencesController: this.preferencesController,
@@ -511,7 +534,8 @@ export default class EcfWalletController extends EventEmitter {
    * Constructor helper: initializes the network controller's provider.
    */
   initializeProvider() {
-    this.networkController.initializeProvider({
+    const { useBuiltInNetworks } = this.preferencesController.store.getState();
+    const providerParams = {
       version: this.platform.getVersion(),
       // account mgmt
       getAccounts: async ({ origin }) => {
@@ -534,6 +558,10 @@ export default class EcfWalletController extends EventEmitter {
       getPendingNonce: this.getPendingNonce.bind(this),
       getPendingTransactionByHash: (hash) =>
         this.txController.getFilteredTxList({ hash, status: 'submitted' })[0],
+    };
+    this.networkController.initializeProvider(providerParams, {
+      // A new wallet contacts no network before its user chooses one.
+      idle: useBuiltInNetworks === null,
     });
   }
 
@@ -642,7 +670,6 @@ export default class EcfWalletController extends EventEmitter {
    */
   getApi() {
     const {
-      networkController,
       onboardingController,
       alertController,
       permissionsController,
@@ -751,10 +778,11 @@ export default class EcfWalletController extends EventEmitter {
       clearClipboard: nodeify(this.clearClipboard, this),
 
       // network management
-      setProviderType: nodeify(
-        networkController.setProviderType,
-        networkController,
-      ),
+      setProviderType: nodeify(this.setBuiltInNetwork, this),
+      setUseBuiltInNetworks: nodeify(this.setUseBuiltInNetworks, this),
+      probeRpc: nodeify(async (rpcUrl) => probeRpc(rpcUrl)),
+      chooseBuiltInNetworks: nodeify(this.chooseBuiltInNetworks, this),
+      chooseFortressNetwork: nodeify(this.chooseFortressNetwork, this),
       setCustomRpc: nodeify(this.setCustomRpc, this),
       updateAndSetCustomRpc: nodeify(this.updateAndSetCustomRpc, this),
       delCustomRpc: nodeify(this.delCustomRpc, this),
@@ -1584,22 +1612,71 @@ export default class EcfWalletController extends EventEmitter {
    * @returns {boolean} Whether it is.
    */
   isPostQuantumNetwork() {
-    return isPostQuantumChainId(
-      normalizeChainId(this.networkController.getChainId()),
+    return this._getPostQuantumNetwork() !== undefined;
+  }
+
+  // The selected network's post-quantum settings, once the wallet has
+  // confirmed that its RPC serves the chain they are for.
+  _getPostQuantumNetwork() {
+    const network = getPostQuantumNetwork(
+      this.networkController.getProviderConfig(),
+      this.preferencesController.getFrequentRpcListDetail(),
+    );
+    return network &&
+      network.chainId === normalizeChainId(this.networkController.getChainId())
+      ? network
+      : undefined;
+  }
+
+  /**
+   * The addresses and gas post-quantum accounts use on the selected network.
+   *
+   * @returns {object} Its PostQuantumConfig (see lib/pq/contracts.js).
+   */
+  getPostQuantumConfig() {
+    const network = this._getPostQuantumNetwork();
+    if (!network) {
+      throw new Error('The selected network has no quantum-resistant accounts');
+    }
+    return network.custom
+      ? createPostQuantumConfig(network.settings)
+      : DEFAULT_POST_QUANTUM_CONFIG;
+  }
+
+  // Whether a chain has post-quantum accounts on any of the wallet's networks.
+  _hasPostQuantumNetwork(chainId) {
+    return [
+      ...Object.keys(BUILT_IN_NETWORKS).map((type) => ({ type })),
+      ...this.preferencesController
+        .getFrequentRpcListDetail()
+        .map((network) => ({
+          type: 'rpc',
+          rpcTarget: network.rpcUrl,
+          chainId: network.chainId,
+        })),
+    ].some(
+      (provider) =>
+        getPostQuantumNetwork(
+          provider,
+          this.preferencesController.getFrequentRpcListDetail(),
+        )?.chainId === chainId,
     );
   }
 
   /**
-   * Whether accounts can be migrated to post-quantum keys now: the
-   * experimental setting is on and the selected network is a post-quantum
-   * chain.
+   * Whether accounts can be migrated to post-quantum keys now: the user set
+   * the selected network up for them, or it is the Hegota devnet and the
+   * experimental setting is on.
    *
    * @returns {boolean} Whether they can.
    */
   isPostQuantumMigrationEnabled() {
     const { useHegotaPostQuantum } =
       this.preferencesController.store.getState();
-    return useHegotaPostQuantum === true && this.isPostQuantumNetwork();
+    const network = this._getPostQuantumNetwork();
+    return (
+      network !== undefined && (network.custom || useHegotaPostQuantum === true)
+    );
   }
 
   /**
@@ -1682,10 +1759,10 @@ export default class EcfWalletController extends EventEmitter {
     }
     const chainId = normalizeChainId(this.networkController.getChainId());
     const queued = normalizeChainId(queuedChainId);
-    if (isPostQuantumChainId(queued) && queued !== chainId) {
+    if (queued && queued !== chainId && this._hasPostQuantumNetwork(queued)) {
       throw rpcErrors.invalidRequest('Network changed before message approval');
     }
-    if (!isPostQuantumChainId(chainId)) {
+    if (!this.isPostQuantumNetwork()) {
       return;
     }
     const { networkGeneration } = this.txController;
@@ -2557,6 +2634,96 @@ export default class EcfWalletController extends EventEmitter {
 
   // network
   /**
+   * Selects a built-in network, unless the user has turned them off.
+   *
+   * @param {string} type - The network's type.
+   */
+  async setBuiltInNetwork(type) {
+    if (
+      this.preferencesController.store.getState().useBuiltInNetworks !== true
+    ) {
+      throw new Error('The built-in networks are turned off');
+    }
+    await this.networkController.setProviderType(type);
+  }
+
+  /**
+   * Turns the built-in networks on or off after setup. Turning them off while
+   * one is selected switches to the custom network added last.
+   *
+   * @param {boolean} enabled - Whether they may be used.
+   */
+  async setUseBuiltInNetworks(enabled) {
+    if (!enabled && this.networkController.getProviderConfig().type !== 'rpc') {
+      const network = this.preferencesController
+        .getFrequentRpcListDetail()
+        .at(-1);
+      if (!network) {
+        throw new Error(
+          'Add a network of your own before turning off the built-in networks',
+        );
+      }
+      const { rpcUrl, chainId, ticker, nickname, rpcPrefs } = network;
+      this.networkController.setRpcTarget(
+        rpcUrl,
+        chainId,
+        ticker,
+        nickname,
+        rpcPrefs,
+      );
+    }
+    this.preferencesController.setUseBuiltInNetworks(enabled);
+  }
+
+  _assertInSetup() {
+    if (
+      this.preferencesController.store.getState().completedOnboarding === true
+    ) {
+      throw new Error('The wallet is already set up');
+    }
+  }
+
+  /**
+   * Starts a new wallet on the built-in networks.
+   */
+  async chooseBuiltInNetworks() {
+    this._assertInSetup();
+    this.preferencesController.chooseNetworks(true);
+    await this.networkController.useDefaultNetwork();
+  }
+
+  /**
+   * Starts a new wallet in fortress mode, on the user's own node.
+   *
+   * @param {object} network - The network.
+   * @param {string} network.rpcUrl - The node's RPC URL.
+   * @param {string} network.chainId - The chain ID the node reported.
+   * @param {string} [network.ticker] - The currency symbol.
+   * @param {string} [network.nickname] - The network's name.
+   * @param {object} [network.postQuantum] - Its quantum settings, if any.
+   */
+  async chooseFortressNetwork({
+    rpcUrl,
+    chainId,
+    ticker = 'ETH',
+    nickname = '',
+    postQuantum,
+  }) {
+    this._assertInSetup();
+    // Validates the network, so it goes before the choice is saved.
+    await this.preferencesController.addToFrequentRpcList(
+      rpcUrl,
+      chainId,
+      ticker,
+      nickname,
+      {},
+      postQuantum,
+    );
+    this.preferencesController.chooseNetworks(false);
+    this.networkController.setRpcTarget(rpcUrl, chainId, ticker, nickname, {});
+  }
+
+  /**
    * A method for selecting a custom URL for an ethereum RPC provider and updating it
    *
    * @param {string} rpcUrl - A URL for a valid Ethereum RPC API.
@@ -2564,6 +2731,8 @@ export default class EcfWalletController extends EventEmitter {
    * @param {string} ticker - The ticker symbol of the selected network.
    * @param {string} nickname - Optional nickname of the selected network.
    * @param {object} [rpcPrefs] - Network preferences, such as a block explorer URL.
+   * @param {object | null} [postQuantum] - Its quantum settings, or null for
+   * none; undefined leaves saved ones as they are.
    * @returns {Promise<string>} The RPC Target URL confirmed.
    */
   async updateAndSetCustomRpc(
@@ -2572,6 +2741,7 @@ export default class EcfWalletController extends EventEmitter {
     ticker = 'ETH',
     nickname,
     rpcPrefs,
+    postQuantum,
   ) {
     await this.preferencesController.updateRpc({
       rpcUrl,
@@ -2579,6 +2749,7 @@ export default class EcfWalletController extends EventEmitter {
       ticker,
       nickname,
       rpcPrefs,
+      postQuantum,
     });
     this.networkController.setRpcTarget(
       rpcUrl,

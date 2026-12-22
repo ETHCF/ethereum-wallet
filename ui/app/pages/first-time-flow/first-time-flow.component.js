@@ -9,6 +9,7 @@ import {
   INITIALIZE_CREATE_PASSWORD_ROUTE,
   INITIALIZE_SEED_PHRASE_ROUTE,
   INITIALIZE_UNLOCK_ROUTE,
+  INITIALIZE_NETWORK_ROUTE,
   INITIALIZE_SELECT_ACTION_ROUTE,
   INITIALIZE_END_OF_FLOW_ROUTE,
   INITIALIZE_BACKUP_SEED_PHRASE_ROUTE,
@@ -18,6 +19,7 @@ import Unlock from '../unlock-page';
 import CreatePassword from './create-password';
 import EndOfFlow from './end-of-flow';
 import FirstTimeFlowSwitch from './first-time-flow-switch';
+import NetworkSetup from './network-setup';
 import SeedPhrase from './seed-phrase';
 import SelectAction from './select-action';
 import Welcome from './welcome';
@@ -147,6 +149,13 @@ export default class FirstTimeFlow extends PureComponent {
                 onCreateNewAccountFromSeed={this.handleImportWithSeedPhrase}
               />
             }
+          />
+          <Route
+            path={toRelativeRoutePath(
+              INITIALIZE_NETWORK_ROUTE,
+              INITIALIZE_ROUTE,
+            )}
+            element={<NetworkSetup />}
           />
           <Route
             path={toRelativeRoutePath(

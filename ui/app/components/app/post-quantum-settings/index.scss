@@ -1,0 +1,33 @@
+.post-quantum-settings {
+  width: 100%;
+  font-size: 14px;
+  color: var(--color-text-default);
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  &__note {
+    margin: 8px 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-text-alternative);
+  }
+
+  &__field {
+    margin-top: 8px;
+  }
+
+  &__reset {
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 12px;
+    color: var(--color-link-default);
+    cursor: pointer;
+  }
+}

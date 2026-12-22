@@ -1,12 +1,14 @@
 import { connect } from 'react-redux';
 import { compose } from 'redux';
 
+import { hasMigratedAccounts } from '../../../../../app/scripts/lib/pq/network-settings';
 import withRouter from '../../../helpers/higher-order-components/with-router';
 import {
   setSelectedSettingsRpcUrl,
   updateAndSetCustomRpc,
   setNetworksTabAddMode,
   editRpc,
+  setUseBuiltInNetworks,
   showModal,
 } from '../../../store/actions';
 import NetworksTab from './networks-tab.component';
@@ -18,7 +20,9 @@ const defaultNetworks = defaultNetworksData.map((network) => ({
 }));
 
 const mapStateToProps = (state) => {
-  const { frequentRpcListDetail, provider } = state.ecfWallet;
+  const { frequentRpcListDetail, postQuantumAccounts, provider } =
+    state.ecfWallet;
+  const useBuiltInNetworks = state.ecfWallet.useBuiltInNetworks !== false;
   const { networksTabSelectedRpcUrl, networksTabIsInAddMode } = state.appState;
 
   const frequentRpcNetworkListDetails = frequentRpcListDetail.map((rpc) => {
@@ -30,11 +34,13 @@ const mapStateToProps = (state) => {
       chainId: rpc.chainId,
       ticker: rpc.ticker,
       blockExplorerUrl: (rpc.rpcPrefs && rpc.rpcPrefs.blockExplorerUrl) || '',
+      postQuantum: rpc.postQuantum,
+      postQuantumLocked: hasMigratedAccounts(rpc, postQuantumAccounts),
     };
   });
 
   const networksToRender = [
-    ...defaultNetworks,
+    ...(useBuiltInNetworks ? defaultNetworks : []),
     ...frequentRpcNetworkListDetails,
   ];
   let selectedNetwork =
@@ -64,6 +70,8 @@ const mapStateToProps = (state) => {
     providerType: provider.type,
     providerUrl: provider.rpcTarget,
     networkDefaultedToProvider,
+    useBuiltInNetworks,
+    hasCustomNetwork: frequentRpcListDetail.length > 0,
   };
 };
 
@@ -71,11 +79,10 @@ const mapDispatchToProps = (dispatch) => {
   return {
     setSelectedSettingsRpcUrl: (newRpcUrl) =>
       dispatch(setSelectedSettingsRpcUrl(newRpcUrl)),
-    setRpcTarget: (newRpc, chainId, ticker, nickname, rpcPrefs) => {
-      dispatch(
-        updateAndSetCustomRpc(newRpc, chainId, ticker, nickname, rpcPrefs),
-      );
+    setRpcTarget: (...args) => {
+      dispatch(updateAndSetCustomRpc(...args));
     },
+    setUseBuiltInNetworks: (value) => dispatch(setUseBuiltInNetworks(value)),
     showConfirmDeleteNetworkModal: ({ target, onConfirm }) => {
       return dispatch(
         showModal({ name: 'CONFIRM_DELETE_NETWORK', target, onConfirm }),
@@ -83,8 +90,8 @@ const mapDispatchToProps = (dispatch) => {
     },
     setNetworksTabAddMode: (isInAddMode) =>
       dispatch(setNetworksTabAddMode(isInAddMode)),
-    editRpc: (oldRpc, newRpc, chainId, ticker, nickname, rpcPrefs) => {
-      dispatch(editRpc(oldRpc, newRpc, chainId, ticker, nickname, rpcPrefs));
+    editRpc: (...args) => {
+      dispatch(editRpc(...args));
     },
   };
 };

@@ -6,6 +6,7 @@ let mapDispatchToProps;
 let mergeProps;
 
 const actionSpies = {
+  cancelGasEstimate: sinon.spy(),
   showModal: sinon.spy(),
   setGasPrice: sinon.spy(),
   setGasTotal: sinon.spy(),
@@ -87,9 +88,11 @@ describe('send-gas-row container', function () {
     describe('setGasLimit()', function () {
       it('should dispatch an action', function () {
         mapDispatchToPropsObject.setGasLimit('mockNewLimit', 'mockPrice');
-        assert.equal(dispatchSpy.callCount, 4);
+        assert.equal(dispatchSpy.callCount, 5);
+        // Nor may an estimate still running replace it.
+        assert(actionSpies.cancelGasEstimate.calledOnce);
         // A limit the user chose replaces a failed estimate.
-        assert.deepEqual(dispatchSpy.getCall(0).args[0].value, {
+        assert.deepEqual(dispatchSpy.getCall(1).args[0].value, {
           gasLoading: null,
         });
         assert(actionSpies.setGasLimit.calledOnce);

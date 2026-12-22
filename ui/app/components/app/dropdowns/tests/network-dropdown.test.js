@@ -8,6 +8,8 @@ import {
   BUILT_IN_NETWORK_TYPES,
   HEGOTA_DEVNET_0,
 } from '../../../../../../app/scripts/controllers/network/enums';
+import { ACCOUNT_TEMPLATE_ADDRESS } from '../../../../../../app/scripts/lib/pq/contracts';
+import { DEFAULT_POST_QUANTUM_SETTINGS } from '../../../../../../app/scripts/lib/pq/network-settings';
 import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import NetworkDropdown from '../network-dropdown';
 
@@ -113,6 +115,48 @@ describe('Network Dropdown', function () {
           process.env.IN_TEST = inTest;
         }
       }
+    });
+
+    it('lists only the user’s networks while the built-in ones are off', function () {
+      const migrated = {
+        rpcUrl: 'http://10.0.0.2:8545',
+        chainId: '0x53a',
+        nickname: 'Migrated',
+        postQuantum: DEFAULT_POST_QUANTUM_SETTINGS,
+      };
+      ({ container } = renderWithProvider(
+        <NetworkDropdown />,
+        createMockStore({
+          ...mockState,
+          ecfWallet: {
+            ...mockState.ecfWallet,
+            useBuiltInNetworks: false,
+            provider: { type: 'rpc', rpcTarget: 'http://10.0.0.1:8545' },
+            frequentRpcListDetail: [
+              { rpcUrl: 'http://10.0.0.1:8545', chainId: '0x539' },
+              migrated,
+              { rpcUrl: 'http://10.0.0.3:8545', chainId: '0x539' },
+            ],
+            postQuantumAccounts: {
+              '0x53a': {
+                '0xabc': { migratedAt: 1, template: ACCOUNT_TEMPLATE_ADDRESS },
+              },
+            },
+          },
+        }),
+        { t: (str) => str, pathname: '/' },
+      ));
+      assert.deepEqual(names(), [
+        'http://10.0.0.1:8545',
+        'http://10.0.0.3:8545',
+        'Migrated',
+        'customRPC',
+      ]);
+      // Only the network no account has migrated on can be deleted.
+      assert.deepEqual(
+        items().map((item) => item.querySelector('.delete') !== null),
+        [false, true, false, false],
+      );
     });
 
     it('checks dropdown for frequestRPCList from  state ', function () {

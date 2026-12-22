@@ -9,6 +9,9 @@
  */
 const initialState = {
   config: {},
+  PreferencesController: {
+    useBuiltInNetworks: true,
+  },
   NetworkController: {
     provider: {
       type: 'rpc',

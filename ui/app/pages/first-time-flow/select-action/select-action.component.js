@@ -7,12 +7,14 @@ import { I18nContext } from '../../../contexts/i18n';
 import {
   INITIALIZE_CREATE_PASSWORD_ROUTE,
   INITIALIZE_IMPORT_WITH_SEED_PHRASE_ROUTE,
+  INITIALIZE_NETWORK_ROUTE,
 } from '../../../helpers/constants/routes';
 
 export default class SelectAction extends PureComponent {
   static propTypes = {
     navigate: PropTypes.func,
     isInitialized: PropTypes.bool,
+    networksChosen: PropTypes.bool,
     setFirstTimeFlowType: PropTypes.func,
     nextRoute: PropTypes.string,
   };
@@ -20,10 +22,17 @@ export default class SelectAction extends PureComponent {
   static contextType = I18nContext;
 
   componentDidMount() {
-    const { navigate, isInitialized, nextRoute } = this.props;
+    const {
+      navigate,
+      isInitialized,
+      networksChosen = true,
+      nextRoute,
+    } = this.props;
 
     if (isInitialized) {
       navigate(nextRoute);
+    } else if (!networksChosen) {
+      navigate(INITIALIZE_NETWORK_ROUTE);
     }
   }
 

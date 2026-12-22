@@ -8,6 +8,7 @@ import { renderWithProvider } from '../../../../../../test/lib/render-helpers';
 import {
   INITIALIZE_CREATE_PASSWORD_ROUTE,
   INITIALIZE_IMPORT_WITH_SEED_PHRASE_ROUTE,
+  INITIALIZE_NETWORK_ROUTE,
 } from '../../../../helpers/constants/routes';
 
 describe('Selection Action', function () {
@@ -52,5 +53,14 @@ describe('Selection Action', function () {
     assert(
       props.navigate.calledOnceWithExactly(INITIALIZE_CREATE_PASSWORD_ROUTE),
     );
+  });
+
+  it('goes back to the choice of networks if none was made', function () {
+    renderWithProvider(
+      <SelectAction.WrappedComponent {...props} networksChosen={false} />,
+      undefined,
+      { t: (str) => str, pathname: '/' },
+    );
+    assert(props.navigate.calledOnceWithExactly(INITIALIZE_NETWORK_ROUTE));
   });
 });

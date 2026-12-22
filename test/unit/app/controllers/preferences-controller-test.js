@@ -6,6 +6,7 @@ import sinon from 'sinon';
 
 import { addInternalMethodPrefix } from '../../../../app/scripts/controllers/permissions';
 import PreferencesController from '../../../../app/scripts/controllers/preferences';
+import { ACCOUNT_TEMPLATE_ADDRESS } from '../../../../app/scripts/lib/pq/contracts';
 import { MAX_IMAGE_BYTES } from '../../../../app/scripts/lib/remote-image';
 
 describe('preferences controller', function () {
@@ -1160,6 +1161,126 @@ describe('preferences controller', function () {
         assert.equal(suggested.symbol, 'ABC');
         assert.strictEqual(suggested.decimals, 8);
       });
+    });
+  });
+
+  describe('the choice of networks', function () {
+    const state = () => {
+      const { useBuiltInNetworks, updatePhishingList, use4ByteResolution } =
+        preferencesController.store.getState();
+      return { useBuiltInNetworks, updatePhishingList, use4ByteResolution };
+    };
+
+    it('is open in a new wallet and made in one that was set up before', function () {
+      assert.equal(state().useBuiltInNetworks, null);
+      const { store } = new PreferencesController({
+        initState: { completedOnboarding: true },
+        network,
+        provider: {},
+      });
+      assert.equal(store.getState().useBuiltInNetworks, true);
+    });
+
+    it('sets the services too, in one update', function () {
+      const updates = [];
+      preferencesController.store.subscribe(() => updates.push(state()));
+      preferencesController.chooseNetworks(false);
+      preferencesController.chooseNetworks(true);
+      assert.deepEqual(
+        updates,
+        [false, true].map((value) => ({
+          useBuiltInNetworks: value,
+          updatePhishingList: value,
+          use4ByteResolution: value,
+        })),
+      );
+    });
+  });
+
+  describe('quantum settings of custom networks', function () {
+    const URL_A = 'http://192.168.1.5:8545';
+    const quantum = { proofGas: '30000' };
+    const list = () => preferencesController.getFrequentRpcListDetail();
+    const add = (url, chainId = '0x539', postQuantum = quantum) =>
+      preferencesController.addToFrequentRpcList(
+        url,
+        chainId,
+        'ETH',
+        'Mine',
+        {},
+        postQuantum,
+      );
+    const migrate = () =>
+      preferencesController.setPostQuantumAccount('0x539', '0xabc', {
+        keyHash: `0x${'ab'.repeat(32)}`,
+        signatures: 1,
+        template: ACCOUNT_TEMPLATE_ADDRESS,
+        migratedAt: 1,
+      });
+
+    it('are validated and saved with the network', function () {
+      add(URL_A);
+      assert.equal(list()[0].postQuantum.proofGas, 30000);
+      assert.throws(() => add(URL_A, '0x1'), /public network/u);
+      assert.throws(
+        () => add(URL_A, '0x539', { proofGas: 'x' }),
+        /Invalid quantum settings/u,
+      );
+      assert.equal(list().length, 1);
+    });
+
+    it('are kept by an edit that does not mention them, and can be removed', async function () {
+      add(URL_A);
+      await preferencesController.updateRpc({
+        rpcUrl: URL_A,
+        chainId: '0x539',
+        nickname: 'Renamed',
+      });
+      assert.equal(list()[0].nickname, 'Renamed');
+      assert.equal(list()[0].postQuantum.proofGas, 30000);
+      await preferencesController.updateRpc({
+        rpcUrl: URL_A,
+        chainId: '0x539',
+        postQuantum: null,
+      });
+      assert.equal(Object.hasOwn(list()[0], 'postQuantum'), false);
+    });
+
+    it('are kept when a site adds the same network again', function () {
+      add(URL_A);
+      preferencesController.addToFrequentRpcList(URL_A, '1337', 'ETH', 'Site');
+      assert.equal(list().length, 1);
+      assert.equal(list()[0].nickname, 'Site');
+      assert.equal(list()[0].postQuantum.proofGas, 30000);
+      preferencesController.addToFrequentRpcList(URL_A, '0x1', 'ETH', 'Site');
+      assert.equal(Object.hasOwn(list()[0], 'postQuantum'), false);
+    });
+
+    it('cannot change once an account has migrated with them', function () {
+      add(URL_A);
+      migrate();
+      const locked = /An account has migrated/u;
+      const update = (details) => () =>
+        preferencesController.updateRpc({
+          rpcUrl: URL_A,
+          chainId: '0x539',
+          ...details,
+        });
+      assert.throws(
+        () => preferencesController.removeFromFrequentRpcList(URL_A),
+        locked,
+      );
+      assert.throws(update({ postQuantum: null }), locked);
+      assert.throws(update({ postQuantum: { proofGas: 40000 } }), locked);
+      assert.throws(update({ chainId: '0x53a' }), locked);
+      assert.equal(list().length, 1);
+      assert.equal(list()[0].postQuantum.proofGas, 30000);
+      assert.equal(list()[0].chainId, '0x539');
+
+      // The node may move to another URL.
+      add('http://192.168.1.6:8545');
+      preferencesController.removeFromFrequentRpcList(URL_A);
+      assert.equal(list().length, 1);
     });
   });
 

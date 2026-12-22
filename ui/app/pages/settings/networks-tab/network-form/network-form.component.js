@@ -1,3 +1,4 @@
+import { isEqual, mapValues } from 'lodash';
 import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import validUrl from 'valid-url';
@@ -6,6 +7,9 @@ import {
   isLocalRpcUrl,
   normalizeChainId,
 } from '../../../../../../app/scripts/controllers/network/chain-utils';
+import PostQuantumSettings, {
+  isPostQuantumFormValid,
+} from '../../../../components/app/post-quantum-settings';
 import Button from '../../../../components/ui/button';
 import TextField from '../../../../components/ui/text-field';
 import { I18nContext } from '../../../../contexts/i18n';
@@ -13,6 +17,15 @@ import { I18nContext } from '../../../../contexts/i18n';
 // The background's rules, so the form accepts exactly the chain IDs that
 // saving a custom network accepts.
 const isValidChainId = (chainId) => Boolean(normalizeChainId(chainId));
+
+// Whether two quantum settings, saved or as typed, are the same.
+const isSamePostQuantum = (a, b) => {
+  const normalize = (settings) =>
+    settings
+      ? mapValues(settings, (value) => String(value).toLowerCase())
+      : null;
+  return isEqual(normalize(a), normalize(b));
+};
 
 export default class NetworkForm extends PureComponent {
   static contextType = I18nContext;
@@ -32,6 +45,8 @@ export default class NetworkForm extends PureComponent {
     blockExplorerUrl: PropTypes.string,
     rpcPrefs: PropTypes.object,
     rpcUrls: PropTypes.array,
+    postQuantum: PropTypes.object,
+    postQuantumLocked: PropTypes.bool,
   };
 
   state = {
@@ -40,6 +55,7 @@ export default class NetworkForm extends PureComponent {
     ticker: this.props.ticker,
     networkName: this.props.networkName,
     blockExplorerUrl: this.props.blockExplorerUrl,
+    postQuantum: this.props.postQuantum ?? null,
     errors: {},
     localNetworkConfirmed: false,
   };
@@ -54,6 +70,7 @@ export default class NetworkForm extends PureComponent {
       networkName,
       networksTabIsInAddMode,
       blockExplorerUrl,
+      postQuantum = null,
     } = this.props;
 
     if (!prevAddMode && networksTabIsInAddMode) {
@@ -63,6 +80,7 @@ export default class NetworkForm extends PureComponent {
         ticker: '',
         networkName: '',
         blockExplorerUrl: '',
+        postQuantum: null,
         errors: {},
         localNetworkConfirmed: false,
       });
@@ -73,6 +91,7 @@ export default class NetworkForm extends PureComponent {
         ticker,
         networkName,
         blockExplorerUrl,
+        postQuantum,
         errors: {},
         localNetworkConfirmed: false,
       });
@@ -87,14 +106,21 @@ export default class NetworkForm extends PureComponent {
       ticker: '',
       networkName: '',
       blockExplorerUrl: '',
+      postQuantum: null,
       errors: {},
       localNetworkConfirmed: false,
     });
   }
 
   resetForm() {
-    const { rpcUrl, chainId, ticker, networkName, blockExplorerUrl } =
-      this.props;
+    const {
+      rpcUrl,
+      chainId,
+      ticker,
+      networkName,
+      blockExplorerUrl,
+      postQuantum = null,
+    } = this.props;
 
     this.setState({
       rpcUrl,
@@ -102,6 +128,7 @@ export default class NetworkForm extends PureComponent {
       ticker,
       networkName,
       blockExplorerUrl,
+      postQuantum,
       errors: {},
       localNetworkConfirmed: false,
     });
@@ -139,8 +166,14 @@ export default class NetworkForm extends PureComponent {
       onClear,
       networksTabIsInAddMode,
     } = this.props;
-    const { networkName, rpcUrl, chainId, ticker, blockExplorerUrl } =
-      this.state;
+    const {
+      networkName,
+      rpcUrl,
+      chainId,
+      ticker,
+      blockExplorerUrl,
+      postQuantum,
+    } = this.state;
     if (
       this.needsLocalNetworkConfirmation() &&
       !this.state.localNetworkConfirmed
@@ -148,15 +181,30 @@ export default class NetworkForm extends PureComponent {
       return;
     }
     if (propsRpcUrl && rpcUrl !== propsRpcUrl) {
-      editRpc(propsRpcUrl, rpcUrl, chainId, ticker, networkName, {
-        blockExplorerUrl: blockExplorerUrl || rpcPrefs.blockExplorerUrl,
-        ...rpcPrefs,
-      });
+      editRpc(
+        propsRpcUrl,
+        rpcUrl,
+        chainId,
+        ticker,
+        networkName,
+        {
+          blockExplorerUrl: blockExplorerUrl || rpcPrefs.blockExplorerUrl,
+          ...rpcPrefs,
+        },
+        postQuantum,
+      );
     } else {
-      setRpcTarget(rpcUrl, chainId, ticker, networkName, {
-        blockExplorerUrl: blockExplorerUrl || rpcPrefs.blockExplorerUrl,
-        ...rpcPrefs,
-      });
+      setRpcTarget(
+        rpcUrl,
+        chainId,
+        ticker,
+        networkName,
+        {
+          blockExplorerUrl: blockExplorerUrl || rpcPrefs.blockExplorerUrl,
+          ...rpcPrefs,
+        },
+        postQuantum,
+      );
     }
 
     if (networksTabIsInAddMode) {
@@ -202,7 +250,8 @@ export default class NetworkForm extends PureComponent {
       stateChainId === chainId &&
       stateTicker === ticker &&
       stateNetworkName === networkName &&
-      stateBlockExplorerUrl === blockExplorerUrl
+      stateBlockExplorerUrl === blockExplorerUrl &&
+      isSamePostQuantum(this.state.postQuantum, this.props.postQuantum)
     );
   }
 
@@ -212,6 +261,7 @@ export default class NetworkForm extends PureComponent {
     onChange,
     value,
     optionalTextFieldKey,
+    disabled = false,
   ) {
     const { errors } = this.state;
     const { viewOnly } = this.props;
@@ -228,7 +278,7 @@ export default class NetworkForm extends PureComponent {
           fullWidth
           margin="dense"
           value={value}
-          disabled={viewOnly}
+          disabled={viewOnly || disabled}
           error={errors[fieldKey]}
         />
       </div>
@@ -330,13 +380,19 @@ export default class NetworkForm extends PureComponent {
 
   render() {
     const t = this.context;
-    const { viewOnly, isCurrentRpcTarget, networksTabIsInAddMode } = this.props;
+    const {
+      viewOnly,
+      isCurrentRpcTarget,
+      networksTabIsInAddMode,
+      postQuantumLocked = false,
+    } = this.props;
     const {
       networkName,
       rpcUrl,
       chainId = '',
       ticker,
       blockExplorerUrl,
+      postQuantum,
       errors,
       localNetworkConfirmed,
     } = this.state;
@@ -348,9 +404,13 @@ export default class NetworkForm extends PureComponent {
       Object.values(errors).some((x) => x) ||
       !rpcUrl ||
       !isValidChainId(chainId) ||
+      !isPostQuantumFormValid(postQuantum, chainId) ||
       (needsLocalNetworkConfirmation && !localNetworkConfirmed);
     const deletable =
-      !networksTabIsInAddMode && !isCurrentRpcTarget && !viewOnly;
+      !networksTabIsInAddMode &&
+      !isCurrentRpcTarget &&
+      !viewOnly &&
+      !postQuantumLocked;
 
     return (
       <div className="networks-tab__network-form">
@@ -372,6 +432,8 @@ export default class NetworkForm extends PureComponent {
           'chainId',
           this.setStateWithValue('chainId', this.validateChainId),
           chainId,
+          undefined,
+          postQuantumLocked,
         )}
         {this.renderFormTextField(
           'symbol',
@@ -389,6 +451,14 @@ export default class NetworkForm extends PureComponent {
           ),
           blockExplorerUrl,
           'optionalBlockExplorerUrl',
+        )}
+        {!viewOnly && (
+          <PostQuantumSettings
+            chainId={chainId}
+            locked={postQuantumLocked}
+            value={postQuantum}
+            onChange={(value) => this.setState({ postQuantum: value })}
+          />
         )}
         {needsLocalNetworkConfirmation && this.renderLocalNetworkConfirmation()}
         <div className="network-form__footer">

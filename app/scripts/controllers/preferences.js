@@ -2,11 +2,16 @@ import { isValidAddress } from '@ethereumjs/util';
 import EthQuery from '@metamask/eth-query';
 import { ObservableStore } from '@metamask/obs-store';
 import { providerErrors, rpcErrors } from '@metamask/rpc-errors';
+import { isEqual } from 'lodash';
 import { nanoid } from 'nanoid';
 import pify from 'pify';
 
 import ApprovalQueue from '../lib/approval-queue';
 import { callContract } from '../lib/contract-call';
+import {
+  hasMigratedAccounts,
+  normalizePostQuantumSettings,
+} from '../lib/pq/network-settings';
 import {
   fetchImageAsDataUrl,
   isImageDataUrl,
@@ -105,6 +110,23 @@ function assertCustomRpcChainId(chainId) {
   }
 }
 
+/**
+ * Gives a custom network its quantum settings, validated, or none.
+ *
+ * @param {object} network - The network.
+ * @param {object | null} [postQuantum] - Its quantum settings.
+ * @returns {object} The network to save.
+ */
+function withPostQuantum(network, postQuantum) {
+  const { postQuantum: _previous, ...rest } = network;
+  return postQuantum
+    ? {
+        ...rest,
+        postQuantum: normalizePostQuantumSettings(postQuantum, rest.chainId),
+      }
+    : rest;
+}
+
 export default class PreferencesController {
   /**
    * Creates a PreferencesController.
@@ -132,6 +154,10 @@ export default class PreferencesController {
       accountAssetImages: {},
       assetImages: {},
       tokens: [],
+      // Whether the built-in networks may be used. null until the user chooses
+      // during setup, and until then the wallet contacts no one. false is
+      // fortress mode: only networks the user added.
+      useBuiltInNetworks: null,
       usePhishDetect: true,
       // Whether to check jsDelivr for a newer phishing list. Turned off, the
       // wallet keeps checking sites against the list it already has.
@@ -178,6 +204,9 @@ export default class PreferencesController {
       ipfsGateway: 'dweb.link',
       ...opts.initState,
     };
+    if (initState.completedOnboarding) {
+      initState.useBuiltInNetworks ??= true;
+    }
     // Earlier versions saved suggestions with the preferences.
     delete initState.suggestedTokens;
     initState.accountTokens = migrateAccountTokens(initState.accountTokens);
@@ -224,6 +253,30 @@ export default class PreferencesController {
    */
   setUsePhishDetect(val) {
     this.store.updateState({ usePhishDetect: val });
+  }
+
+  /**
+   * Saves the choice made during setup between the built-in networks and zero
+   * trust mode, which also turns off the services the wallet contacts by
+   * itself. All of it is one update, so nothing acts on half of the choice.
+   *
+   * @param {boolean} useBuiltInNetworks - Whether to use the built-in networks
+   */
+  chooseNetworks(useBuiltInNetworks) {
+    this.store.updateState({
+      useBuiltInNetworks,
+      updatePhishingList: useBuiltInNetworks,
+      use4ByteResolution: useBuiltInNetworks,
+    });
+  }
+
+  /**
+   * Setter for the `useBuiltInNetworks` property
+   *
+   * @param {boolean} val - Whether the built-in networks may be used
+   */
+  setUseBuiltInNetworks(val) {
+    this.store.updateState({ useBuiltInNetworks: Boolean(val) });
   }
 
   /**
@@ -723,21 +776,26 @@ export default class PreferencesController {
    * updates custom RPC details, or adds them if the RPC url is new
    *
    * @param {object} newRpcDetails - The RPC details: rpcUrl, chainId (required
-   * for a new RPC), and optionally ticker, nickname and rpcPrefs.
+   * for a new RPC), and optionally ticker, nickname, rpcPrefs and postQuantum:
+   * its quantum settings, or null for none. Left undefined, they are kept.
    * @returns {Promise<Array>} Promise resolving to updated frequentRpcListDetail.
    */
 
   updateRpc(newRpcDetails) {
-    const rpcList = this.getFrequentRpcListDetail();
+    const rpcList = [...this.getFrequentRpcListDetail()];
     const index = rpcList.findIndex((element) => {
       return element.rpcUrl === newRpcDetails.rpcUrl;
     });
     if (index > -1) {
       const rpcDetail = rpcList[index];
-      const updatedRpc = { ...rpcDetail, ...newRpcDetails };
+      const { postQuantum, ...details } = newRpcDetails;
+      const updatedRpc = { ...rpcDetail, ...details };
       assertCustomRpcChainId(updatedRpc.chainId);
-      rpcList[index] = updatedRpc;
-      this.store.updateState({ frequentRpcListDetail: rpcList });
+      rpcList[index] = withPostQuantum(
+        updatedRpc,
+        postQuantum === undefined ? rpcDetail.postQuantum : postQuantum,
+      );
+      this._setFrequentRpcList(rpcList);
     } else {
       const {
         rpcUrl,
@@ -745,6 +803,7 @@ export default class PreferencesController {
         ticker,
         nickname,
         rpcPrefs = {},
+        postQuantum,
       } = newRpcDetails;
       return this.addToFrequentRpcList(
         rpcUrl,
@@ -752,6 +811,7 @@ export default class PreferencesController {
         ticker,
         nickname,
         rpcPrefs,
+        postQuantum,
       );
     }
     return Promise.resolve(rpcList);
@@ -766,6 +826,8 @@ export default class PreferencesController {
    * @param {string} nickname - Optional nickname of the selected network.
    * @param {object} [rpcPrefs] - Optional preferences for the network, such
    * as blockExplorerUrl.
+   * @param {object} [postQuantum] - Its quantum settings, if the network has
+   * quantum-resistant accounts.
    * @returns {Promise<Array>} Promise resolving to updated frequentRpcListDetail.
    */
   addToFrequentRpcList(
@@ -774,23 +836,27 @@ export default class PreferencesController {
     ticker = 'ETH',
     nickname = '',
     rpcPrefs = {},
+    postQuantum,
   ) {
     assertCustomRpcChainId(chainId);
-    const rpcList = this.getFrequentRpcListDetail();
+    const rpcList = [...this.getFrequentRpcListDetail()];
     const index = rpcList.findIndex((element) => {
       return element.rpcUrl === url;
     });
-    if (index !== -1) {
-      rpcList.splice(index, 1);
-    }
-    rpcList.push({
-      rpcUrl: url,
-      chainId,
-      ticker,
-      nickname,
-      rpcPrefs,
-    });
-    this.store.updateState({ frequentRpcListDetail: rpcList });
+    const [previous] = index === -1 ? [] : rpcList.splice(index, 1);
+    // A site that adds a network the user already has says nothing about its
+    // quantum settings, so they are kept.
+    const isSameChain =
+      normalizeChainId(previous?.chainId) === normalizeChainId(chainId);
+    rpcList.push(
+      withPostQuantum(
+        { rpcUrl: url, chainId, ticker, nickname, rpcPrefs },
+        postQuantum === undefined && isSameChain
+          ? previous?.postQuantum
+          : postQuantum,
+      ),
+    );
+    this._setFrequentRpcList(rpcList);
     return Promise.resolve(rpcList);
   }
 
@@ -801,15 +867,43 @@ export default class PreferencesController {
    * @returns {Promise<Array>} Promise resolving to updated frequentRpcListDetail.
    */
   removeFromFrequentRpcList(url) {
-    const rpcList = this.getFrequentRpcListDetail();
+    const rpcList = [...this.getFrequentRpcListDetail()];
     const index = rpcList.findIndex((element) => {
       return element.rpcUrl === url;
     });
     if (index !== -1) {
       rpcList.splice(index, 1);
     }
-    this.store.updateState({ frequentRpcListDetail: rpcList });
+    this._setFrequentRpcList(rpcList);
     return Promise.resolve(rpcList);
+  }
+
+  /**
+   * Saves the custom networks. An account that migrated to a post-quantum key
+   * is recognized by its network's quantum settings, so a network with one
+   * keeps them, at this or another RPC URL.
+   *
+   * @private
+   * @param {Array<object>} rpcList - The new list.
+   */
+  _setFrequentRpcList(rpcList) {
+    const { postQuantumAccounts } = this.store.getState();
+    for (const network of this.getFrequentRpcListDetail()) {
+      if (
+        hasMigratedAccounts(network, postQuantumAccounts) &&
+        !rpcList.some(
+          (other) =>
+            normalizeChainId(other.chainId) ===
+              normalizeChainId(network.chainId) &&
+            isEqual(other.postQuantum, network.postQuantum),
+        )
+      ) {
+        throw new Error(
+          `An account has migrated to a quantum-resistant key on "${network.nickname || network.rpcUrl}", so its chain and quantum settings cannot change and it cannot be removed`,
+        );
+      }
+    }
+    this.store.updateState({ frequentRpcListDetail: rpcList });
   }
 
   /**

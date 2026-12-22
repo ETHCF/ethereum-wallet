@@ -19,14 +19,8 @@ import { ObservableStore } from '@metamask/obs-store';
 import log from 'loglevel';
 
 import {
-  ACCOUNT_RUNTIME_HEX,
-  ACCOUNT_TEMPLATE_ADDRESS,
-  ACCOUNT_TEMPLATE_INITCODE,
-  DETERMINISTIC_DEPLOYER,
-  MIGRATOR_ADDRESS,
-  MIGRATOR_INITCODE,
-  MIGRATOR_RUNTIME_HEX,
-  accountInitcode,
+  CONTRACT_SALT,
+  DEFAULT_POST_QUANTUM_CONFIG,
   canarySalt,
   classifyAccountCode,
   create2Address,
@@ -83,6 +77,25 @@ function sameHex(a, b) {
   return String(a).toLowerCase() === String(b).toLowerCase();
 }
 
+/**
+ * Identifies what a migration's checks were run against. Checks passed on one
+ * network, or before its quantum settings changed, say nothing about another.
+ *
+ * @param {string} chainId - The chain ID.
+ * @param {object} config - The network's PostQuantumConfig.
+ * @returns {string} The identifier.
+ */
+function networkKey(chainId, config) {
+  return [
+    Number(chainId),
+    config.verifier,
+    config.proofGas,
+    config.deployer,
+    config.template.address,
+    config.migrator.address,
+  ].join(':');
+}
+
 export default class PostQuantumMigrationController {
   /**
    * Creates the controller; it holds no state of its own beyond progress.
@@ -91,7 +104,9 @@ export default class PostQuantumMigrationController {
    * @param {Function} opts.query - (method, params) => Promise: JSON-RPC on
    * the selected network.
    * @param {Function} opts.isEnabled - Whether migration is available: the
-   * setting is on and the selected chain is hegota-devnet-0.
+   * selected network has post-quantum accounts and the user opted in.
+   * @param {Function} [opts.getConfig] - The selected network's
+   * PostQuantumConfig (see lib/pq/contracts.js).
    * @param {Function} [opts.shouldRunCanary] - Whether prepare() sends a test
    * transaction from a canary account before the migration. Default: no.
    * @param {Function} opts.getChainId - The selected chain's ID, as hex.
@@ -104,6 +119,7 @@ export default class PostQuantumMigrationController {
   constructor({
     query,
     isEnabled,
+    getConfig = () => DEFAULT_POST_QUANTUM_CONFIG,
     shouldRunCanary = () => false,
     getChainId,
     keyringController,
@@ -114,6 +130,7 @@ export default class PostQuantumMigrationController {
   }) {
     this.query = query;
     this.isEnabled = isEnabled;
+    this.getConfig = getConfig;
     this.shouldRunCanary = shouldRunCanary;
     this.getChainId = getChainId;
     this.keyringController = keyringController;
@@ -136,6 +153,12 @@ export default class PostQuantumMigrationController {
     });
   }
 
+  _clearProgress(address) {
+    const { [address.toLowerCase()]: _cleared, ...others } =
+      this.store.getState().postQuantumMigration;
+    this.store.updateState({ postQuantumMigration: others });
+  }
+
   _getProgress(address) {
     return this.store.getState().postQuantumMigration[address.toLowerCase()];
   }
@@ -143,7 +166,7 @@ export default class PostQuantumMigrationController {
   _assertAvailable(address) {
     if (!this.isEnabled()) {
       throw new Error(
-        'Post-quantum migration needs the experimental setting on and the Hegota devnet selected',
+        'Post-quantum migration needs a quantum-resistant network selected and, on the Hegota devnet, the experimental setting on',
       );
     }
     if (!sameHex(this.preferencesController.getSelectedAddress(), address)) {
@@ -156,6 +179,16 @@ export default class PostQuantumMigrationController {
   _context(address) {
     this._assertAvailable(address);
     const chainId = this.getChainId();
+    const config = this.getConfig();
+    const network = networkKey(chainId, config);
+    const progress = this._getProgress(address);
+    if (
+      progress &&
+      progress.network !== network &&
+      !this._running.has(address.toLowerCase())
+    ) {
+      this._clearProgress(address);
+    }
     const { networkGeneration } = this.txController;
     const { vaultGeneration } = this.keyringController;
     const assertCurrent = () => {
@@ -176,7 +209,7 @@ export default class PostQuantumMigrationController {
       assertCurrent();
       return result;
     };
-    return { chainId, assertCurrent, query };
+    return { chainId, config, network, assertCurrent, query };
   }
 
   async _migrationKey(address, context) {
@@ -216,17 +249,18 @@ export default class PostQuantumMigrationController {
    */
   async getInfo(address) {
     const context = this._context(address);
+    const { config } = context;
     const pq = await this._migrationKey(address, context);
     const [code, template, migrator] = await Promise.all([
       context.query('eth_getCode', [address, 'latest']),
-      context.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
-      context.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
+      context.query('eth_getCode', [config.template.address, 'latest']),
+      context.query('eth_getCode', [config.migrator.address, 'latest']),
     ]);
-    const canary = this.canaryAddress(pq.keyHash);
-    const accountCode = classifyAccountCode(code);
+    const canary = this.canaryAddress(pq.keyHash, config);
+    const accountCode = classifyAccountCode(code, config.template.address);
     const contractsDeployed =
-      sameHex(template, ACCOUNT_RUNTIME_HEX) &&
-      sameHex(migrator, MIGRATOR_RUNTIME_HEX);
+      sameHex(template, config.template.runtime) &&
+      sameHex(migrator, config.migrator.runtime);
     // The checks passed before (the background has restarted since): go
     // straight to confirming, once the chain still shows them passed.
     if (
@@ -245,6 +279,7 @@ export default class PostQuantumMigrationController {
         this._setProgress(address, {
           step: 'confirm',
           ready: true,
+          network: context.network,
           keyHash: pq.keyHash,
           canaryTransaction,
         });
@@ -259,12 +294,12 @@ export default class PostQuantumMigrationController {
       fingerprint: pq.fingerprint,
       hbkd: pq.hbkd,
       template: {
-        address: ACCOUNT_TEMPLATE_ADDRESS,
-        deployed: sameHex(template, ACCOUNT_RUNTIME_HEX),
+        address: config.template.address,
+        deployed: sameHex(template, config.template.runtime),
       },
       migrator: {
-        address: MIGRATOR_ADDRESS,
-        deployed: sameHex(migrator, MIGRATOR_RUNTIME_HEX),
+        address: config.migrator.address,
+        deployed: sameHex(migrator, config.migrator.runtime),
       },
       canary,
       progress: this._getProgress(address),
@@ -286,7 +321,14 @@ export default class PostQuantumMigrationController {
       context.chainId,
       address,
     )?.canary;
-    if (!canary?.transaction || !sameHex(canary.keyHash, pq.keyHash)) {
+    if (
+      !canary?.transaction ||
+      !sameHex(canary.keyHash, pq.keyHash) ||
+      // Records from before networks had settings are for the default ones.
+      (canary.network ??
+        networkKey(context.chainId, DEFAULT_POST_QUANTUM_CONFIG)) !==
+        context.network
+    ) {
       return undefined;
     }
     const receipt = await context.query('eth_getTransactionReceipt', [
@@ -320,12 +362,16 @@ export default class PostQuantumMigrationController {
     );
     this.preferencesController.setPostQuantumAccount(chainId, address, {
       ...record,
-      canary: { keyHash, transaction },
+      canary: { keyHash, transaction, network: context.network },
     });
   }
 
-  canaryAddress(keyHash) {
-    return create2Address(accountInitcode(keyHash), canarySalt(keyHash));
+  canaryAddress(keyHash, config = this.getConfig()) {
+    return create2Address(
+      config.canaryInitcode(keyHash),
+      canarySalt(keyHash),
+      config.deployer,
+    );
   }
 
   /**
@@ -342,6 +388,7 @@ export default class PostQuantumMigrationController {
     return this._run(address, async () => {
       this._setProgress(address, {
         running: true,
+        network: context.network,
         step: 'preflight',
         detail: 'checkingKey',
         error: undefined,
@@ -356,17 +403,15 @@ export default class PostQuantumMigrationController {
       await this._deployContract(
         context,
         address,
-        ACCOUNT_TEMPLATE_INITCODE,
-        ACCOUNT_RUNTIME_HEX,
-        undefined,
+        context.config.template,
+        CONTRACT_SALT,
         'deployingContract',
       );
       await this._deployContract(
         context,
         address,
-        MIGRATOR_INITCODE,
-        MIGRATOR_RUNTIME_HEX,
-        undefined,
+        context.config.migrator,
+        CONTRACT_SALT,
         'deployingContract',
       );
 
@@ -400,7 +445,7 @@ export default class PostQuantumMigrationController {
   async _preflight(address, context) {
     const pq = await this._migrationKey(address, context);
     const code = await context.query('eth_getCode', [address, 'latest']);
-    const kind = classifyAccountCode(code);
+    const kind = classifyAccountCode(code, context.config.template.address);
     if (kind === 'migrated') {
       throw new Error('This account has already migrated on this network');
     }
@@ -449,20 +494,34 @@ export default class PostQuantumMigrationController {
    *
    * @param {object} context - Pinned migration context.
    * @param {string} from - The account paying for it.
-   * @param {string} initcode - The initcode.
-   * @param {string} runtime - The code it must leave.
-   * @param {string} [salt] - The CREATE2 salt.
+   * @param {object} contract - The contract.
+   * @param {string} contract.address - Its address.
+   * @param {string} contract.initcode - The initcode.
+   * @param {string} contract.runtime - The code it must have.
+   * @param {boolean} contract.deployable - Whether deploying the initcode
+   * leaves it at that address.
+   * @param {string} salt - The CREATE2 salt.
    * @param {string} [detail] - The progress detail to show while deploying.
    * @returns {Promise<string>} The contract's address.
    */
-  async _deployContract(context, from, initcode, runtime, salt, detail) {
-    const address = create2Address(initcode, salt);
+  async _deployContract(
+    context,
+    from,
+    { address, initcode, runtime, deployable },
+    salt,
+    detail,
+  ) {
     const code = await context.query('eth_getCode', [address, 'latest']);
     if (sameHex(code, runtime)) {
       return address;
     }
     if (code && code !== '0x') {
       throw new Error(`Unexpected code at ${address}`);
+    }
+    if (!deployable) {
+      throw new Error(
+        `There is no contract at ${address}, the address in this network's quantum settings`,
+      );
     }
     if (detail) {
       this._setProgress(from, { detail });
@@ -471,7 +530,7 @@ export default class PostQuantumMigrationController {
       context,
       {
         from,
-        to: DETERMINISTIC_DEPLOYER,
+        to: context.config.deployer,
         value: '0x0',
         data: deployerCalldata(initcode, salt),
       },
@@ -500,8 +559,12 @@ export default class PostQuantumMigrationController {
     const canary = await this._deployContract(
       context,
       address,
-      accountInitcode(pq.keyHash),
-      ACCOUNT_RUNTIME_HEX,
+      {
+        address: this.canaryAddress(pq.keyHash, context.config),
+        initcode: context.config.canaryInitcode(pq.keyHash),
+        runtime: context.config.accountRuntime,
+        deployable: true,
+      },
       salt,
       'deployingCanary',
     );
@@ -594,8 +657,14 @@ export default class PostQuantumMigrationController {
     this._setProgress(address, { detail: 'signingCanary' });
     postQuantum.checkSignatureBudget(address, context.chainId, pq.keyHash, 2);
     postQuantum.reserveSignature(address, context.chainId, pq.keyHash);
-    const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
-    if (!verifyLeanSphincsProofs(signed, verify)) {
+    const { verifier } = context.config;
+    const signed = signLeanSphincsFrameTransaction(
+      tx,
+      pq.key,
+      verify,
+      verifier,
+    );
+    if (!verifyLeanSphincsProofs(signed, verify, verifier)) {
       throw new Error('The canary transaction does not verify');
     }
     const hash = bytesToHex(computeTxHash(signed));
@@ -625,9 +694,10 @@ export default class PostQuantumMigrationController {
    */
   async complete(address) {
     const context = this._context(address);
+    const { config } = context;
     return this._run(address, async () => {
       const progress = this._getProgress(address);
-      if (!progress?.ready) {
+      if (!progress?.ready || progress.network !== context.network) {
         throw new Error('Run the safety checks first');
       }
       this._setProgress(address, {
@@ -642,12 +712,12 @@ export default class PostQuantumMigrationController {
         );
       }
       const [template, migrator] = await Promise.all([
-        context.query('eth_getCode', [ACCOUNT_TEMPLATE_ADDRESS, 'latest']),
-        context.query('eth_getCode', [MIGRATOR_ADDRESS, 'latest']),
+        context.query('eth_getCode', [config.template.address, 'latest']),
+        context.query('eth_getCode', [config.migrator.address, 'latest']),
       ]);
       if (
-        !sameHex(template, ACCOUNT_RUNTIME_HEX) ||
-        !sameHex(migrator, MIGRATOR_RUNTIME_HEX)
+        !sameHex(template, config.template.runtime) ||
+        !sameHex(migrator, config.migrator.runtime)
       ) {
         throw new Error(
           'The migration contracts are missing. Run the safety checks again.',
@@ -681,7 +751,7 @@ export default class PostQuantumMigrationController {
           from: address,
           to: address,
           value: '0x0',
-          data: migrateCalldata(pq.keyHash),
+          data: migrateCalldata(pq.keyHash, config.template.address),
           gas: `0x${MIGRATION_GAS.toString(16)}`,
           type: '0x2',
         },
@@ -689,7 +759,7 @@ export default class PostQuantumMigrationController {
         {
           onSubmitted: () => this._setProgress(address, { ready: false }),
           delegation: {
-            address: MIGRATOR_ADDRESS,
+            address: config.migrator.address,
             sign: async (nonce) => {
               // A reorg can remove the test transaction while the approval
               // window is open. Check again under the nonce lock.
@@ -712,7 +782,7 @@ export default class PostQuantumMigrationController {
                   address,
                   {
                     chainId: Number(context.chainId),
-                    address: MIGRATOR_ADDRESS,
+                    address: config.migrator.address,
                     nonce,
                   },
                   context.assertCurrent,
@@ -734,7 +804,7 @@ export default class PostQuantumMigrationController {
           context.query('eth_getStorageAt', [address, '0x0', 'latest']),
         ]);
         return (
-          sameHex(code, ecdsaDisabledDelegation()) &&
+          sameHex(code, ecdsaDisabledDelegation(config.template.address)) &&
           BigInt(stored) === BigInt(pq.keyHash)
         );
       }, 'The account did not migrate as expected. Check it on the explorer before sending anything.');
@@ -747,7 +817,7 @@ export default class PostQuantumMigrationController {
       const record = {
         ...prior,
         keyHash: pq.keyHash,
-        template: ACCOUNT_TEMPLATE_ADDRESS,
+        template: config.template.address,
         hbkd: pq.hbkd,
         migratedAt: Date.now(),
         migrationTransaction: migration.hash,

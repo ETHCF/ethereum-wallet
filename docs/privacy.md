@@ -31,6 +31,13 @@ Wallet functionality still uses network services. The in-app privacy policy
 - Trezor Connect (`connect.trezor.io`) for Trezor devices. Ledger devices are
   reached directly over WebHID.
 
+A new wallet contacts none of these until the user chooses, during setup,
+between the built-in networks and **fortress mode**. Fortress mode starts on an
+RPC endpoint the user enters, and turns off the built-in networks, phishing list
+updates and 4byte.directory lookups. Each can be turned back on: the networks in
+Settings > Networks, the others in Settings > Security & Privacy. ENS websites
+and Trezor devices still contact their services when the user starts them.
+
 ENS websites open only when you type `eth`, then a .eth name, in the address
 bar; the wallet does not watch page loads and does not request the
 `webRequest` permission.

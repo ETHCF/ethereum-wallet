@@ -3,7 +3,12 @@ const { By, until } = require('selenium-webdriver');
 
 const enLocaleMessages = require('../../../app/_locales/en/messages.json');
 const Anvil = require('../../anvil');
-const { tinyDelayMs, regularDelayMs, largeDelayMs } = require('../helpers');
+const {
+  chooseBuiltInNetworks,
+  tinyDelayMs,
+  regularDelayMs,
+  largeDelayMs,
+} = require('../helpers');
 const { buildWebDriver } = require('../webdriver');
 
 const chainServer = new Anvil();
@@ -58,6 +63,11 @@ describe('ecf-wallet', function () {
           `//button[contains(text(), '${enLocaleMessages.getStarted.message}')]`,
         ),
       );
+      await driver.delay(largeDelayMs);
+    });
+
+    it('chooses the built-in networks', async function () {
+      await chooseBuiltInNetworks(driver);
       await driver.delay(largeDelayMs);
     });
 

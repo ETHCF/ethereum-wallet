@@ -37,6 +37,62 @@ describe('NetworkController', function () {
       });
     });
 
+    describe('before a network is chosen', function () {
+      let requests;
+
+      beforeEach(function () {
+        nock.cleanAll();
+        requests = [];
+        nock('https://ethereum-sepolia-rpc.publicnode.com')
+          .persist()
+          .post('/', (body) => requests.push(body.method))
+          .reply(200, { id: 1, jsonrpc: '2.0', result: '0x1' });
+        networkController.initializeProvider(networkControllerProviderConfig, {
+          idle: true,
+        });
+      });
+
+      const request = (method) =>
+        new Promise((resolve) => {
+          networkController
+            .getProviderAndBlockTracker()
+            .provider.sendAsync(
+              { id: 1, jsonrpc: '2.0', method, params: [] },
+              (error, response) => resolve(error || response?.error),
+            );
+        });
+
+      it('contacts no one', async function () {
+        const { blockTracker } = networkController.getProviderAndBlockTracker();
+        blockTracker.on('latest', noop);
+        networkController.lookupNetwork();
+        const error = await request('eth_blockNumber');
+        assert.match(error.message, /No network has been chosen/u);
+        await assert.rejects(blockTracker.getLatestBlock());
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        assert.deepEqual(requests, []);
+        assert.equal(networkController.getNetworkState(), 'loading');
+      });
+
+      it('starts on the default network', async function () {
+        await networkController.useDefaultNetwork();
+        await request('eth_gasPrice');
+        assert.ok(requests.length > 0);
+      });
+
+      it('starts on a custom network without contacting the default one', async function () {
+        const custom = [];
+        nock('http://localhost:9999')
+          .persist()
+          .post('/', (body) => custom.push(body.method))
+          .reply(200, { id: 1, jsonrpc: '2.0', result: '0x539' });
+        networkController.setRpcTarget('http://localhost:9999', '0x539');
+        await request('eth_gasPrice');
+        assert.ok(custom.length > 0);
+        assert.deepEqual(requests, []);
+      });
+    });
+
     it('keeps network history IDs separate from the signing chain ID', async function () {
       networkController.providerStore.putState({ type: 'localhost' });
       networkController._provider = {

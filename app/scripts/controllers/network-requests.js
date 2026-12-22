@@ -9,7 +9,7 @@ import createId from '../lib/random-id';
 import {
   getAddChainWarnings,
   getBuiltInNetworkName,
-  getBuiltInNetworkType,
+  getBuiltInNetworkType as findBuiltInNetworkType,
   normalizeChainId,
   validateAddChainParams,
   validateSwitchChainParams,
@@ -72,6 +72,8 @@ export default class NetworkRequestController extends EventEmitter {
     setBuiltInNetwork,
     showApprovalRequest,
     getRpcChainId = fetchRpcChainId,
+    // Finds no network while the user has the built-in ones turned off.
+    getBuiltInNetworkType = findBuiltInNetworkType,
   }) {
     super();
     this.getCurrentChainId = getCurrentChainId;
@@ -81,6 +83,7 @@ export default class NetworkRequestController extends EventEmitter {
     this.setBuiltInNetwork = setBuiltInNetwork;
     this.showApprovalRequest = showApprovalRequest;
     this.getRpcChainId = getRpcChainId;
+    this.getBuiltInNetworkType = getBuiltInNetworkType;
     this.requests = new ApprovalQueue({
       label: 'network request',
       onChange: () => this.update(),
@@ -106,7 +109,7 @@ export default class NetworkRequestController extends EventEmitter {
 
   async addChain(origin, params) {
     const network = validateAddChainParams(params);
-    const builtInType = getBuiltInNetworkType(network.chainId);
+    const builtInType = this.getBuiltInNetworkType(network.chainId);
     if (builtInType) {
       // Built-in networks always use their own RPC provider.
       return this.requestSwitch(origin, network.chainId);
@@ -178,7 +181,7 @@ export default class NetworkRequestController extends EventEmitter {
     if (this.getCurrentChainId() === chainId) {
       return null;
     }
-    const builtInType = getBuiltInNetworkType(chainId);
+    const builtInType = this.getBuiltInNetworkType(chainId);
     const custom = builtInType ? undefined : this.findCustomNetwork(chainId);
     if (!builtInType && !custom) {
       throw unrecognizedChainError(

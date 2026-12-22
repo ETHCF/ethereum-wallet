@@ -7,6 +7,7 @@ import {
   BUILT_IN_NETWORKS,
   BUILT_IN_NETWORK_TYPES,
 } from '../../../../../app/scripts/controllers/network/enums';
+import { hasMigratedAccounts } from '../../../../../app/scripts/lib/pq/network-settings';
 import { I18nContext } from '../../../contexts/i18n';
 import { NETWORKS_ROUTE } from '../../../helpers/constants/routes';
 import withRouter from '../../../helpers/higher-order-components/with-router';
@@ -40,7 +41,8 @@ function mapStateToProps(state) {
     provider: state.ecfWallet.provider,
     frequentRpcListDetail: state.ecfWallet.frequentRpcListDetail || [],
     networkDropdownOpen: state.appState.networkDropdownOpen,
-    network: state.ecfWallet.network,
+    postQuantumAccounts: state.ecfWallet.postQuantumAccounts,
+    useBuiltInNetworks: state.ecfWallet.useBuiltInNetworks !== false,
   };
 }
 
@@ -70,9 +72,9 @@ class NetworkDropdown extends Component {
       rpcTarget: PropTypes.string,
       type: PropTypes.string,
       ticker: PropTypes.string,
+      chainId: PropTypes.string,
     }).isRequired,
     setProviderType: PropTypes.func.isRequired,
-    network: PropTypes.string.isRequired,
     setRpcTarget: PropTypes.func.isRequired,
     hideNetworkDropdown: PropTypes.func.isRequired,
     setNetworksTabAddMode: PropTypes.func.isRequired,
@@ -80,6 +82,8 @@ class NetworkDropdown extends Component {
     networkDropdownOpen: PropTypes.bool.isRequired,
     navigate: PropTypes.func.isRequired,
     delRpcTarget: PropTypes.func.isRequired,
+    postQuantumAccounts: PropTypes.object,
+    useBuiltInNetworks: PropTypes.bool.isRequired,
   };
 
   handleClick(newProviderType) {
@@ -119,8 +123,7 @@ class NetworkDropdown extends Component {
   }
 
   renderCustomOption(provider) {
-    const { rpcTarget, type, ticker, nickname } = provider;
-    const { network } = this.props;
+    const { rpcTarget, type, chainId, ticker, nickname } = provider;
 
     if (type !== 'rpc') {
       return null;
@@ -129,7 +132,7 @@ class NetworkDropdown extends Component {
     return this.renderItem({
       key: rpcTarget,
       onClick: () =>
-        this.props.setRpcTarget(rpcTarget, network, ticker, nickname),
+        this.props.setRpcTarget(rpcTarget, chainId, ticker, nickname),
       isSelected: true,
       icon: <i className="fa fa-question-circle fa-med menu-icon-circle" />,
       name: nickname || rpcTarget,
@@ -157,7 +160,11 @@ class NetworkDropdown extends Component {
         isSelected: false,
         icon: <i className="fa fa-question-circle fa-med menu-icon-circle" />,
         name: nickname || rpc,
-        children: (
+        // A network an account migrated on cannot be removed.
+        children: !hasMigratedAccounts(
+          entry,
+          this.props.postQuantumAccounts,
+        ) && (
           <i
             className="fa fa-times delete"
             onClick={(e) => {
@@ -192,6 +199,7 @@ class NetworkDropdown extends Component {
     const {
       provider: { type: providerType },
       setNetworksTabAddMode,
+      useBuiltInNetworks,
     } = this.props;
     const rpcListDetail = this.props.frequentRpcListDetail;
     const isOpen = this.props.networkDropdownOpen;
@@ -229,17 +237,24 @@ class NetworkDropdown extends Component {
             {this.context('networks')}
           </div>
           <div className="network-dropdown-divider" />
-          <div className="network-dropdown-content">
-            {this.context('defaultNetwork')}
-          </div>
+          {useBuiltInNetworks && (
+            <div className="network-dropdown-content">
+              {this.context('defaultNetwork')}
+            </div>
+          )}
         </div>
-        {MAINNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
-        <div className="network-dropdown-content network-dropdown-content--section">
-          {this.context('testNetworks')}
-        </div>
-        {TESTNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
+        {useBuiltInNetworks && (
+          <>
+            {MAINNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
+            <div className="network-dropdown-content network-dropdown-content--section">
+              {this.context('testNetworks')}
+            </div>
+            {TESTNET_TYPES.map((type) => this.renderBuiltInNetwork(type))}
+          </>
+        )}
         {/* Localhost 8545 exists only in test builds. */}
-        {process.env.IN_TEST === 'true' &&
+        {useBuiltInNetworks &&
+          process.env.IN_TEST === 'true' &&
           this.renderItem({
             key: 'default',
             onClick: () => this.handleClick('localhost'),

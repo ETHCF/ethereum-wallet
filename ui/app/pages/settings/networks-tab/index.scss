@@ -48,10 +48,9 @@
   &__network-form {
     flex: 0.5 0 auto;
     max-width: 343px;
-    max-height: 465px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    gap: 8px;
 
     .page-container__footer {
       border-top: none;
@@ -69,7 +68,6 @@
       display: flex;
       flex: auto;
       max-width: 100%;
-      max-height: 100%;
       align-items: center;
       width: 100%;
       margin-top: 10px;
@@ -117,6 +115,14 @@
     font-weight: normal;
     font-size: 14px;
     line-height: 20px;
+    color: var(--color-text-default);
+  }
+
+  &__built-in {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 17px 13px;
     color: var(--color-text-default);
   }
 

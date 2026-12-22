@@ -7,6 +7,7 @@ import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
 import NetworkDropdownIcon from '../../../components/app/dropdowns/components/network-dropdown-icon';
 import Button from '../../../components/ui/button';
 import LockIcon from '../../../components/ui/lock-icon';
+import ToggleButton from '../../../components/ui/toggle-button';
 import { I18nContext } from '../../../contexts/i18n';
 import { SETTINGS_ROUTE } from '../../../helpers/constants/routes';
 import NetworkForm from './network-form';
@@ -29,6 +30,9 @@ export default class NetworksTab extends PureComponent {
     providerUrl: PropTypes.string,
     providerType: PropTypes.string,
     networkDefaultedToProvider: PropTypes.bool,
+    hasCustomNetwork: PropTypes.bool,
+    setUseBuiltInNetworks: PropTypes.func.isRequired,
+    useBuiltInNetworks: PropTypes.bool,
   };
 
   UNSAFE_componentWillMount() {
@@ -77,6 +81,38 @@ export default class NetworksTab extends PureComponent {
             {this.context('addNetwork')}
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  renderBuiltInNetworksToggle() {
+    const t = this.context;
+    const { hasCustomNetwork, setUseBuiltInNetworks, useBuiltInNetworks } =
+      this.props;
+    // Turning them off needs another network to use.
+    const canToggle = hasCustomNetwork || !useBuiltInNetworks;
+
+    return (
+      <div
+        className="networks-tab__built-in"
+        data-testid="built-in-networks-toggle"
+      >
+        <div>
+          <span>{t('showBuiltInNetworks')}</span>
+          <div className="settings-page__content-description">
+            {canToggle
+              ? t('showBuiltInNetworksDescription')
+              : t('showBuiltInNetworksNeedsNetwork')}
+          </div>
+        </div>
+        {canToggle && (
+          <ToggleButton
+            value={useBuiltInNetworks}
+            onToggle={(value) => setUseBuiltInNetworks(!value)}
+            offLabel={t('off')}
+            onLabel={t('on')}
+          />
+        )}
       </div>
     );
   }
@@ -159,6 +195,7 @@ export default class NetworksTab extends PureComponent {
             networksTabIsInAddMode,
         })}
       >
+        {this.renderBuiltInNetworksToggle()}
         {networksToRender.map((network) =>
           this.renderNetworkListItem(network, selectedNetwork.rpcUrl),
         )}
@@ -194,6 +231,8 @@ export default class NetworksTab extends PureComponent {
         viewOnly,
         rpcPrefs,
         blockExplorerUrl,
+        postQuantum,
+        postQuantumLocked,
       },
       networksTabIsInAddMode,
       editRpc,
@@ -230,6 +269,8 @@ export default class NetworksTab extends PureComponent {
             networksTabIsInAddMode={networksTabIsInAddMode}
             rpcPrefs={rpcPrefs}
             blockExplorerUrl={blockExplorerUrl}
+            postQuantum={postQuantum}
+            postQuantumLocked={postQuantumLocked}
             cancelText={t('cancel')}
           />
         ) : null}

@@ -14,7 +14,7 @@ describe('Welcome', function () {
 
   const store = configureMockStore()(mockStore);
 
-  it('routes to select action for a new user', function () {
+  it('routes to the choice of networks for a new user', function () {
     const props = {
       navigate: sinon.spy(),
     };
@@ -28,9 +28,6 @@ describe('Welcome', function () {
     fireEvent.click(
       container.querySelector('.btn-primary.first-time-flow__button'),
     );
-    assert.equal(
-      props.navigate.getCall(0).args[0],
-      '/initialize/select-action',
-    );
+    assert.equal(props.navigate.getCall(0).args[0], '/initialize/network');
   });
 });

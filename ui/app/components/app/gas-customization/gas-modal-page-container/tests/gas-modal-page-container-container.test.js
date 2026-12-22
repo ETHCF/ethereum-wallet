@@ -7,6 +7,7 @@ let mapDispatchToProps;
 let mergeProps;
 
 const actionSpies = {
+  cancelGasEstimate: sinon.spy(),
   hideModal: sinon.spy(),
   setGasLimit: sinon.spy(),
   setGasPrice: sinon.spy(),
@@ -290,7 +291,11 @@ describe('gas-modal-page-container container', function () {
     describe('setGasData()', function () {
       it('should dispatch a setGasPrice and setGasLimit action with the correct props', function () {
         mapDispatchToPropsObject.setGasData('ffff', 'aaaa');
-        assert.equal(dispatchSpy.callCount, 4);
+        assert.equal(dispatchSpy.callCount, 5);
+        // An estimate still running must not replace a limit the user chose.
+        assert.deepEqual(actionSpies.cancelGasEstimate.args, [
+          [{ onlyIfLimitEdited: true }],
+        ]);
         // A limit the user chose replaces a failed estimate.
         assert.deepEqual(sendActionSpies.updateSendErrors.lastCall.args[0], {
           gasLoading: null,

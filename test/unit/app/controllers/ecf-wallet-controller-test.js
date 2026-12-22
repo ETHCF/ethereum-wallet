@@ -1483,8 +1483,99 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('choosing networks', function () {
+    const node = {
+      rpcUrl: CUSTOM_RPC_URL,
+      chainId: '0x539',
+      ticker: 'ETH',
+      nickname: 'My node',
+    };
+    let api;
+    const provider = () =>
+      ecfWalletController.networkController.getProviderConfig();
+    const preferences = () =>
+      ecfWalletController.preferencesController.store.getState();
+
+    beforeEach(function () {
+      const methods = ecfWalletController.getApi();
+      api = (name, ...args) => promisify(methods[name])(...args);
+    });
+
+    it('starts in fortress mode on the user’s node', async function () {
+      await api('chooseFortressNetwork', node);
+      assert.equal(provider().type, 'rpc');
+      assert.equal(provider().rpcTarget, node.rpcUrl);
+      assert.equal(preferences().useBuiltInNetworks, false);
+      assert.equal(preferences().updatePhishingList, false);
+      assert.equal(preferences().use4ByteResolution, false);
+      await assert.rejects(api('setProviderType', 'mainnet'), /turned off/u);
+      assert.equal(provider().type, 'rpc');
+    });
+
+    it('changes nothing if the network cannot be saved', async function () {
+      const before = provider();
+      await assert.rejects(
+        api('chooseFortressNetwork', {
+          ...node,
+          chainId: '0x1',
+          postQuantum: {},
+        }),
+        /public network/u,
+      );
+      assert.equal(preferences().useBuiltInNetworks, true);
+      assert.deepEqual(provider(), before);
+    });
+
+    it('lets the user go back to the built-in networks during setup', async function () {
+      await api('chooseFortressNetwork', node);
+      await api('chooseBuiltInNetworks');
+      assert.notEqual(provider().type, 'rpc');
+      assert.equal(preferences().useBuiltInNetworks, true);
+      assert.equal(preferences().updatePhishingList, true);
+    });
+
+    it('is only for setup', async function () {
+      await ecfWalletController.preferencesController.completeOnboarding();
+      await assert.rejects(api('chooseBuiltInNetworks'), /already set up/u);
+      await assert.rejects(
+        api('chooseFortressNetwork', node),
+        /already set up/u,
+      );
+    });
+
+    it('turns the built-in networks off only with one of the user’s own to use', async function () {
+      await api('setProviderType', 'sepolia');
+      await assert.rejects(
+        api('setUseBuiltInNetworks', false),
+        /Add a network/u,
+      );
+      assert.equal(preferences().useBuiltInNetworks, true);
+      await ecfWalletController.preferencesController.addToFrequentRpcList(
+        node.rpcUrl,
+        node.chainId,
+      );
+      await api('setUseBuiltInNetworks', false);
+      assert.equal(provider().rpcTarget, node.rpcUrl);
+      await api('setUseBuiltInNetworks', true);
+      // Turning them on selects nothing by itself.
+      assert.equal(provider().rpcTarget, node.rpcUrl);
+      await api('setProviderType', 'sepolia');
+      assert.equal(provider().type, 'sepolia');
+    });
+  });
+
   describe('post-quantum chains', function () {
     const HEGOTA = '0x2a0f1895';
+
+    beforeEach(function () {
+      // The user's own RPC, for whichever chain a test selects.
+      const { networkController } = ecfWalletController;
+      sandbox.stub(networkController, 'getProviderConfig').callsFake(() => ({
+        type: 'rpc',
+        rpcTarget: 'http://node.test',
+        chainId: networkController.getChainId(),
+      }));
+    });
 
     function selectChain(chainId) {
       sandbox
@@ -1512,6 +1603,25 @@ describe('EcfWalletController', function () {
       );
       ecfWalletController.preferencesController.setUseHegotaPostQuantum(true);
       assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), true);
+    });
+
+    it('uses the settings of a network the user set up, with the canary', function () {
+      const { preferencesController, postQuantumMigrationController } =
+        ecfWalletController;
+      selectChain('0x539');
+      preferencesController.setUseHegotaPostQuantum(false);
+      assert.equal(ecfWalletController.isPostQuantumNetwork(), false);
+      preferencesController.addToFrequentRpcList(
+        'http://node.test',
+        '0x539',
+        'ETH',
+        'Mine',
+        {},
+        { proofGas: 30000 },
+      );
+      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), true);
+      assert.equal(ecfWalletController.getPostQuantumConfig().proofGas, 30000);
+      assert.equal(postQuantumMigrationController.shouldRunCanary(), true);
     });
 
     it('does not apply on other chains', function () {

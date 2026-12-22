@@ -220,6 +220,54 @@ export function checkNetworkRequestRpc(id) {
   return () => promisifiedBackground.checkNetworkRequestRpc(id);
 }
 
+/**
+ * Connects to an RPC endpoint and asks what it serves.
+ *
+ * @param {string} rpcUrl - The endpoint.
+ * @returns {Function} A thunk that resolves to the result: see probe-rpc.js.
+ */
+export function probeRpc(rpcUrl) {
+  return () => promisifiedBackground.probeRpc(rpcUrl);
+}
+
+/**
+ * Starts a new wallet on the built-in networks.
+ *
+ * @returns {Function} A thunk.
+ */
+export function chooseBuiltInNetworks() {
+  return async (dispatch) => {
+    await promisifiedBackground.chooseBuiltInNetworks();
+    // The next page of the setup checks that a choice was made.
+    await forceUpdateEcfWalletState(dispatch);
+  };
+}
+
+/**
+ * Starts a new wallet in fortress mode, on the user's own node.
+ *
+ * @param {object} network - Its rpcUrl, chainId, ticker, nickname and
+ * postQuantum settings.
+ * @returns {Function} A thunk.
+ */
+export function chooseFortressNetwork(network) {
+  return async (dispatch) => {
+    await promisifiedBackground.chooseFortressNetwork(network);
+    await forceUpdateEcfWalletState(dispatch);
+  };
+}
+
+export function setUseBuiltInNetworks(value) {
+  return async (dispatch) => {
+    try {
+      await promisifiedBackground.setUseBuiltInNetworks(value);
+    } catch (error) {
+      log.error(error);
+      dispatch(displayWarning(error.message));
+    }
+  };
+}
+
 export function scheduleClipboardClear() {
   return () => promisifiedBackground.scheduleClipboardClear();
 }
@@ -446,6 +494,38 @@ export function setGasTotal(gasTotal) {
 // Only the latest estimate for this store may set the limit or enable Send.
 const gasEstimates = new WeakMap();
 
+// Whether the gas limit in the customization form is one the user entered,
+// rather than the one in use or none.
+function isCustomGasLimitEdited(state) {
+  const limit = state?.gas?.customData?.limit;
+  return (
+    Boolean(limit) && Number(limit) !== Number(state.ecfWallet?.send?.gasLimit)
+  );
+}
+
+/**
+ * Drops a gas estimate that is still running, so that it does not replace the
+ * limit the user chose meanwhile.
+ *
+ * @param {object} [options] - Options.
+ * @param {boolean} [options.onlyIfLimitEdited] - Whether to keep the estimate
+ * unless the user edited the limit in the customization form. Saving that form
+ * with only a new price keeps the limit it was opened with, which is just a
+ * placeholder until the estimate arrives.
+ * @returns {Function} A thunk.
+ */
+export function cancelGasEstimate({ onlyIfLimitEdited = false } = {}) {
+  return (dispatch, getState) => {
+    if (
+      gasEstimates.has(dispatch) &&
+      (!onlyIfLimitEdited || isCustomGasLimitEdited(getState()))
+    ) {
+      gasEstimates.delete(dispatch);
+      dispatch(gasLoadingFinished());
+    }
+  };
+}
+
 export function updateGasData({
   gasPrice,
   blockGasLimit,
@@ -455,7 +535,7 @@ export function updateGasData({
   value,
   data,
 }) {
-  return (dispatch) => {
+  return (dispatch, getState) => {
     const request = {};
     gasEstimates.set(dispatch, request);
     dispatch(gasLoadingStarted());
@@ -473,8 +553,13 @@ export function updateGasData({
         if (gasEstimates.get(dispatch) !== request) {
           return undefined;
         }
+        gasEstimates.delete(dispatch);
+        // A limit being edited in the open form stays as the user typed it.
+        const isEdited = isCustomGasLimitEdited(getState());
         dispatch(setGasLimit(gas));
-        dispatch(setCustomGasLimit(gas));
+        if (!isEdited) {
+          dispatch(setCustomGasLimit(gas));
+        }
         dispatch(updateSendErrors({ gasLoading: null }));
         dispatch(gasLoadingFinished());
         return undefined;
@@ -483,6 +568,7 @@ export function updateGasData({
         if (gasEstimates.get(dispatch) !== request) {
           return;
         }
+        gasEstimates.delete(dispatch);
         log.error(err);
         // The gas limit was not estimated, so sending would use whatever it
         // was before, which may be far too low. Hold the form until a later
@@ -1116,6 +1202,7 @@ export function updateAndSetCustomRpc(
   ticker = 'ETH',
   nickname,
   rpcPrefs,
+  postQuantum,
 ) {
   return async (dispatch) => {
     log.debug(
@@ -1129,6 +1216,7 @@ export function updateAndSetCustomRpc(
         ticker,
         nickname || newRpc,
         rpcPrefs,
+        postQuantum,
       );
     } catch (error) {
       log.error(error);
@@ -1150,17 +1238,11 @@ export function editRpc(
   ticker = 'ETH',
   nickname,
   rpcPrefs,
+  postQuantum,
 ) {
   return async (dispatch) => {
-    log.debug(`background.delCustomRpc: ${oldRpc}`);
-    try {
-      await promisifiedBackground.delCustomRpc(oldRpc);
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem removing network!'));
-      return;
-    }
-
+    log.debug(`background.updateAndSetCustomRpc: ${newRpc}`);
+    // Saved first, so that a network that cannot be saved is not lost.
     try {
       await promisifiedBackground.updateAndSetCustomRpc(
         newRpc,
@@ -1168,10 +1250,19 @@ export function editRpc(
         ticker,
         nickname || newRpc,
         rpcPrefs,
+        postQuantum,
       );
     } catch (error) {
       log.error(error);
       dispatch(displayWarning('Had a problem changing networks!'));
+      return;
+    }
+
+    try {
+      await promisifiedBackground.delCustomRpc(oldRpc);
+    } catch (error) {
+      log.error(error);
+      dispatch(displayWarning('Had a problem removing network!'));
       return;
     }
 

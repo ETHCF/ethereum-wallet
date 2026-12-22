@@ -554,6 +554,74 @@ describe('Actions', function () {
       }
     });
 
+    describe('while the user sets a gas limit', function () {
+      const LIMIT = '0x61a8';
+      let answer;
+      let getCode;
+      let store;
+      let state;
+
+      beforeEach(function () {
+        getCode = sinon
+          .stub(global.ethQuery, 'getCode')
+          .callsFake((_address, callback) => {
+            answer = () => callback(null, '0x');
+          });
+        state = {
+          gas: { customData: { limit: null } },
+          ecfWallet: { send: { gasLimit: null } },
+        };
+        store = mockStore(() => state);
+      });
+
+      afterEach(function () {
+        getCode.restore();
+      });
+
+      const estimate = () =>
+        store.dispatch(actions.updateGasData({ to: `0x${'1'.repeat(40)}` }));
+      const types = () => store.getActions().map(({ type }) => type);
+
+      it('drops the estimate once a limit was chosen', async function () {
+        const estimated = estimate();
+        store.dispatch(actions.cancelGasEstimate());
+        answer();
+        await estimated;
+        assert.deepEqual(types(), [
+          'GAS_LOADING_STARTED',
+          'GAS_LOADING_FINISHED',
+        ]);
+      });
+
+      it('drops it on saving the form only if the limit was edited', async function () {
+        const priceOnly = estimate();
+        store.dispatch(actions.cancelGasEstimate({ onlyIfLimitEdited: true }));
+        answer();
+        await priceOnly;
+        assert.ok(types().includes('UPDATE_GAS_LIMIT'));
+
+        store.clearActions();
+        state.gas.customData.limit = LIMIT;
+        const edited = estimate();
+        store.dispatch(actions.cancelGasEstimate({ onlyIfLimitEdited: true }));
+        answer();
+        await edited;
+        assert.equal(types().includes('UPDATE_GAS_LIMIT'), false);
+      });
+
+      it('leaves the limit typed in the open form alone', async function () {
+        state.gas.customData.limit = LIMIT;
+        const estimated = estimate();
+        answer();
+        await estimated;
+        assert.ok(types().includes('UPDATE_GAS_LIMIT'));
+        assert.equal(
+          types().includes('ecf-wallet/gas/SET_CUSTOM_GAS_LIMIT'),
+          false,
+        );
+      });
+    });
+
     it('holds the send form when the gas limit cannot be estimated', async function () {
       const getCode = sinon
         .stub(global.ethQuery, 'getCode')
@@ -1093,23 +1161,41 @@ describe('Actions', function () {
   });
 
   describe('#editRpc', function () {
-    it('stops and displays a warning when the old network cannot be removed', async function () {
+    it('keeps the old network when the new one cannot be saved', async function () {
+      const store = mockStore();
+      const updateStub = sinon
+        .stub(background, 'updateAndSetCustomRpc')
+        .callsArgWith(6, new Error('error'));
+      const delCustomRpcSpy = sinon.spy(background, 'delCustomRpc');
+
+      await store.dispatch(
+        actions.editRpc('http://old.test', 'http://new.test', '0x1'),
+      );
+      updateStub.restore();
+      delCustomRpcSpy.restore();
+
+      assert(delCustomRpcSpy.notCalled);
+      assert.deepEqual(store.getActions(), [
+        { type: 'DISPLAY_WARNING', value: 'Had a problem changing networks!' },
+      ]);
+    });
+
+    it('displays a warning when the old network cannot be removed', async function () {
       const store = mockStore();
       const delCustomRpcStub = sinon
         .stub(background, 'delCustomRpc')
         .callsArgWith(1, new Error('error'));
-      const updateAndSetCustomRpcSpy = sinon.spy(
-        background,
-        'updateAndSetCustomRpc',
-      );
+      const updateAndSetCustomRpcStub = sinon
+        .stub(background, 'updateAndSetCustomRpc')
+        .callsArgWith(6, null);
 
       await store.dispatch(
         actions.editRpc('http://old.test', 'http://new.test', '0x1'),
       );
       delCustomRpcStub.restore();
-      updateAndSetCustomRpcSpy.restore();
+      updateAndSetCustomRpcStub.restore();
 
-      assert(updateAndSetCustomRpcSpy.notCalled);
+      assert(updateAndSetCustomRpcStub.calledOnce);
       assert.deepEqual(store.getActions(), [
         { type: 'DISPLAY_WARNING', value: 'Had a problem removing network!' },
       ]);

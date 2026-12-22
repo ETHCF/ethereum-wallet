@@ -12,6 +12,7 @@ import log from 'loglevel';
 import { normalizeChainId } from './chain-utils';
 import createBuiltInClient from './createBuiltInClient';
 import createEcfWalletMiddleware from './createEcfWalletMiddleware';
+import createIdleClient from './createIdleClient';
 import createJsonRpcClient from './createJsonRpcClient';
 import createLocalhostClient from './createLocalhostClient';
 import {
@@ -79,10 +80,25 @@ export default class NetworkController extends EventEmitter {
     this._lookupId = 0;
     this._lookupRetryTimer = null;
     this._lookupRetryDelay = LOOKUP_RETRY_MIN_MS;
+    // Whether requests are refused until a network is selected.
+    this._idle = false;
   }
 
-  initializeProvider(providerParams) {
+  /**
+   * Creates the provider for the selected network.
+   *
+   * @param {object} providerParams - Handlers for the wallet's own methods.
+   * @param {object} [options] - Options.
+   * @param {boolean} [options.idle] - Whether to contact no network until one
+   * is selected, because the user has yet to choose which ones to use.
+   */
+  initializeProvider(providerParams, { idle = false } = {}) {
     this._baseProviderParams = providerParams;
+    this._idle = idle;
+    if (idle) {
+      this._setNetworkClient(createIdleClient());
+      return;
+    }
     const { type, rpcTarget, chainId, ticker, nickname } =
       this.providerStore.getState();
     this._configureProvider({ type, rpcTarget, chainId, ticker, nickname });
@@ -127,6 +143,9 @@ export default class NetworkController extends EventEmitter {
       log.warn(
         'NetworkController - lookupNetwork aborted due to missing provider',
       );
+      return;
+    }
+    if (this._idle) {
       return;
     }
     this._clearLookupRetry();
@@ -219,6 +238,13 @@ export default class NetworkController extends EventEmitter {
     this.providerConfig = providerConfig;
   }
 
+  /**
+   * Selects the network a new wallet starts on.
+   */
+  async useDefaultNetwork() {
+    await this.setProviderType(defaultProviderConfigType);
+  }
+
   set providerConfig(providerConfig) {
     this.providerStore.updateState(providerConfig);
     this._switchNetwork(providerConfig);
@@ -262,6 +288,7 @@ export default class NetworkController extends EventEmitter {
   }
 
   _configureProvider(opts) {
+    this._idle = false;
     this._chainId = undefined;
     const { type, rpcTarget, chainId, ticker, nickname } = opts;
     // built-in networks

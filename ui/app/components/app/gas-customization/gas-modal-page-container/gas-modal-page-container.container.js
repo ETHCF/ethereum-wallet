@@ -42,6 +42,7 @@ import {
   getFastPriceEstimateInHexWEI,
 } from '../../../../selectors';
 import {
+  cancelGasEstimate,
   hideModal,
   setGasLimit,
   setGasPrice,
@@ -185,6 +186,7 @@ const mapDispatchToProps = (dispatch) => {
       dispatch(setCustomGasLimit(addHexPrefix(newLimit))),
     setGasData: (newLimit, newPrice) => {
       // A limit the user chose replaces the estimate that failed.
+      dispatch(cancelGasEstimate({ onlyIfLimitEdited: true }));
       dispatch(updateSendErrors({ gasLoading: null }));
       dispatch(setGasLimit(newLimit));
       dispatch(setGasPrice(newPrice));

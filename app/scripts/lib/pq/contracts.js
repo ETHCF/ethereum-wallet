@@ -11,7 +11,13 @@
  */
 import { keccak_256 as keccak256 } from '@noble/hashes/sha3.js';
 
-import { bytesToHex, concatBytes, hexToBytes } from './frame-transaction';
+import {
+  LEANSPHINCS_PROOF_GAS,
+  LEANSPHINCS_VERIFIER,
+  bytesToHex,
+  concatBytes,
+  hexToBytes,
+} from './frame-transaction';
 
 // Arachnid's deterministic deployment proxy: calldata is salt (32) || initcode.
 export const DETERMINISTIC_DEPLOYER =
@@ -26,45 +32,58 @@ export const ECDSA_DISABLED_PREFIX = '0xef0101';
  * LeanAccount runtime (account.geas): a VERIFY frame approves the scope its
  * flags allow if the transaction proves (LEANSPHINCS_VERIFIER, slot 0,
  * signature hash); any other call succeeds and does nothing.
+ *
+ * The verifier is a two-byte push, which every jump target after it relies
+ * on, so only addresses up to 0xffff fit.
+ *
+ * @param {string} verifier - The leanSPHINCS verifier's address.
+ * @returns {string} The runtime code, without a 0x prefix.
  */
-export const ACCOUNT_RUNTIME = [
-  '33', //         00 CALLER
-  '60aa', //       01 PUSH1 0xaa (ENTRY_POINT)
-  '14', //         03 EQ
-  '6008', //       04 PUSH1 @frame
-  '57', //         06 JUMPI
-  '00', //         07 STOP
-  '5b', //         08 frame: JUMPDEST
-  '6002', //       09 PUSH1 0x02 (FRAMEPARAM mode)
-  '600a', //       0b PUSH1 0x0a (TXPARAM current frame index)
-  'b0', //         0d TXPARAM
-  'b3', //         0e FRAMEPARAM
-  '6001', //       0f PUSH1 1 (VERIFY)
-  '14', //         11 EQ
-  '6016', //       12 PUSH1 @verify
-  '57', //         14 JUMPI
-  '00', //         15 STOP
-  '5b', //         16 verify: JUMPDEST
-  '6008', //       17 PUSH1 0x08 (TXPARAM signature hash)
-  'b0', //         19 TXPARAM
-  '6000', //       1a PUSH1 0
-  '54', //         1c SLOAD (keccak256(pk))
-  '6181a3', //     1d PUSH2 0x81a3 (LEANSPHINCS_VERIFIER)
-  'b4', //         20 HASCLAIM
-  '6029', //       21 PUSH1 @approve
-  '57', //         23 JUMPI
-  '6000', //       24 PUSH1 0
-  '6000', //       26 PUSH1 0
-  'fd', //         28 REVERT
-  '5b', //         29 approve: JUMPDEST
-  '6006', //       2a PUSH1 0x06 (FRAMEPARAM allowed scope)
-  '600a', //       2c PUSH1 0x0a (TXPARAM current frame index)
-  'b0', //         2e TXPARAM
-  'b3', //         2f FRAMEPARAM
-  '6000', //       30 PUSH1 0
-  '6000', //       32 PUSH1 0
-  'aa', //         34 APPROVE
-].join('');
+function accountRuntime(verifier) {
+  if (!/^0x0{36}[0-9a-f]{4}$/iu.test(verifier)) {
+    throw new Error(`The verifier address must be at most 0xffff: ${verifier}`);
+  }
+  return [
+    '33', //         00 CALLER
+    '60aa', //       01 PUSH1 0xaa (ENTRY_POINT)
+    '14', //         03 EQ
+    '6008', //       04 PUSH1 @frame
+    '57', //         06 JUMPI
+    '00', //         07 STOP
+    '5b', //         08 frame: JUMPDEST
+    '6002', //       09 PUSH1 0x02 (FRAMEPARAM mode)
+    '600a', //       0b PUSH1 0x0a (TXPARAM current frame index)
+    'b0', //         0d TXPARAM
+    'b3', //         0e FRAMEPARAM
+    '6001', //       0f PUSH1 1 (VERIFY)
+    '14', //         11 EQ
+    '6016', //       12 PUSH1 @verify
+    '57', //         14 JUMPI
+    '00', //         15 STOP
+    '5b', //         16 verify: JUMPDEST
+    '6008', //       17 PUSH1 0x08 (TXPARAM signature hash)
+    'b0', //         19 TXPARAM
+    '6000', //       1a PUSH1 0
+    '54', //         1c SLOAD (keccak256(pk))
+    `61${verifier.slice(-4).toLowerCase()}`, // 1d PUSH2 (LEANSPHINCS_VERIFIER, 0x81a3)
+    'b4', //         20 HASCLAIM
+    '6029', //       21 PUSH1 @approve
+    '57', //         23 JUMPI
+    '6000', //       24 PUSH1 0
+    '6000', //       26 PUSH1 0
+    'fd', //         28 REVERT
+    '5b', //         29 approve: JUMPDEST
+    '6006', //       2a PUSH1 0x06 (FRAMEPARAM allowed scope)
+    '600a', //       2c PUSH1 0x0a (TXPARAM current frame index)
+    'b0', //         2e TXPARAM
+    'b3', //         2f FRAMEPARAM
+    '6000', //       30 PUSH1 0
+    '6000', //       32 PUSH1 0
+    'aa', //         34 APPROVE
+  ].join('');
+}
+
+export const ACCOUNT_RUNTIME = accountRuntime(LEANSPHINCS_VERIFIER);
 
 /**
  * LeanMigrator runtime (migrator.geas): run as an EOA's EIP-7702 delegate in
@@ -114,16 +133,17 @@ export const MIGRATOR_INITCODE = `0x${constructor(
  * canary to prove the chain accepts its signatures before migrating.
  *
  * @param {string} keyHash - keccak256(pk), 0x-prefixed 32 bytes.
+ * @param {string} [runtime] - The account's code, without a 0x prefix.
  * @returns {string} The initcode.
  */
-export function accountInitcode(keyHash) {
+export function accountInitcode(keyHash, runtime = ACCOUNT_RUNTIME) {
   const key = hexToBytes(keyHash);
   if (key.length !== 32) {
     throw new Error('The key hash must be 32 bytes');
   }
   // PUSH32 key, PUSH1 0, SSTORE: 36 bytes before the constructor.
   const prefix = `7f${bytesToHex(key).slice(2)}600055`;
-  return `0x${prefix}${constructor(36 + CONSTRUCTOR_LENGTH)}${ACCOUNT_RUNTIME}`;
+  return `0x${prefix}${constructor(36 + CONSTRUCTOR_LENGTH)}${runtime}`;
 }
 
 /**
@@ -131,13 +151,18 @@ export function accountInitcode(keyHash) {
  *
  * @param {string} initcode - The initcode.
  * @param {string} [salt] - The 32-byte salt.
+ * @param {string} [deployer] - The deterministic deployer.
  * @returns {string} The lowercase address.
  */
-export function create2Address(initcode, salt = CONTRACT_SALT) {
+export function create2Address(
+  initcode,
+  salt = CONTRACT_SALT,
+  deployer = DETERMINISTIC_DEPLOYER,
+) {
   const digest = keccak256(
     concatBytes(
       Uint8Array.of(0xff),
-      hexToBytes(DETERMINISTIC_DEPLOYER),
+      hexToBytes(deployer),
       hexToBytes(salt),
       keccak256(hexToBytes(initcode)),
     ),
@@ -211,12 +236,13 @@ export function canarySalt(keyHash) {
  * Classifies an account's code for migration.
  *
  * @param {string} code - The account's code, from eth_getCode.
+ * @param {string} [template] - The network's account template.
  * @returns {'eoa'|'delegated'|'migrated'|'foreign-ecdsa-disabled'|'contract'}
  * What the code means: no code, an EIP-7702 delegation (still ECDSA), this
  * wallet's migrated account, an ECDSA-disabled delegation to another
  * contract, or contract code.
  */
-export function classifyAccountCode(code) {
+export function classifyAccountCode(code, template) {
   const normalized = (code || '0x').toLowerCase();
   if (normalized === '0x') {
     return 'eoa';
@@ -224,7 +250,7 @@ export function classifyAccountCode(code) {
   if (normalized.length === 48 && normalized.startsWith(DELEGATION_PREFIX)) {
     return 'delegated';
   }
-  if (normalized === ecdsaDisabledDelegation()) {
+  if (normalized === ecdsaDisabledDelegation(template)) {
     return 'migrated';
   }
   if (normalized.startsWith(ECDSA_DISABLED_PREFIX)) {
@@ -232,3 +258,66 @@ export function classifyAccountCode(code) {
   }
   return 'contract';
 }
+
+/**
+ * Everything about post-quantum accounts that can differ between networks.
+ *
+ * @typedef {object} PostQuantumConfig
+ * @property {string} verifier - The leanSPHINCS verifier.
+ * @property {number} proofGas - The gas limit of a proof frame.
+ * @property {string} deployer - The deterministic deployer.
+ * @property {string} accountRuntime - The account's code, 0x-prefixed.
+ * @property {{address: string, initcode: string, runtime: string, deployable: boolean}} template
+ * The account template. It is deployable if its address is the one the
+ * deployer gives it, rather than one the user entered.
+ * @property {{address: string, initcode: string, runtime: string, deployable: boolean}} migrator
+ * The migrator, likewise.
+ * @property {Function} canaryInitcode - (keyHash) => a canary's initcode.
+ */
+
+/**
+ * Builds a network's post-quantum configuration. Without settings it is the
+ * one for hegota-devnet-0.
+ *
+ * @param {object} [settings] - The network's settings (see network-settings.js).
+ * @param {string} [settings.verifier] - The leanSPHINCS verifier.
+ * @param {number} [settings.proofGas] - The gas limit of a proof frame.
+ * @param {string} [settings.deployer] - The deterministic deployer.
+ * @param {string} [settings.template] - An already deployed account template.
+ * @param {string} [settings.migrator] - An already deployed migrator.
+ * @returns {PostQuantumConfig} The configuration.
+ */
+export function createPostQuantumConfig({
+  verifier = LEANSPHINCS_VERIFIER,
+  proofGas = LEANSPHINCS_PROOF_GAS,
+  deployer = DETERMINISTIC_DEPLOYER,
+  template,
+  migrator,
+} = {}) {
+  const runtime = accountRuntime(verifier);
+  const contract = (initcode, code, address) => {
+    const derived = create2Address(initcode, CONTRACT_SALT, deployer);
+    const used = address ? address.toLowerCase() : derived;
+    return {
+      address: used,
+      initcode,
+      runtime: code,
+      deployable: used === derived,
+    };
+  };
+  return Object.freeze({
+    verifier: verifier.toLowerCase(),
+    proofGas,
+    deployer: deployer.toLowerCase(),
+    accountRuntime: `0x${runtime}`,
+    template: contract(
+      `0x${constructor(CONSTRUCTOR_LENGTH)}${runtime}`,
+      `0x${runtime}`,
+      template,
+    ),
+    migrator: contract(MIGRATOR_INITCODE, MIGRATOR_RUNTIME_HEX, migrator),
+    canaryInitcode: (keyHash) => accountInitcode(keyHash, runtime),
+  });
+}
+
+export const DEFAULT_POST_QUANTUM_CONFIG = createPostQuantumConfig();

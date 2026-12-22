@@ -2028,5 +2028,119 @@
   },
   "postQuantumNearSignatureLimit": {
     "message": "This account's post-quantum key is close to the number of signatures it can safely make."
+  },
+  "networkSetupTitle": {
+    "message": "Choose your networks"
+  },
+  "builtInNetworksRecommended": {
+    "message": "Built-in networks (recommended)"
+  },
+  "builtInNetworksDescription": {
+    "message": "Use Ethereum, other major networks and test networks through public RPC endpoints. You can add your own networks later."
+  },
+  "fortressMode": {
+    "message": "Fortress mode"
+  },
+  "fortressModeDescription": {
+    "message": "Use only networks you add, starting with your own node. Built-in networks, phishing list updates and contract method lookups are turned off. You can turn each of them back on in Settings."
+  },
+  "fortressModeNote": {
+    "message": "Some features you start yourself, such as opening ENS websites or connecting a Trezor, still contact their own services."
+  },
+  "rpcEndpoint": {
+    "message": "HTTP RPC endpoint"
+  },
+  "rpcConnected": {
+    "message": "Connected"
+  },
+  "rpcClient": {
+    "message": "Client"
+  },
+  "networkId": {
+    "message": "Network ID"
+  },
+  "latestBlock": {
+    "message": "Latest block"
+  },
+  "localNetwork": {
+    "message": "Local network"
+  },
+  "continue": {
+    "message": "Continue"
+  },
+  "rpcHttpWarning": {
+    "message": "This connection is not encrypted. Anyone between you and this node can read your requests and change its answers. Use https if you can."
+  },
+  "rpcProbeInvalidUrl": {
+    "message": "Enter a URL that starts with http:// or https://."
+  },
+  "rpcProbeUnreachable": {
+    "message": "Could not connect. Check the URL, and that the node is running and accepts connections from this computer."
+  },
+  "rpcProbeTimeout": {
+    "message": "The node did not answer in time."
+  },
+  "rpcProbeHttpStatus": {
+    "message": "The server answered with HTTP status $1. If this is your node, check which hosts and origins it allows.",
+    "description": "$1 is an HTTP status code, such as 403"
+  },
+  "rpcProbeNotJsonRpc": {
+    "message": "The server answered, but not as an Ethereum JSON-RPC node."
+  },
+  "rpcProbeChainId": {
+    "message": "The node reported a chain ID the wallet cannot use: $1",
+    "description": "$1 is what the node reported"
+  },
+  "rpcProbeError": {
+    "message": "The node returned an error: $1",
+    "description": "$1 is the error message"
+  },
+  "showBuiltInNetworks": {
+    "message": "Show built-in networks"
+  },
+  "showBuiltInNetworksDescription": {
+    "message": "While off, the wallet and the sites you visit can use only networks you added."
+  },
+  "showBuiltInNetworksNeedsNetwork": {
+    "message": "Add a network of your own to be able to turn these off."
+  },
+  "quantumResistantNetwork": {
+    "message": "Quantum resistant network"
+  },
+  "quantumResistantNetworkDescription": {
+    "message": "Experimental. Lets accounts on this network migrate to a post-quantum (leanSPHINCS) key, which cannot be undone. The network must support EIP-8141 frame transactions. The defaults are those of Hegota Devnet 0."
+  },
+  "quantumResistantUnavailable": {
+    "message": "Not available for this chain ID: it belongs to a public network that does not support quantum resistant accounts."
+  },
+  "quantumSettingsLocked": {
+    "message": "An account has migrated on this network, so its chain ID and quantum settings can no longer change, and it cannot be removed."
+  },
+  "quantumVerifier": {
+    "message": "Verifier address"
+  },
+  "quantumVerifierInvalid": {
+    "message": "Enter a full address no higher than 0xffff"
+  },
+  "quantumProofGas": {
+    "message": "Proof gas"
+  },
+  "quantumProofGasInvalid": {
+    "message": "Enter a whole number from 1 to 10000000"
+  },
+  "quantumDeployer": {
+    "message": "Deterministic deployer address"
+  },
+  "quantumTemplate": {
+    "message": "Account template address (optional)"
+  },
+  "quantumMigrator": {
+    "message": "Migrator address (optional)"
+  },
+  "quantumAddressInvalid": {
+    "message": "Enter a valid address"
+  },
+  "quantumResetDefaults": {
+    "message": "Reset to defaults"
   }
 }

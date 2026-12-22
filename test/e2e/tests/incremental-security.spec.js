@@ -6,6 +6,7 @@ const { By, until } = webdriver;
 const enLocaleMessages = require('../../../app/_locales/en/messages.json');
 const Anvil = require('../../anvil');
 const {
+  chooseBuiltInNetworks,
   tinyDelayMs,
   regularDelayMs,
   largeDelayMs,
@@ -74,6 +75,11 @@ describe('ecf-wallet', function () {
           `//button[contains(text(), '${enLocaleMessages.getStarted.message}')]`,
         ),
       );
+      await driver.delay(largeDelayMs);
+    });
+
+    it('chooses the built-in networks', async function () {
+      await chooseBuiltInNetworks(driver);
       await driver.delay(largeDelayMs);
     });
 

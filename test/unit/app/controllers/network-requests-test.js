@@ -41,6 +41,44 @@ describe('NetworkRequestController', function () {
     controller = new NetworkRequestController(deps);
   });
 
+  describe('while the built-in networks are off', function () {
+    const mine = {
+      rpcUrl: 'http://192.168.1.5:8545',
+      chainId: '0x1',
+      ticker: 'ETH',
+      nickname: 'My node',
+      rpcPrefs: {},
+    };
+
+    beforeEach(function () {
+      currentChainId = '0x539';
+      controller = new NetworkRequestController({
+        ...deps,
+        getBuiltInNetworkType: () => undefined,
+      });
+    });
+
+    it('does not know a built-in chain the user has no network for', async function () {
+      await assert.rejects(
+        controller.switchChain(ORIGIN, [{ chainId: '0x1' }]),
+        {
+          code: UNRECOGNIZED_CHAIN_ERROR_CODE,
+        },
+      );
+      assert.equal(deps.setBuiltInNetwork.called, false);
+    });
+
+    it('switches to the user’s own node for that chain', async function () {
+      customNetworks = [mine];
+      const result = controller.switchChain(ORIGIN, [{ chainId: '0x1' }]);
+      const [request] = await waitForPending();
+      await controller.approve(request.id);
+      assert.equal(await result, null);
+      assert.equal(deps.setBuiltInNetwork.called, false);
+      assert.equal(deps.setCustomNetwork.firstCall.args[0].rpcUrl, mine.rpcUrl);
+    });
+  });
+
   const pending = () =>
     Object.values(controller.memStore.getState().pendingNetworkRequests);
 

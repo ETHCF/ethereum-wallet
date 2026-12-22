@@ -3,6 +3,53 @@ const { By, Key } = require('selenium-webdriver');
 
 const { withFixtures } = require('../helpers');
 
+/**
+ * Follows the page's wallet requests from its first script on, through the
+ * messages that carry them and their answers.
+ *
+ * @param {object} driver - The driver, before it opens the page
+ */
+async function trackWalletRequests(driver) {
+  await driver.driver.sendAndGetDevToolsCommand(
+    'Page.addScriptToEvaluateOnNewDocument',
+    {
+      source: `
+        window.walletRequests = { pending: {}, answered: [] };
+        window.addEventListener('message', ({ data: message }) => {
+          const { name, data } = message?.data ?? {};
+          if (name !== 'provider' || data?.id === undefined) {
+            return;
+          }
+          const { pending, answered } = window.walletRequests;
+          if (data.method) {
+            pending[data.id] = data.method;
+          } else if (pending[data.id]) {
+            answered.push(pending[data.id]);
+            delete pending[data.id];
+          }
+        });
+      `,
+    },
+  );
+}
+
+/**
+ * Waits until the test dapp has the answers to the requests it makes as it
+ * loads. The last of them is for the latest block, and the dapp does not
+ * handle its failure, so stopping the worker during it logs an error.
+ *
+ * @param {object} driver - The driver, on the dapp's page
+ */
+async function waitForDappStartup(driver) {
+  await driver.wait(async () =>
+    driver.driver.executeScript(`
+      const { pending, answered } = window.walletRequests;
+      return answered.includes('eth_getBlockByNumber') &&
+        Object.keys(pending).length === 0;
+    `),
+  );
+}
+
 describe('Manifest V3 lifecycle', function () {
   it('rejects requests after an extension reload without breaking the page transport', async function () {
     if (process.env.SELENIUM_BROWSER !== 'chrome') {
@@ -125,6 +172,7 @@ describe('Manifest V3 lifecycle', function () {
         assert.equal(manifestVersion, 3);
 
         const home = driver.extensionUrl;
+        await trackWalletRequests(driver);
         await driver.driver.get('http://127.0.0.1:8080/');
         const requestChainId = () =>
           driver.driver.executeAsyncScript(`
@@ -135,6 +183,7 @@ describe('Manifest V3 lifecycle', function () {
       `);
         const before = await requestChainId();
         assert.ok(before.value, JSON.stringify(before));
+        await waitForDappStartup(driver);
         const getWorker = async () => {
           const { targetInfos } = await driver.driver.sendAndGetDevToolsCommand(
             'Target.getTargets',

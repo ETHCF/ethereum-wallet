@@ -1,4 +1,5 @@
 const path = require('path');
+const { By } = require('selenium-webdriver');
 
 const createStaticServer = require('../../development/create-static-server');
 const Anvil = require('../anvil');
@@ -36,6 +37,16 @@ async function startDappServer(
     server.on('error', reject);
   });
   return server;
+}
+
+/**
+ * Goes through the choice of networks during setup, which preselects the
+ * built-in ones.
+ *
+ * @param {object} driver - The driver, on that page
+ */
+async function chooseBuiltInNetworks(driver) {
+  await driver.clickElement(By.css('[data-testid="network-setup-continue"]'));
 }
 
 async function withFixtures(options, callback) {
@@ -94,6 +105,7 @@ async function withFixtures(options, callback) {
 }
 
 module.exports = {
+  chooseBuiltInNetworks,
   tinyDelayMs,
   regularDelayMs,
   largeDelayMs,

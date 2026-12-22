@@ -11,7 +11,7 @@
 import log from 'loglevel';
 
 import {
-  ACCOUNT_TEMPLATE_ADDRESS,
+  DEFAULT_POST_QUANTUM_CONFIG,
   classifyAccountCode,
 } from '../../lib/pq/contracts';
 import {
@@ -70,6 +70,8 @@ export class PostQuantumTransactions {
    * => Promise.
    * @param {Function} opts.isEnabled - Whether post-quantum accounts exist on
    * the selected chain (a post-quantum chain, such as hegota-devnet-0).
+   * @param {Function} [opts.getConfig] - The selected network's
+   * PostQuantumConfig (see lib/pq/contracts.js).
    * @param {Function} opts.getKey - (address) => Promise of the account's
    * post-quantum key (see ModernKeyringController#getPostQuantumKey).
    * @param {Function} [opts.getKeyUsage] - Highest recorded count for this key.
@@ -83,6 +85,7 @@ export class PostQuantumTransactions {
   constructor({
     query,
     isEnabled,
+    getConfig = () => DEFAULT_POST_QUANTUM_CONFIG,
     getKey,
     getKeyUsage = () => 0,
     getRecord,
@@ -92,6 +95,7 @@ export class PostQuantumTransactions {
     this.query = query;
     this.recipientLookupTimeoutMs = recipientLookupTimeoutMs;
     this.isEnabled = isEnabled;
+    this.getConfig = getConfig;
     this.getKey = getKey;
     this.getKeyUsage = getKeyUsage;
     this.getRecord = getRecord;
@@ -126,6 +130,7 @@ export class PostQuantumTransactions {
   // nonce beyond the ones signed here represents at least one additional
   // use. A nonce alone can never reveal discarded or replaced signatures.
   async syncSignatureUsage(address, chainId, keyHash, assertCurrent) {
+    const { address: template } = this.getConfig().template;
     const pq = await this.getKey(address);
     if (pq.keyHash !== keyHash) {
       throw new Error('The post-quantum signing key changed');
@@ -156,7 +161,7 @@ export class PostQuantumTransactions {
     this.setRecord(address, chainId, {
       ...record,
       keyHash,
-      template: ACCOUNT_TEMPLATE_ADDRESS,
+      template,
       hbkd: pq.hbkd,
       ...(!known && { migratedAt: Date.now(), detected: true }),
       signatures,
@@ -178,8 +183,9 @@ export class PostQuantumTransactions {
     if (!this.isEnabled()) {
       return { status: POST_QUANTUM_STATUS.NONE };
     }
+    const { address: template } = this.getConfig().template;
     const code = await this.query('eth_getCode', [address, 'latest']);
-    const kind = classifyAccountCode(code);
+    const kind = classifyAccountCode(code, template);
     if (kind === 'migrated') {
       const stored = await this.query('eth_getStorageAt', [
         address,
@@ -248,6 +254,7 @@ export class PostQuantumTransactions {
     { recipientExists = false } = {},
   ) {
     this.assertSupported(txParams);
+    const { verifier, proofGas } = this.getConfig();
     const maxFeePerGas = toBigInt(
       txParams.maxFeePerGas ?? txParams.gasPrice,
       'maxFeePerGas',
@@ -284,6 +291,8 @@ export class PostQuantumTransactions {
         callStateGas,
         maxFee,
         maxPriorityFeePerGas,
+        verifier,
+        proofGas,
       });
     // The gas a frame transaction can use depends on its frames only.
     const { maxGas } = computeGas(build(0n));
@@ -461,9 +470,15 @@ export class PostQuantumTransactions {
       pq.keyHash,
       { nonce: txParams.nonce },
     );
-    const signed = signLeanSphincsFrameTransaction(tx, pq.key, verify);
+    const { verifier } = this.getConfig();
+    const signed = signLeanSphincsFrameTransaction(
+      tx,
+      pq.key,
+      verify,
+      verifier,
+    );
     // Check the whole transaction as the protocol will before sending it.
-    if (!verifyLeanSphincsProofs(signed, verify)) {
+    if (!verifyLeanSphincsProofs(signed, verify, verifier)) {
       throw new Error('The post-quantum signature does not verify');
     }
     return {

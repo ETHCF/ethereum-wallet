@@ -3,6 +3,7 @@ import assert from 'assert';
 import React from 'react';
 import sinon from 'sinon';
 
+import { DEFAULT_POST_QUANTUM_SETTINGS } from '../../../../../../../app/scripts/lib/pq/network-settings';
 import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 import NetworkForm from '../network-form.component';
 
@@ -79,5 +80,65 @@ describe('NetworkForm', function () {
     type(form, 'network-name', 'Local node');
     assert.equal(confirmBox(form), null);
     assert.equal(saveButton(form).disabled, false);
+  });
+
+  describe('quantum settings', function () {
+    const box = ({ getByTestId }) => getByTestId('post-quantum-network');
+    const saved = {
+      networksTabIsInAddMode: false,
+      rpcUrl: 'https://rpc.example',
+      chainId: '0x539',
+      networkName: 'Mine',
+      postQuantum: { ...DEFAULT_POST_QUANTUM_SETTINGS, proofGas: 30000 },
+    };
+
+    it('are saved with a new network only if chosen', function () {
+      const form = renderForm();
+      type(form, 'rpc-url', 'https://rpc.example');
+      type(form, 'chainId', '0x539');
+      fireEvent.click(saveButton(form));
+      assert.equal(form.setRpcTarget.firstCall.args[5], null);
+
+      fireEvent.click(box(form));
+      type(form, 'post-quantum-proofGas', '30000');
+      fireEvent.click(saveButton(form));
+      assert.equal(form.setRpcTarget.secondCall.args[5].proofGas, '30000');
+    });
+
+    it('cannot be saved while invalid or on a public chain', function () {
+      const form = renderForm();
+      type(form, 'rpc-url', 'https://rpc.example');
+      type(form, 'chainId', '0x539');
+      fireEvent.click(box(form));
+      type(form, 'post-quantum-deployer', '0x12');
+      assert.equal(saveButton(form).disabled, true);
+      fireEvent.click(form.getByText('quantumResetDefaults'));
+      assert.equal(saveButton(form).disabled, false);
+      type(form, 'chainId', '0x1');
+      assert.equal(saveButton(form).disabled, true);
+    });
+
+    it('can be changed on a saved network', function () {
+      const form = renderForm(saved);
+      assert.equal(saveButton(form).disabled, true);
+      type(form, 'post-quantum-proofGas', '40000');
+      assert.equal(saveButton(form).disabled, false);
+      type(form, 'post-quantum-proofGas', '30000');
+      assert.equal(saveButton(form).disabled, true);
+    });
+
+    it('are locked, with the network, once an account has migrated', function () {
+      const form = renderForm({ ...saved, postQuantumLocked: true });
+      assert.equal(box(form).disabled, true);
+      for (const id of ['post-quantum-verifier', 'chainId']) {
+        assert.equal(
+          form.container.querySelector(`input#${id}`).disabled,
+          true,
+        );
+      }
+      assert.equal(form.queryByRole('button', { name: 'delete' }), null);
+      type(form, 'rpc-url', 'https://rpc2.example');
+      assert.equal(saveButton(form).disabled, false);
+    });
   });
 });

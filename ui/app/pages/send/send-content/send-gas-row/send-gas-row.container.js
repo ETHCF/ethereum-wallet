@@ -28,6 +28,7 @@ import {
   getIsMainnet,
 } from '../../../../selectors';
 import {
+  cancelGasEstimate,
   showModal,
   setGasPrice,
   setGasLimit,
@@ -99,6 +100,7 @@ function mapDispatchToProps(dispatch) {
     },
     setGasLimit: (newLimit, gasPrice) => {
       // A limit the user chose replaces the estimate that failed.
+      dispatch(cancelGasEstimate());
       dispatch(updateSendErrors({ gasLoading: null }));
       dispatch(setGasLimit(newLimit));
       dispatch(setCustomGasLimit(newLimit));

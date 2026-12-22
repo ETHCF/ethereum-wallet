@@ -3,7 +3,7 @@ import React, { PureComponent } from 'react';
 
 import Button from '../../../components/ui/button';
 import { I18nContext } from '../../../contexts/i18n';
-import { INITIALIZE_SELECT_ACTION_ROUTE } from '../../../helpers/constants/routes';
+import { INITIALIZE_NETWORK_ROUTE } from '../../../helpers/constants/routes';
 
 export default class Welcome extends PureComponent {
   static propTypes = {
@@ -13,7 +13,7 @@ export default class Welcome extends PureComponent {
   static contextType = I18nContext;
 
   handleContinue = () => {
-    this.props.navigate(INITIALIZE_SELECT_ACTION_ROUTE);
+    this.props.navigate(INITIALIZE_NETWORK_ROUTE);
   };
 
   render() {

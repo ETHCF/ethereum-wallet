@@ -29,7 +29,7 @@ function isRetriable(error) {
  * @param {string} rpcUrl - The endpoint, which may carry credentials.
  * @returns {{ endpoint: string, authorization: string|undefined }} The target.
  */
-function prepareTarget(rpcUrl) {
+export function prepareTarget(rpcUrl) {
   const url = new URL(rpcUrl);
   const authorization =
     url.username || url.password

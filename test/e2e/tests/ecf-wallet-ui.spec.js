@@ -5,6 +5,7 @@ const { By, Key, until } = webdriver;
 const enLocaleMessages = require('../../../app/_locales/en/messages.json');
 const Anvil = require('../../anvil');
 const {
+  chooseBuiltInNetworks,
   tinyDelayMs,
   regularDelayMs,
   largeDelayMs,
@@ -60,6 +61,11 @@ describe('ecf-wallet', function () {
           `//button[contains(text(), '${enLocaleMessages.getStarted.message}')]`,
         ),
       );
+      await driver.delay(largeDelayMs);
+    });
+
+    it('chooses the built-in networks', async function () {
+      await chooseBuiltInNetworks(driver);
       await driver.delay(largeDelayMs);
     });
 
@@ -520,7 +526,9 @@ describe('ecf-wallet', function () {
         By.xpath(`//button[contains(text(), 'Send')]`),
         10000,
       );
-      await driver.delay(2000);
+      // The dapp first estimates the gas, which can wait for the next block.
+      await driver.waitUntilXWindowHandles(3, 500, 15000);
+      await driver.delay(regularDelayMs);
 
       windowHandles = await driver.getAllWindowHandles();
       await driver.switchToWindowWithTitle(

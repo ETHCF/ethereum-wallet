@@ -8,6 +8,7 @@ import Welcome from './select-action.component';
 
 const mapStateToProps = (state) => {
   return {
+    networksChosen: state.ecfWallet.useBuiltInNetworks !== null,
     nextRoute: getFirstTimeFlowTypeRoute(state),
   };
 };

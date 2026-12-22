@@ -8,6 +8,7 @@ const migrations = [
   require('./003').default,
   require('./004').default,
   require('./005').default,
+  require('./006').default,
 ];
 
 export default migrations;

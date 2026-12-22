@@ -3,7 +3,7 @@ import { PRIVACY_POLICY_ROUTE } from './routes';
 // Like the terms of use, the policy is a legal text kept in English rather than
 // in the locale files. It describes what the code does, so update it alongside
 // any change that stores new data or contacts a new service.
-export const PRIVACY_POLICY_LAST_UPDATED = 'November 3, 2026';
+export const PRIVACY_POLICY_LAST_UPDATED = 'December 22, 2026';
 
 export const PRIVACY_POLICY_SECTIONS = [
   {
@@ -47,6 +47,7 @@ export const PRIVACY_POLICY_SECTIONS = [
       'Every service below sees your IP address and the content of the requests the wallet sends it, and handles them under its own privacy policy. ECF does not receive copies of these requests.',
     ],
     items: [
+      'Your choice during setup. A new wallet contacts no network and downloads no phishing list until you choose between the built-in networks and fortress mode. In fortress mode you enter the address of an RPC endpoint, such as your own node, and the wallet connects to it to read its chain ID, network ID, latest block and client version. The built-in networks, phishing list updates and contract method name lookups are then turned off until you turn them on in Settings. Features you start yourself, such as ENS websites and Trezor devices, still contact the services described below.',
       "Blockchain networks. To show balances and send transactions, the wallet sends requests, including your account addresses and the transactions you sign, to the selected network's RPC endpoint. Ethereum Mainnet uses PublicNode, and falls back to dRPC, 1RPC and Blast when PublicNode cannot be reached. The other built-in networks use PublicNode (Sepolia and Polygon) or the network's own public endpoint (Arbitrum, Optimism, Base and Robinhood Chain). If you add a network or choose your own RPC endpoint, requests go there instead. Before you confirm a transaction, the wallet also asks the same endpoint to simulate it (with the standard eth_simulateV1 method), and to read the names and decimals of the tokens it moves, to preview your balance changes; the endpoint therefore sees the transaction before you approve or reject it. No other simulation service is used.",
       'Phishing list. The wallet keeps a copy of the eth-phishing-detect blocklist on your device, and about once an hour asks jsDelivr whether it has changed, downloading it again only if it has. The sites you visit are checked against it on your device; your browsing is not sent anywhere. It does not check for a new list while phishing detection is off, or if you turn off Update Phishing List in Settings > Security & Privacy; the list already on your device is then used as it is.',
       "Contract method names. When a transaction calls a contract function that neither the wallet nor the on-chain method registry recognizes, the wallet looks up the function's 4-byte identifier at 4byte.directory to show you its name. You can turn this off in Settings, under Security & Privacy.",
@@ -86,7 +87,7 @@ export const PRIVACY_POLICY_SECTIONS = [
   {
     heading: 'Your Choices',
     paragraphs: [
-      'In Settings you can choose your own RPC endpoints, disconnect websites, and turn off phishing detection, Update Phishing List and contract method name lookups. NFT detection is off unless you turn it on. Uninstalling the wallet deletes everything it stored in your browser, so back up your seed phrase first. ECF holds no copy of your data, so there is nothing for us to access, correct or delete on your behalf.',
+      'In Settings you can choose your own RPC endpoints, turn off the built-in networks, disconnect websites, and turn off phishing detection, Update Phishing List and contract method name lookups. NFT detection is off unless you turn it on. Uninstalling the wallet deletes everything it stored in your browser, so back up your seed phrase first. ECF holds no copy of your data, so there is nothing for us to access, correct or delete on your behalf.',
     ],
   },
   {
