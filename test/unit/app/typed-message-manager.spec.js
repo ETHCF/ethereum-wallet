@@ -119,6 +119,63 @@ describe('Typed Message Manager', function () {
     }
   });
 
+  it('rejects names that disguise one type as another', function () {
+    const validate = (types, primaryType = 'Mail', message = {}) =>
+      typedMessageManager.validateParams({
+        from: address,
+        version: 'V4',
+        data: JSON.stringify({
+          types: { EIP712Domain: [], ...types },
+          primaryType,
+          domain: {},
+          message,
+        }),
+      });
+    const field = (name, type = 'string') => ({ name, type });
+
+    // Signs as "Mail(address to,uint256 amount)", but shows a single field.
+    assert.throws(
+      () => validate({ Mail: [field('to,uint256 amount', 'address')] }),
+      /Invalid EIP-712 field name/u,
+    );
+    assert.throws(
+      () => validate({ Mail: [field('a)Other(string b')] }),
+      /Invalid EIP-712 field name/u,
+    );
+    assert.throws(
+      () =>
+        validate({
+          Mail: [field('c', 'address a,uint256')],
+          'address a,uint256': [],
+        }),
+      /Invalid EIP-712 (?:type name|field type)/u,
+    );
+    assert.throws(
+      () => validate({ 'Mail(string a)B': [] }, 'Mail(string a)B'),
+      /Invalid EIP-712 type name/u,
+    );
+    assert.throws(
+      () => validate({ Mail: [], 'Item[]': [] }),
+      /Invalid EIP-712 type name/u,
+    );
+
+    // Names in use by apps, which cannot be read as another type.
+    assert.doesNotThrow(() =>
+      validate(
+        {
+          'App:Mail': [
+            field('Terms of Service'),
+            field('items', 'Item[2][]'),
+            field('ids', 'uint256[]'),
+          ],
+          Item: [field('id', 'uint256')],
+        },
+        'App:Mail',
+        { 'Terms of Service': 'Agree', items: [], ids: ['1'] },
+      ),
+    );
+  });
+
   it('rejects addresses the encoder would read as a different value than shown', function () {
     const manager = typedMessageManager;
     const spender = '0x0abcdef0abcdef0abcdef0abcdef0abcdef0abcd';

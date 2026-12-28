@@ -148,6 +148,24 @@ describe('ecf-wallet Reducers', function () {
     assert.equal(state.send.tokenBalance, '0xTokenBalance');
   });
 
+  it('keeps the sender when an edited token send switches to ETH', function () {
+    const { send } = reduceEcfWallet(
+      {
+        send: {
+          editingTransactionId: '1',
+          from: '0xSender',
+          token: { address: '0xToken' },
+          tokenBalance: '0x5',
+        },
+      },
+      { type: actionConstants.UPDATE_SEND_TOKEN, value: null },
+    );
+
+    assert.equal(send.from, '0xSender');
+    assert.equal(send.token, null);
+    assert.equal(send.tokenBalance, null);
+  });
+
   it('updates data', function () {
     const state = reduceEcfWallet(
       {},

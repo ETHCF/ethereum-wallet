@@ -3,6 +3,8 @@ import EventEmitter from '@metamask/safe-event-emitter';
 import log from 'loglevel';
 import pify from 'pify';
 
+import { isKnownTransactionError, rpcErrorText } from './lib/util';
+
 /**
  *
  *Event emitter utility class for tracking the transactions as they<br>
@@ -82,17 +84,13 @@ export default class PendingTransactionTracker extends EventEmitter {
       try {
         await this._resubmitTx(txMeta, blockNumber);
       } catch (err) {
-        const errorMessage =
-          err.value?.message?.toLowerCase() || err.message.toLowerCase();
+        const errorMessage = rpcErrorText(err);
         const isKnownTx =
+          isKnownTransactionError(err) ||
           // geth
           errorMessage.includes('replacement transaction underpriced') ||
-          errorMessage.includes('known transaction') ||
           // parity
           errorMessage.includes('gas price too low to replace') ||
-          errorMessage.includes(
-            'transaction with the same hash was already imported',
-          ) ||
           // other
           errorMessage.includes('gateway timeout') ||
           errorMessage.includes('nonce too low');

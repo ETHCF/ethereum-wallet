@@ -11,6 +11,8 @@ export default class AdvancedGasInputs extends Component {
   static propTypes = {
     updateCustomGasPrice: PropTypes.func,
     updateCustomGasLimit: PropTypes.func,
+    // Called at once with the edited field; the update follows after a delay.
+    onEditStart: PropTypes.func,
     customGasPrice: PropTypes.number.isRequired,
     customGasLimit: PropTypes.number.isRequired,
     insufficientBalance: PropTypes.bool,
@@ -46,7 +48,14 @@ export default class AdvancedGasInputs extends Component {
     }
   }
 
+  componentWillUnmount() {
+    // A late update could reach the next transaction shown.
+    this.changeGasPrice.cancel();
+    this.changeGasLimit.cancel();
+  }
+
   onChangeGasLimit = (e) => {
+    this.props.onEditStart?.('gasLimit');
     this.setState({ gasLimit: e.target.value });
     this.changeGasLimit({ target: { value: e.target.value } });
   };
@@ -56,6 +65,7 @@ export default class AdvancedGasInputs extends Component {
   };
 
   onChangeGasPrice = (e) => {
+    this.props.onEditStart?.('gasPrice');
     this.setState({ gasPrice: e.target.value });
     this.changeGasPrice({ target: { value: e.target.value } });
   };

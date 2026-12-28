@@ -53,11 +53,16 @@ export function constructUpdatedTx({
   unapprovedTxs,
 }) {
   const unapprovedTx = unapprovedTxs[editingTransactionId];
-  const txParamsData = unapprovedTx.txParams.data
-    ? unapprovedTx.txParams.data
-    : data;
+  const { data: previousData, ...previousParams } = unapprovedTx.txParams;
+  // Switching from a token to ETH ends the token transfer. Its data must not go
+  // along with the ETH, to a recipient that may be a contract.
+  const isStaleTokenTransfer =
+    !sendToken &&
+    previousData?.toLowerCase().startsWith(TOKEN_TRANSFER_FUNCTION_SIGNATURE);
+  const txParamsData =
+    (isStaleTokenTransfer ? undefined : previousData) || data || undefined;
   const { maxFeePerGas, maxPriorityFeePerGas, ...legacyParams } =
-    unapprovedTx.txParams;
+    previousParams;
   const feeMarket =
     maxFeePerGas !== undefined || maxPriorityFeePerGas !== undefined;
 
@@ -75,7 +80,7 @@ export function constructUpdatedTx({
   const editingTx = {
     ...unapprovedTx,
     txParams: {
-      ...(gasPriceIsCustom ? legacyParams : unapprovedTx.txParams),
+      ...(gasPriceIsCustom ? legacyParams : previousParams),
       ...addHexPrefixToObjectValues({
         data: txParamsData,
         to,

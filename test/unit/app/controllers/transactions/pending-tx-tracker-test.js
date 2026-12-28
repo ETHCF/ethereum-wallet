@@ -145,6 +145,24 @@ describe('PendingTransactionTracker', function () {
       assert.ok(warningListener.notCalled, "should NOT emit 'tx:warning'");
     });
 
+    it("takes a node's wrapped 'already known' error as a known transaction", async function () {
+      const pendingTxTracker = new PendingTransactionTracker({
+        query: {},
+        nonceTracker: {},
+        getPendingTransactions: () => [{ id: 1 }],
+        approveTransaction: sinon.spy(),
+        publishTransaction: sinon.spy(),
+      });
+      sinon.stub(pendingTxTracker, '_resubmitTx').rejects({
+        message: 'Internal JSON-RPC error.',
+        data: { code: -32000, message: 'already known' },
+      });
+      const warningListener = sinon.spy();
+      pendingTxTracker.on('tx:warning', warningListener);
+      await pendingTxTracker.resubmitPendingTxs('0x1');
+      assert.ok(warningListener.notCalled);
+    });
+
     it("should emit 'tx:warning' for unknown failed resubmission", async function () {
       const getPendingTransactions = sinon.stub().returns([
         {

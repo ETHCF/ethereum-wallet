@@ -215,26 +215,10 @@ export default function reduceEcfWallet(state = {}, action) {
         ...ecfWalletState.send,
         token: action.value,
       };
-      // erase token-related state when switching back to native currency
+      // erase token-related state when switching back to native currency. The
+      // sender stays, and constructUpdatedTx drops the token transfer's data.
       if (newSend.editingTransactionId && !newSend.token) {
-        const unapprovedTx =
-          newSend?.unapprovedTxs?.[newSend.editingTransactionId] || {};
-        const txParams = unapprovedTx.txParams || {};
-        Object.assign(newSend, {
-          tokenBalance: null,
-          balance: '0',
-          from: unapprovedTx.from || '',
-          unapprovedTxs: {
-            ...newSend.unapprovedTxs,
-            [newSend.editingTransactionId]: {
-              ...unapprovedTx,
-              txParams: {
-                ...txParams,
-                data: '',
-              },
-            },
-          },
-        });
+        Object.assign(newSend, { tokenBalance: null, balance: '0' });
       }
       return Object.assign(ecfWalletState, {
         send: newSend,

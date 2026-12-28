@@ -1687,6 +1687,13 @@
     "message": "このトークンの呼び出しは標準的な方法でエンコードされていません。コントラクトはここに表示されている内容とは異なる解釈をする可能性があるため、見た目以上の量を移動または承認するおそれがあります。このサイトを信頼できない限り、続行しないでください。",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "これにより、ネットワークのネイティブ通貨$1も$2に送金されます。トークンの転送や承認に通常この送金は必要なく、取り戻せない可能性があります。",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "同時に送金:"
+  },
   "alertUnlimitedApproval": {
     "message": "これにより、$1は、あなたが取り消すまで、このトークンを無制限に使用できるようになります。",
     "description": "$1 is an address"

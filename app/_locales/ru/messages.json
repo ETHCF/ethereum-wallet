@@ -1686,6 +1686,13 @@
     "message": "Этот вызов токена закодирован нестандартно. Контракты могут прочитать его иначе, чем показано здесь, поэтому он может перевести или одобрить больше, чем кажется. Не продолжайте, если не доверяете этому сайту.",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "При этом также будет отправлено $1 в основной валюте сети на адрес $2. Для переводов и одобрений токенов это обычно не требуется, и вернуть эти средства, возможно, не удастся.",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "Также отправляет:"
+  },
   "alertUnlimitedApproval": {
     "message": "Это позволит $1 тратить любое количество этого токена, пока вы не отзовете разрешение.",
     "description": "$1 is an address"

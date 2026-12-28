@@ -1687,6 +1687,13 @@
     "message": "Cet appel de jeton n'est pas encodé de façon standard. Les contrats peuvent l'interpréter différemment de ce qui est affiché ici : il pourrait donc transférer ou approuver plus qu'il n'y paraît. Ne continuez pas sauf si vous faites confiance à ce site.",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "Ceci envoie aussi $1 de la devise native du réseau à $2. Les transferts et approbations de jetons n'en ont normalement pas besoin, et vous risquez de ne pas les récupérer.",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "Envoie aussi :"
+  },
   "alertUnlimitedApproval": {
     "message": "Ceci permet à $1 de dépenser n'importe quel montant de ce jeton jusqu'à ce que vous révoquiez cette autorisation.",
     "description": "$1 is an address"

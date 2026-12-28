@@ -1687,6 +1687,13 @@
     "message": "此代币调用未按标准方式编码。合约对它的解读可能与此处显示的不同，因此它实际转移或批准的数量可能超出显示的数量。除非您信任此网站，否则请勿继续。",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "这还会将 $1 网络原生货币发送到 $2。代币转账和授权通常不需要这样做，您可能无法收回这笔资金。",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "同时发送："
+  },
   "alertUnlimitedApproval": {
     "message": "这将允许 $1 花费任意数量的此代币，直到您撤销授权为止。",
     "description": "$1 is an address"

@@ -1,7 +1,8 @@
 import { ObservableStore } from '@metamask/obs-store';
-import { errorCodes } from '@metamask/rpc-errors';
+import { errorCodes, rpcErrors } from '@metamask/rpc-errors';
 import { strict as assert } from 'assert';
 import EventEmitter from 'events';
+import { omit } from 'lodash';
 import sinon from 'sinon';
 
 import TransactionController from '../../../../../app/scripts/controllers/transactions';
@@ -920,6 +921,25 @@ describe('Transaction Controller', function () {
       assert.equal(stored.origin, txMeta.origin);
       assert.deepEqual(stored.securityAlerts, txMeta.securityAlerts);
     });
+
+    it('updates the category when a token transfer becomes an ETH send', async function () {
+      const txMeta = unapprovedTx(4);
+      const edit = async (data) => {
+        const { txParams } = txController.txStateManager.getTx(txMeta.id);
+        await txController.updateTransaction({
+          ...txMeta,
+          txParams: { ...omit(txParams, 'data'), ...(data ? { data } : {}) },
+        });
+        return txController.txStateManager.getTx(txMeta.id);
+      };
+      const token = await edit(
+        `0xa9059cbb${'0'.repeat(24)}${'22'.repeat(20)}${'1'.padStart(64, '0')}`,
+      );
+      assert.equal(token.transactionCategory, 'transfer');
+      const ether = await edit();
+      assert.equal(ether.transactionCategory, 'sentEther');
+      assert.equal(ether.txParams.data, undefined);
+    });
   });
 
   describe('balance-change preview', function () {
@@ -1234,6 +1254,55 @@ describe('Transaction Controller', function () {
         '0x2cc5a25744486f7383edebbf32003e5a66e18135799593d6b5cdd2bb43674f09',
       );
       assert.equal(publishedTx.status, 'submitted');
+    });
+
+    describe('when the node reports an error', function () {
+      const rawTx =
+        '0xf86204831e848082520894f231d46dd78806e1dd93442cf33c7671f853874880802ca05f973e540f2d3c2f06d3725a626b75247593cb36477187ae07ecfe0a4db3cf57a00259b52ee8c58baaa385fb05c3f96116e58de89bcc165cb3bfdfc708672fed8a';
+      const rawTxHash =
+        '0x2cc5a25744486f7383edebbf32003e5a66e18135799593d6b5cdd2bb43674f09';
+      const publishWith = async (error, onNetwork) => {
+        providerResultStub.eth_sendRawTransaction = (_, __, ___, end) =>
+          end(error);
+        providerResultStub.eth_getTransactionByHash = onNetwork;
+        txController.txStateManager.addTx(txMeta);
+        await txController.publishTransaction(txMeta.id, rawTx);
+        return txController.txStateManager.getTx(1);
+      };
+      // As the fetch middleware wraps an error in the node's answer.
+      const nodeError = (message) =>
+        rpcErrors.internal({ data: { code: -32000, message } });
+
+      it('takes "already known" as sent', async function () {
+        const publishedTx = await publishWith(nodeError('already known'), null);
+        assert.equal(publishedTx.hash, rawTxHash);
+        assert.equal(publishedTx.status, 'submitted');
+      });
+
+      it('takes a transaction the network has as sent, whatever the error', async function () {
+        const publishedTx = await publishWith(new Error('Gateway timeout'), {
+          hash: rawTxHash,
+        });
+        assert.equal(publishedTx.hash, rawTxHash);
+        assert.equal(publishedTx.status, 'submitted');
+      });
+
+      it('fails with the original error otherwise', async function () {
+        await assert.rejects(
+          publishWith(nodeError('unknown transaction type'), null),
+          (error) => error.data.message === 'unknown transaction type',
+        );
+        await assert.rejects(
+          publishWith(new Error('first'), (_, __, ___, end) =>
+            end(new Error('second')),
+          ),
+          /first/u,
+        );
+        assert.notEqual(
+          txController.txStateManager.getTx(1).status,
+          'submitted',
+        );
+      });
     });
   });
 

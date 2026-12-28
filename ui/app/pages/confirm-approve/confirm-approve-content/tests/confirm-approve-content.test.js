@@ -35,12 +35,27 @@ describe('ConfirmApproveContent', function () {
     );
   });
 
-  it('shows no fee when the total is unknown', function () {
+  it('shows native currency sent along, without expanding details', function () {
+    const none = render({ tokenAmount: '1', nativeAmount: '0' });
+    assert.equal(screen.queryByTestId('approve-native-amount'), null);
+    none.unmount();
+    render({
+      tokenAmount: '1',
+      nativeCurrency: 'ETH',
+      nativeAmount: '0.000000000000000001',
+    });
+    assert.equal(
+      screen.getByTestId('approve-native-amount').textContent,
+      '0.000000000000000001 ETH',
+    );
+  });
+
+  it('shows no fee when it is unknown', function () {
     const fee = '.confirm-approve-content__transaction-details-content__fee';
     const known = render({
       tokenAmount: '1',
       nativeCurrency: 'ETH',
-      ethTransactionTotal: '0.5',
+      ethTransactionFee: '0.5',
     });
     assert.equal(known.container.querySelector(fee).textContent, '0.5 ETH');
     known.unmount();

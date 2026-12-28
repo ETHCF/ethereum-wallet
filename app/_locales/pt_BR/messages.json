@@ -1687,6 +1687,13 @@
     "message": "Esta chamada de token não está codificada da forma padrão. Os contratos podem interpretá-la de forma diferente do que é mostrado aqui, então ela pode movimentar ou aprovar mais do que parece. Não continue a menos que você confie neste site.",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "Isso também envia $1 da moeda nativa da rede para $2. Transferências e aprovações de tokens normalmente não precisam disso, e talvez você não recupere o valor.",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "Também envia:"
+  },
   "alertUnlimitedApproval": {
     "message": "Isso permite que $1 gaste qualquer quantia deste token até que você revogue a permissão.",
     "description": "$1 is an address"

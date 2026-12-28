@@ -104,7 +104,8 @@ export default class SendFooter extends Component {
       gasIsLoading,
     } = this.props;
     const missingTokenBalance = sendToken && !tokenBalance;
-    const gasLimitTooLow = gasLimit < 5208; // 5208 is hex value of 21000, minimum gas limit
+    // gasLimit is hex, with or without a prefix
+    const gasLimitTooLow = parseInt(gasLimit, 16) < 21000;
     const shouldBeDisabled =
       inError ||
       !gasTotal ||

@@ -321,7 +321,7 @@ export async function getTransactionAlerts({
   knownAddresses,
   tokenContracts,
 }) {
-  const { to, data } = txParams;
+  const { to, data, value } = txParams;
   if (!to) {
     return [];
   }
@@ -353,6 +353,18 @@ export async function getTransactionAlerts({
 
   if (call?.malformed) {
     alerts.push(alert('alertMalformedTokenCall', SEVERITY.DANGER));
+  }
+
+  // Token transfers and approvals do not normally take payment. Most tokens
+  // would refuse it, and a malicious one keeps it.
+  const nativeAmount = parseQuantity(value);
+  if (call && nativeAmount && !nativeAmount.isZero()) {
+    alerts.push(
+      alert('alertTokenCallWithValue', SEVERITY.DANGER, [
+        formatUnits(nativeAmount),
+        toChecksumHexAddress(to),
+      ]),
+    );
   }
 
   if (call?.kind === 'tokenTransfer' && call.recipient) {
@@ -758,9 +770,10 @@ export function decodeOrders(typedData, ownAccounts = new Set()) {
       const marketplace = SEAPORT_VERSIONS.has(domain?.version)
         ? `Seaport ${domain.version}`
         : 'Seaport';
+      // A Seaport type without an order in it is not what it claims to be.
       if (primaryType === 'BulkOrder') {
         if (!Array.isArray(message.tree)) {
-          return undefined;
+          return { unreadable: true };
         }
         orders = flattenTree(message.tree).map((order) =>
           readSeaportOrder(order, marketplace, ownAccounts),
@@ -771,7 +784,7 @@ export function decodeOrders(typedData, ownAccounts = new Set()) {
       ) {
         orders = [readSeaportOrder(message, marketplace, ownAccounts)];
       } else {
-        return undefined;
+        return { unreadable: true };
       }
       break;
     }

@@ -48,6 +48,31 @@ export function canonicalizeTypedMessage(data, version) {
 }
 
 /**
+ * Refuses names that would change how the type string EIP-712 signs is read.
+ * That string joins the type and field names with "(", ")" and ",", so a name
+ * holding those can stand for several fields: a request could show harmless
+ * ones and sign, say, a marketplace order. Other characters are left alone, as
+ * apps use some of them, such as colons.
+ *
+ * @param {Record<string, {name: string, type: string}[]>} types - The types.
+ */
+function validateTypeNames(types) {
+  for (const [typeName, fields] of Object.entries(types)) {
+    assert.ok(
+      !/[(),[\]]/u.test(typeName),
+      `Invalid EIP-712 type name "${typeName}".`,
+    );
+    for (const { name, type } of fields) {
+      assert.ok(!/[(),]/u.test(name), `Invalid EIP-712 field name "${name}".`);
+      assert.ok(
+        /^[^(),[\]]+(?:\[[0-9]*\])*$/u.test(type),
+        `Invalid EIP-712 field type "${type}".`,
+      );
+    }
+  }
+}
+
+/**
  * Represents, and contains data about, an 'eth_signTypedData' type signature request. These are created when a
  * signature for an eth_signTypedData call is requested.
  *
@@ -201,6 +226,7 @@ export default class TypedMessageManager extends BaseMessageManager {
           0,
           'Signing data must conform to EIP-712 schema. See https://git.io/fNtcx.',
         );
+        validateTypeNames(data.types);
         validateTypedData(data, params.version);
         const { chainId } = data.domain;
         const activeChainId = this.getChainId();

@@ -15,6 +15,21 @@
         "Float64Array": true
       }
     },
+    "@metamask/eth-trezor-keyring>@trezor/connect-web": {
+      "globals": {
+        "chrome": false,
+        "chrome.permissions.getAll": true,
+        "chrome.runtime.id": true,
+        "chrome.runtime.onConnect.addListener": true,
+        "chrome.tabs.create": true,
+        "chrome.tabs.get": true,
+        "chrome.tabs.query": true,
+        "chrome.tabs.remove": true,
+        "chrome.tabs.update": true,
+        "chrome.windows.create": true,
+        "chrome.windows.getCurrent": true
+      }
+    },
     "@popperjs/core": {
       "globals": {
         "devicePixelRatio": true
@@ -51,6 +66,11 @@
     "buffer": {
       "globals": {
         "SharedArrayBuffer": true
+      }
+    },
+    "debug": {
+      "globals": {
+        "document": false
       }
     },
     "eslint-plugin-react>array-includes>es-abstract": {
@@ -112,6 +132,11 @@
         "Float32Array": true,
         "Float64Array": true,
         "SharedArrayBuffer": true
+      }
+    },
+    "util>which-typed-array>for-each>is-callable": {
+      "globals": {
+        "document": false
       }
     }
   }

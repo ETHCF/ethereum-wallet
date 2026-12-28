@@ -1112,12 +1112,17 @@ export default class TransactionController extends EventEmitter {
       BigInt(stored.txParams.value ?? 0) === BigInt(txMeta.txParams.value ?? 0),
     );
     return this._withLatestEdit(txMeta.id, { sendMax }, async (isLatest) => {
-      let { securityAlerts } = stored;
+      let { securityAlerts, transactionCategory } = stored;
       if (
         stored.txParams.to !== txMeta.txParams.to ||
         stored.txParams.data !== txMeta.txParams.data
       ) {
-        securityAlerts = await this._getSecurityAlerts(txMeta.txParams);
+        // The category picks the confirmation page, so it has to follow an
+        // edit that turns a token transfer into an ETH send, or the reverse.
+        [securityAlerts, { transactionCategory }] = await Promise.all([
+          this._getSecurityAlerts(txMeta.txParams),
+          this._determineTransactionCategory(txMeta.txParams),
+        ]);
       }
       // The checks are async, so the transaction may have been approved since.
       const edited = this._editedTxMeta(txMeta);
@@ -1134,7 +1139,7 @@ export default class TransactionController extends EventEmitter {
       }
       this._checkFrameReplacement(edited);
       this.txStateManager.updateTx(
-        { ...edited, securityAlerts },
+        { ...edited, securityAlerts, transactionCategory },
         'confTx: user updated transaction',
       );
       // Fee edits do not change the balance-change preview.
@@ -1624,7 +1629,12 @@ export default class TransactionController extends EventEmitter {
     try {
       txHash = await this.query.sendRawTransaction(rawTx);
     } catch (error) {
-      if (error.message.toLowerCase().includes('known transaction')) {
+      // A node can accept the transaction and its answer still get lost. If it
+      // was then marked failed, the user could be led to pay twice.
+      if (
+        txUtils.isKnownTransactionError(error) ||
+        (await this._isTransactionOnNetwork(expectedHash))
+      ) {
         txHash = expectedHash;
       } else {
         throw error;
@@ -1642,6 +1652,23 @@ export default class TransactionController extends EventEmitter {
     this.setTxHash(txId, txHash);
 
     this.txStateManager.setTxStatusSubmitted(txId);
+  }
+
+  /**
+   * Whether the network has a transaction, pending or mined.
+   *
+   * @private
+   * @param {string} hash - The transaction's hash.
+   * @returns {Promise<boolean>} False if it does not, or that is unknown.
+   */
+  async _isTransactionOnNetwork(hash) {
+    try {
+      const transaction = await this.query.getTransactionByHash(hash);
+      return transaction?.hash?.toLowerCase() === hash.toLowerCase();
+    } catch (error) {
+      log.warn(error);
+      return false;
+    }
   }
 
   /**

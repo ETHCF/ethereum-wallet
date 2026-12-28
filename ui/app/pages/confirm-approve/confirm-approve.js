@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
+import { getValueFromWeiHex } from '../../helpers/utils/conversions.util';
 import {
   calcTokenAmount,
   getTokenToAddress,
@@ -38,12 +39,18 @@ export default function ConfirmApprove() {
   const domainMetadata = useSelector(getDomainMetadata);
 
   // currentNetworkTxList is capped, so a site can push a pending transaction
-  // out of it. Without the transaction there is no total to show, not a zero.
+  // out of it. Without the transaction there is no fee to show, not a zero.
   const transaction =
     unapprovedTxs[Number(paramsTransactionId) || transactionId];
-  const { ethTransactionTotal } = useSelector((state) =>
+  const { ethTransactionFee, hexTransactionAmount } = useSelector((state) =>
     transaction ? transactionFeeSelector(state, transaction) : {},
   );
+  // Not rounded, so that a small amount does not show as none.
+  const nativeAmount = getValueFromWeiHex({
+    value: hexTransactionAmount || '0x0',
+    fromCurrency: nativeCurrency,
+    toCurrency: nativeCurrency,
+  });
 
   const { tokensWithBalances } = useTokenTracker([{ address: tokenAddress }]);
   const tokenTrackerBalance = tokensWithBalances[0]?.balance || '';
@@ -128,7 +135,8 @@ export default function ConfirmApprove() {
           data={customData || data}
           toAddress={toAddress}
           nativeCurrency={nativeCurrency}
-          ethTransactionTotal={ethTransactionTotal}
+          ethTransactionFee={ethTransactionFee}
+          nativeAmount={nativeAmount}
         />
       }
       hideSenderToRecipient

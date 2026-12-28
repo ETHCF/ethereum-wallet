@@ -1700,6 +1700,13 @@
     "message": "This token call is not encoded the standard way. Contracts can read it differently from what is shown here, so it could move or approve more than it appears to. Do not continue unless you trust this site.",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "This also sends $1 of the network’s native currency to $2. Token transfers and approvals do not normally need that, and you may not get it back.",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "Also sends:"
+  },
   "alertUnlimitedApproval": {
     "message": "This lets $1 spend any amount of this token until you revoke it.",
     "description": "$1 is an address"

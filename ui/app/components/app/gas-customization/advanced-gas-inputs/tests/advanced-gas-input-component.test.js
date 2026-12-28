@@ -1,9 +1,10 @@
 import { fireEvent } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
+import configureMockStore from 'redux-mock-store';
 import sinon from 'sinon';
 
-import AdvancedTabContent from '..';
+import AdvancedGasInputs from '..';
 import { renderWithProvider } from '../../../../../../../test/lib/render-helpers';
 
 describe('Advanced Gas Inputs', function () {
@@ -11,7 +12,7 @@ describe('Advanced Gas Inputs', function () {
 
   const renderInputs = (extraProps = {}) =>
     renderWithProvider(
-      <AdvancedTabContent.WrappedComponent {...props} {...extraProps} />,
+      <AdvancedGasInputs.WrappedComponent {...props} {...extraProps} />,
       undefined,
       { t: (str) => str },
     );
@@ -79,6 +80,46 @@ describe('Advanced Gas Inputs', function () {
 
     assert.equal(props.updateCustomGasLimit.calledOnce, true);
     assert.equal(props.updateCustomGasLimit.calledWith(21000), true);
+  });
+
+  it('reports an edit at once, and drops it when unmounted', function () {
+    const onEditStart = sinon.spy();
+    const { container, unmount } = renderInputs({ onEditStart });
+
+    fireEvent.change(container.querySelectorAll('input')[0], {
+      target: { value: '1' },
+    });
+    fireEvent.change(container.querySelectorAll('input')[1], {
+      target: { value: '21000' },
+    });
+    assert.deepEqual(onEditStart.args, [['gasPrice'], ['gasLimit']]);
+
+    unmount();
+    clock.tick(500);
+    assert.equal(props.updateCustomGasPrice.callCount, 0);
+    assert.equal(props.updateCustomGasLimit.callCount, 0);
+  });
+
+  it('updates with prefixed hex, which the background requires', function () {
+    const { container } = renderWithProvider(
+      <AdvancedGasInputs
+        {...props}
+        customGasPrice="0x0"
+        customGasLimit="0x0"
+      />,
+      configureMockStore()({}),
+      { t: (str) => str },
+    );
+
+    fireEvent.change(container.querySelectorAll('input')[0], {
+      target: { value: '1' },
+    });
+    fireEvent.change(container.querySelectorAll('input')[1], {
+      target: { value: '21000' },
+    });
+    clock.tick(500);
+    assert.deepEqual(props.updateCustomGasPrice.args, [['0x3b9aca00']]);
+    assert.deepEqual(props.updateCustomGasLimit.args, [['0x5208']]);
   });
 
   it('errors when insufficientBalance under gas price and gas limit', function () {

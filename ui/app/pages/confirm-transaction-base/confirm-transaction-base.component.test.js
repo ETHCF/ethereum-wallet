@@ -39,6 +39,69 @@ describe('ConfirmTransactionBase', function () {
     );
   });
 
+  describe('inline gas edits', function () {
+    const customGas = { gasPrice: '0x1', gasLimit: '0x5208' };
+    const createComponent = (updateGasAndCalculate) => {
+      const component = new ConfirmTransactionBase({
+        customGas,
+        txData: { id: 7, txParams: {} },
+        updateGasAndCalculate,
+      });
+      component.setState = (state) => {
+        component.state = { ...component.state, ...state };
+      };
+      return component;
+    };
+
+    it('cannot be confirmed until the edit is saved', async function () {
+      let finish;
+      const update = sinon.stub().returns(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const component = createComponent(update);
+      assert.equal(component.getErrorKey().valid, true);
+      component.startGasEdit('gasPrice');
+      assert.equal(component.getErrorKey().valid, false);
+      const saving = component.saveGasEdit({ gasPrice: '0x2' });
+      assert.equal(component.getErrorKey().valid, false);
+      finish();
+      await saving;
+      assert.equal(component.getErrorKey().valid, true);
+      assert.deepEqual(update.args, [[{ ...customGas, gasPrice: '0x2' }]]);
+    });
+
+    it('saves edits of both fields together', async function () {
+      const update = sinon.stub().resolves();
+      const component = createComponent(update);
+      component.startGasEdit('gasPrice');
+      component.startGasEdit('gasLimit');
+      await component.saveGasEdit({ gasPrice: '0x2' });
+      assert.equal(component.getErrorKey().valid, false);
+      await component.saveGasEdit({ gasLimit: '0x6000' });
+      assert.equal(component.getErrorKey().valid, true);
+      assert.deepEqual(update.args, [
+        [{ gasPrice: '0x2', gasLimit: '0x6000' }],
+      ]);
+    });
+
+    it('shows a refused edit, and waits for a valid one', async function () {
+      const update = sinon.stub();
+      update.onFirstCall().rejects(new Error('Invalid gas'));
+      update.onSecondCall().resolves();
+      const component = createComponent(update);
+      component.startGasEdit('gasLimit');
+      await component.saveGasEdit({ gasLimit: '0x1.8' });
+      assert.equal(component.state.submitError, 'Invalid gas');
+      assert.equal(component.getErrorKey().valid, false);
+      component.startGasEdit('gasLimit');
+      await component.saveGasEdit({ gasLimit: '0x6000' });
+      assert.equal(component.state.submitError, null);
+      assert.equal(component.getErrorKey().valid, true);
+    });
+  });
+
   describe('the send form’s Max on a post-quantum account', function () {
     const txData = (overrides = {}) => ({
       id: 7,

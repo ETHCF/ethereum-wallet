@@ -106,6 +106,48 @@ describe('Security hardening', function () {
     );
   });
 
+  it('leaves nothing useful on the window that dependencies can reach', async function () {
+    if (process.env.SELENIUM_BROWSER !== 'chrome') {
+      this.skip();
+    }
+    await withFixtures(
+      { fixtures: 'personal-sign', title: this.test.title },
+      async ({ driver }) => {
+        await driver.findElement(By.id('password'));
+        // Not chrome: test builds keep it for the tests' own scripts.
+        const reachable = await driver.driver.executeScript(`
+          return ['XMLHttpRequest', 'caches', 'fetch', 'indexedDB',
+            'localStorage', 'open', 'parent'].filter(name => {
+            try {
+              return Boolean(document.defaultView[name]);
+            } catch {
+              return false;
+            }
+          });
+        `);
+        assert.deepEqual(reachable, []);
+
+        // An extension page in a frame would have a window of its own, intact.
+        const framed = await driver.driver.executeAsyncScript(`
+          const done = arguments[arguments.length - 1];
+          const frame = document.createElement('iframe');
+          frame.src = 'trezor-usb-permissions.html';
+          frame.onload = () => {
+            try {
+              done(typeof frame.contentWindow.chrome);
+            } catch {
+              done('blocked');
+            }
+          };
+          document.body.append(frame);
+        `);
+        assert.equal(framed, 'blocked');
+        // The browser reports the refused frame, as expected.
+        await driver.driver.manage().logs().get('browser');
+      },
+    );
+  });
+
   it('refuses eth_sign and offers no way to approve it', async function () {
     await withFixtures(
       { dapp: true, fixtures: 'personal-sign', title: this.test.title },

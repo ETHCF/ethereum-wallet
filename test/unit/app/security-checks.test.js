@@ -318,6 +318,36 @@ describe('On-device security checks', function () {
     });
   });
 
+  it('flags native currency sent along with a token call', async function () {
+    const check = async (data, value) =>
+      getTransactionAlerts({
+        txParams: { to: TOKEN, data, value },
+        ...makeContext(),
+      });
+    const calls = [
+      encode('095ea7b3', ['address', 'uint256'], [SPENDER, 1]),
+      encode('a22cb465', ['address', 'bool'], [SPENDER, true]),
+      encode('a9059cbb', ['address', 'uint256'], [FRIEND, 1]),
+    ];
+    for (const data of calls) {
+      const alert = (await check(data, '0x4563918244f40001')).find(
+        ({ id }) => id === 'alertTokenCallWithValue',
+      );
+      assert.equal(alert.severity, 'danger');
+      assert.equal(alert.args[0], '5.000000000000000001');
+      for (const value of ['0x0', undefined]) {
+        assert.ok(
+          !ids(await check(data, value)).includes('alertTokenCallWithValue'),
+        );
+      }
+    }
+    assert.ok(
+      !ids(await check('0xdeadbeef', '0x1')).includes(
+        'alertTokenCallWithValue',
+      ),
+    );
+  });
+
   describe('typed data', function () {
     const now = Date.UTC(2026, 9, 1);
     const soon = Math.floor(now / 1000) + 3600;
@@ -952,6 +982,16 @@ describe('On-device security checks', function () {
         }),
         { unreadable: true },
       );
+      for (const primaryType of ['OrderComponents', 'BulkOrder']) {
+        assert.deepEqual(
+          decodeOrders({
+            primaryType,
+            domain: SEAPORT_DOMAIN,
+            message: { note: 'Sign in' },
+          }),
+          { unreadable: true },
+        );
+      }
     });
   });
 

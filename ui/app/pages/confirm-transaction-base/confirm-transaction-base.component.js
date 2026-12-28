@@ -107,7 +107,47 @@ export default class ConfirmTransactionBase extends Component {
     submitting: false,
     submitError: null,
     alertsAcknowledged: false,
+    gasEditPending: false,
   };
+
+  // Inline gas edits the background has not accepted yet, by field; the value
+  // is undefined until the field's delayed update.
+  gasEdits = {};
+
+  startGasEdit(field) {
+    this.gasEdits = { ...this.gasEdits, [field]: undefined };
+    this.setState({ gasEditPending: true });
+  }
+
+  /**
+   * Saves an inline gas edit. Until every edit is saved the transaction cannot
+   * be confirmed, as it would be signed with the previous gas.
+   *
+   * @param {object} edit - The edited gasPrice or gasLimit, in hex.
+   */
+  async saveGasEdit(edit) {
+    const { customGas, updateGasAndCalculate } = this.props;
+    const edits = { ...this.gasEdits, ...edit };
+    this.gasEdits = edits;
+    if (Object.values(edits).includes(undefined)) {
+      // The other field's update is on its way, and saves both.
+      return;
+    }
+    let submitError = null;
+    try {
+      await updateGasAndCalculate({ ...customGas, ...edits });
+    } catch (error) {
+      submitError = error.message;
+    }
+    // Skip if there was another edit, or another transaction is shown.
+    if (this.gasEdits !== edits) {
+      return;
+    }
+    if (!submitError) {
+      this.gasEdits = {};
+    }
+    this.setState({ submitError, gasEditPending: Boolean(submitError) });
+  }
 
   alertAcknowledgement() {
     return getAlertAcknowledgement(
@@ -145,7 +185,12 @@ export default class ConfirmTransactionBase extends Component {
 
   componentDidUpdate(prevProps) {
     if (this.props.txData?.id !== prevProps.txData?.id) {
-      this.setState({ feeInputInvalid: false, alertsAcknowledged: false });
+      this.gasEdits = {};
+      this.setState({
+        feeInputInvalid: false,
+        alertsAcknowledged: false,
+        gasEditPending: false,
+      });
     }
     this.fitPostQuantumSendMax();
     const {
@@ -182,6 +227,7 @@ export default class ConfirmTransactionBase extends Component {
     const { txData } = this.props;
     if (
       this.state.feeInputInvalid ||
+      this.state.gasEditPending ||
       this.props.transactionMissing ||
       (txData?.postQuantum &&
         (txData.loadingDefaults || !txData.postQuantum.maxFee))
@@ -365,11 +411,13 @@ export default class ConfirmTransactionBase extends Component {
             )}
             {!feeMarket && notMainnetOrTest ? (
               <AdvancedGasInputs
-                updateCustomGasPrice={(newGasPrice) =>
-                  updateGasAndCalculate({ ...customGas, gasPrice: newGasPrice })
+                key={this.props.txData?.id}
+                onEditStart={(field) => this.startGasEdit(field)}
+                updateCustomGasPrice={(gasPrice) =>
+                  this.saveGasEdit({ gasPrice })
                 }
-                updateCustomGasLimit={(newGasLimit) =>
-                  updateGasAndCalculate({ ...customGas, gasLimit: newGasLimit })
+                updateCustomGasLimit={(gasLimit) =>
+                  this.saveGasEdit({ gasLimit })
                 }
                 customGasPrice={customGas.gasPrice}
                 customGasLimit={customGas.gasLimit}

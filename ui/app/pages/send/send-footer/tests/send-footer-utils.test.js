@@ -155,8 +155,8 @@ describe('send-footer utils', function () {
     it('sends a chosen gas price as a legacy transaction', function () {
       assert.equal(
         constructTxParams({
-          from: '0xfrom',
-          to: '0xto',
+          from: 'from',
+          to: 'to',
           amount: '0x1',
           gas: '0x5208',
           gasPrice: '0x2540be400',
@@ -169,8 +169,8 @@ describe('send-footer utils', function () {
     it('lets the wallet choose the fee type for an estimated gas price', function () {
       assert.equal(
         constructTxParams({
-          from: '0xfrom',
-          to: '0xto',
+          from: 'from',
+          to: 'to',
           amount: '0x1',
           gas: '0x5208',
           gasPrice: '0x2540be400',
@@ -260,6 +260,37 @@ describe('send-footer utils', function () {
           to: '0xmockTo',
         },
       });
+    });
+
+    it('drops the token transfer when switching to ETH', function () {
+      const update = (extra) =>
+        constructUpdatedTx({
+          amount: '1',
+          data: null,
+          editingTransactionId: '1',
+          from: 'from',
+          gas: '5208',
+          gasPrice: '1',
+          sendToken: null,
+          to: 'to',
+          unapprovedTxs: {
+            1: {
+              txParams: {
+                to: '0xtoken',
+                value: '0x0',
+                data: `${TOKEN_TRANSFER_FUNCTION_SIGNATURE}1234`,
+              },
+            },
+          },
+          ...extra,
+        }).txParams;
+      for (const gasPriceIsCustom of [false, true]) {
+        const txParams = update({ gasPriceIsCustom });
+        assert.equal(Object.hasOwn(txParams, 'data'), false);
+        assert.equal(txParams.to, '0xto');
+        assert.equal(txParams.value, '0x1');
+      }
+      assert.equal(update({ data: 'abcd' }).data, '0xabcd');
     });
 
     it('should have token property values if sendToken is truthy', function () {

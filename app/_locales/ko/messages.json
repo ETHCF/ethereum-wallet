@@ -1687,6 +1687,13 @@
     "message": "이 토큰 호출은 표준 방식으로 인코딩되지 않았습니다. 컨트랙트는 여기에 표시된 것과 다르게 해석할 수 있으므로, 보이는 것보다 더 많은 양을 이동하거나 승인할 수 있습니다. 이 사이트를 신뢰하지 않는다면 계속하지 마세요.",
     "description": "Shown when transaction data for a token transfer or approval is not standard ABI encoding"
   },
+  "alertTokenCallWithValue": {
+    "message": "이 거래는 네트워크의 기본 통화 $1도 $2(으)로 보냅니다. 토큰 전송과 승인에는 일반적으로 이런 송금이 필요하지 않으며, 돌려받지 못할 수 있습니다.",
+    "description": "$1 is an amount, $2 an address"
+  },
+  "alsoSendsWithColon": {
+    "message": "함께 전송:"
+  },
   "alertUnlimitedApproval": {
     "message": "이 권한은 $1에게 취소할 때까지 이 토큰을 얼마든지 사용할 수 있도록 허용합니다.",
     "description": "$1 is an address"

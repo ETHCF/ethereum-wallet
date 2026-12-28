@@ -4,6 +4,7 @@ const path = require('path');
 const TerserPlugin = require('terser-webpack-plugin');
 const webpack = require('webpack');
 
+const loadLavaMoatPolicy = require('./load-lavamoat-policy');
 const lockdownOptions = require('./lockdown-options');
 const RejectDependencyInlineLoadersPlugin = require('./reject-dependency-inline-loaders-plugin');
 
@@ -63,6 +64,55 @@ const nodeFallbacks = {
   zlib: false,
 };
 
+// A dependency allowed to use the document can reach the real window through
+// document.defaultView, and with it everything its policy denies, such as the
+// extension APIs. LavaMoat therefore removes every property of the real window
+// but these, once it has built the compartments. The manifest's frame-src stops
+// it from getting an intact window by framing one of the extension's own pages.
+const realGlobalExceptions = [
+  // lockdown-more.js, which runs outside the compartments
+  'harden',
+  // Popper
+  'Element',
+  'HTMLElement',
+  'ShadowRoot',
+  'addEventListener',
+  'devicePixelRatio',
+  'getComputedStyle',
+  'pageXOffset',
+  'pageYOffset',
+  'removeEventListener',
+  'visualViewport',
+  // React DOM
+  'HTMLIFrameElement',
+  'getSelection',
+  // React Router
+  'history',
+];
+// The e2e tests' own scripts, and WebDriver's, run on the real window.
+const testGlobalExceptions = [
+  /^cdc_/u,
+  'DOMRect',
+  'Date',
+  'Document',
+  'DocumentFragment',
+  'Function',
+  'HTMLFormElement',
+  'HTMLInputElement',
+  'Math',
+  'Node',
+  'RegExp',
+  'Window',
+  'chrome',
+  'getCleanAppState',
+  'innerHeight',
+  'innerWidth',
+  'navigator',
+  'performance',
+  'self',
+  'setTimeout',
+];
+
 /**
  * Webpack configurations for the extension's scripts. The extension bundles
  * load in the service worker and extension pages; the page scripts are
@@ -104,11 +154,16 @@ module.exports = function createWebpackConfigs({
     lockdownMore,
     entry,
   ];
-  const lavamoatPlugin = (name) =>
+  const lavamoatPlugin = (name, options = {}) =>
     new LavaMoatPlugin({
+      ...options,
       rootDir,
       // Relative to the working directory, which the build scripts set to rootDir.
       policyLocation: path.join('lavamoat', 'webpack', name),
+      // Not used to generate a policy.
+      policy: generatePolicy
+        ? undefined
+        : loadLavaMoatPolicy(path.join(rootDir, 'lavamoat', 'webpack', name)),
       generatePolicyOnly: generatePolicy,
       lockdown,
       readableResourceIds: true,
@@ -221,7 +276,19 @@ module.exports = function createWebpackConfigs({
     },
     plugins: [
       ...shared.plugins,
-      ...(lavamoat ? [lavamoatPlugin('extension')] : []),
+      ...(lavamoat
+        ? [
+            lavamoatPlugin('extension', {
+              scuttleGlobalThis: {
+                enabled: true,
+                exceptions: [
+                  ...realGlobalExceptions,
+                  ...(testing ? testGlobalExceptions : []),
+                ],
+              },
+            }),
+          ]
+        : []),
     ],
   };
 
@@ -259,7 +326,8 @@ module.exports = function createWebpackConfigs({
   };
 
   // The content script runs in the extension's isolated world, so it is
-  // sandboxed like the extension bundles.
+  // sandboxed like the extension bundles. None of its dependencies may use the
+  // document, so the real window needs no scuttling.
   const contentScript = {
     ...pageScripts,
     name: 'contentscript',

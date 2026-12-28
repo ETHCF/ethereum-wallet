@@ -10,6 +10,38 @@ export const MAX_TX_PAYLOAD_BYTES = 128 * 1024;
 // 32 bytes, the widest quantity a transaction can carry.
 const MAX_QUANTITY_LENGTH = 66;
 
+/**
+ * The text of an RPC error, in lower case. The fetch middleware wraps a node's
+ * error in a generic one, with the node's own message only under `data`.
+ *
+ * @param {Error} error - The error.
+ * @returns {string} The distinct messages, outermost first.
+ */
+export function rpcErrorText(error) {
+  const messages = [
+    error?.value?.message,
+    error?.message,
+    error?.data?.message,
+    error?.data?.error?.message,
+  ].filter((message) => typeof message === 'string');
+  return [...new Set(messages)].join(': ').toLowerCase();
+}
+
+/**
+ * Whether a node refused a transaction because it already has that very
+ * transaction, so it was sent.
+ *
+ * @param {Error} error - The error from eth_sendRawTransaction.
+ * @returns {boolean} Whether the node already has the transaction.
+ */
+export function isKnownTransactionError(error) {
+  // geth says "already known", and said "known transaction" before; an
+  // "unknown transaction type" is a refusal.
+  return /\bknown transaction|\balready ?known|\balready imported/u.test(
+    rpcErrorText(error),
+  );
+}
+
 const normalizers = {
   from: (from) => addHexPrefix(from),
   to: (to, lowerCase) =>

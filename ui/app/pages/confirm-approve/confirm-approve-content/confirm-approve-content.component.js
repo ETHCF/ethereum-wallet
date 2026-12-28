@@ -24,7 +24,8 @@ export default class ConfirmApproveContent extends Component {
     data: PropTypes.string,
     toAddress: PropTypes.string,
     nativeCurrency: PropTypes.string,
-    ethTransactionTotal: PropTypes.string,
+    ethTransactionFee: PropTypes.string,
+    nativeAmount: PropTypes.string,
   };
 
   state = {
@@ -71,7 +72,7 @@ export default class ConfirmApproveContent extends Component {
 
   renderTransactionDetailsContent() {
     const t = this.context;
-    const { nativeCurrency, ethTransactionTotal } = this.props;
+    const { nativeCurrency, ethTransactionFee } = this.props;
     return (
       <div className="confirm-approve-content__transaction-details-content">
         <div className="confirm-approve-content__small-text">
@@ -79,9 +80,7 @@ export default class ConfirmApproveContent extends Component {
         </div>
         <div className="confirm-approve-content__transaction-details-content__fee">
           <div className="confirm-approve-content__transaction-details-content__primary-fee">
-            {ethTransactionTotal
-              ? `${ethTransactionTotal} ${nativeCurrency}`
-              : ''}
+            {ethTransactionFee ? `${ethTransactionFee} ${nativeCurrency}` : ''}
           </div>
         </div>
       </div>
@@ -151,6 +150,8 @@ export default class ConfirmApproveContent extends Component {
       setCustomAmount,
       tokenBalance,
       toAddress,
+      nativeCurrency,
+      nativeAmount = '0',
     } = this.props;
     const { showFullTxDetails } = this.state;
 
@@ -193,6 +194,19 @@ export default class ConfirmApproveContent extends Component {
           >
             {`${formatApprovalAmount(customTokenAmount || tokenAmount, decimals, t)} ${tokenSymbol}`}
           </div>
+          {nativeAmount !== '0' && (
+            <>
+              <div className="confirm-approve-content__label">
+                {t('alsoSendsWithColon')}
+              </div>
+              <div
+                className="confirm-approve-content__medium-text"
+                data-testid="approve-native-amount"
+              >
+                {`${nativeAmount} ${nativeCurrency}`}
+              </div>
+            </>
+          )}
         </div>
         <div className="confirm-approve-content__edit-submission-button-container">
           <div

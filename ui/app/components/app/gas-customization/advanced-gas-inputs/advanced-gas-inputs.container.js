@@ -1,3 +1,4 @@
+import { addHexPrefix } from '@ethereumjs/util';
 import { connect } from 'react-redux';
 
 import {
@@ -38,9 +39,11 @@ const mergeProps = (stateProps, dispatchProps, ownProps) => {
     ...dispatchProps,
     customGasPrice: convertGasPriceForInputs(customGasPrice),
     customGasLimit: convertGasLimitForInputs(customGasLimit),
+    // The background refuses transaction quantities without the prefix.
     updateCustomGasPrice: (price) =>
-      updateCustomGasPrice(decGWEIToHexWEI(price)),
-    updateCustomGasLimit: (limit) => updateCustomGasLimit(decimalToHex(limit)),
+      updateCustomGasPrice(addHexPrefix(decGWEIToHexWEI(price))),
+    updateCustomGasLimit: (limit) =>
+      updateCustomGasLimit(addHexPrefix(decimalToHex(limit))),
   };
 };
 
