@@ -9,6 +9,10 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+// Loading the bundles scuttles the global object: LavaMoat makes globals such as
+// console and process inaccessible. Keep what is needed to report the result.
+const { console, process } = globalThis;
+
 const dir = path.resolve(
   process.argv[2] || path.join(__dirname, '..', 'dist', 'chrome'),
 );
