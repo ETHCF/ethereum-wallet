@@ -21,6 +21,11 @@ const BARS = [
   [83.0715, 228.1714, 9.0833],
 ];
 
+// Wide enough for the name in the app's monospace font, which the global `*`
+// font-family rule applies to the text. Anything past the viewBox is clipped.
+const VIEW_BOX_WIDTH = 226;
+const VIEW_BOX_HEIGHT = 42;
+
 /**
  * The horizontal ECF Wallet logo. Inline, unlike an <img>, so the name follows
  * the theme's text color and stays readable in dark mode.
@@ -35,9 +40,9 @@ const EcfWalletLogo = ({ height, className }) => {
   return (
     <svg
       height={height}
-      width={height && (height * 204) / 42}
+      width={height && (height * VIEW_BOX_WIDTH) / VIEW_BOX_HEIGHT}
       className={className}
-      viewBox="0 0 204 42"
+      viewBox={`0 0 ${VIEW_BOX_WIDTH} ${VIEW_BOX_HEIGHT}`}
       role="img"
       aria-label="ECF Wallet"
       xmlns="http://www.w3.org/2000/svg"
@@ -59,7 +64,7 @@ const EcfWalletLogo = ({ height, className }) => {
       <text
         x="54"
         y="30"
-        fontFamily="Arial, Helvetica, sans-serif"
+        fontFamily="'Courier New', Courier, monospace"
         fontSize="28"
         fontWeight="600"
         fill="var(--color-text-default)"
