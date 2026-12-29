@@ -30,7 +30,7 @@ for browser requirements and service-worker tests.
 Usage analytics and remote crash reporting have been removed from this build.
 See [the telemetry removal notes](docs/privacy.md) for scope and verification.
 
-- Install [Node.js](https://nodejs.org) version 24.21.0
+- Install [Node.js](https://nodejs.org) version 24.24.0
     - If you are using [nvm](https://github.com/creationix/nvm#installation) (recommended) running `nvm use` will automatically choose the right node version for you.
 - Install [Yarn](https://yarnpkg.com/en/docs/install)
 - Install dependencies: `yarn`
@@ -95,7 +95,7 @@ publish them (`development/build/static.js`): `ses/dist/lockdown.umd.min.js`,
 the `@trezor/connect-web` web-extension scripts, and the
 `@metamask/contract-metadata` token images.
 
-Requirements: Linux or macOS, Node.js 24.21.0 (pinned in `.nvmrc`), and
+Requirements: Linux or macOS, Node.js 24.24.0 (pinned in `.nvmrc`), and
 Yarn 1.22.22.
 
 ```bash

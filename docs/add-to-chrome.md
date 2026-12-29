@@ -7,7 +7,7 @@
 
 The `builds` folder contains ZIP archives, not an unpacked extension. Selecting
 `builds` or `dist` itself causes “Manifest file is missing or unreadable”.
-Alternatively, extract `builds/ecf-wallet-chrome-1.0.0.zip` into a separate folder
+Alternatively, extract `builds/ecf-wallet-chrome-<version>.zip` into a separate folder
 and select the extracted folder containing `manifest.json`.
 
 After rebuilding, click **Reload** on the extension's card. To inspect the

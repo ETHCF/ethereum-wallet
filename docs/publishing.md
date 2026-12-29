@@ -20,7 +20,7 @@ We try to ensure certain criteria are met before deploying:
 
 ## Incrementing the Version
 
-Bump the version by hand in a pull request: set `version` in `app/manifest/_base.json`.
+Bump the version by hand in a pull request: set `version` in both `app/manifest/_base.json` and `package.json`.
 
 ## Building
 
