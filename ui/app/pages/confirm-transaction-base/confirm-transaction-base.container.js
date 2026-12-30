@@ -23,7 +23,7 @@ import {
   getEcfWalletAccounts,
   transactionFeeSelector,
 } from '../../selectors';
-import { getNativeCurrency, getSendMaxModeState } from '../../selectors/send';
+import { getNativeCurrency, isSendMaxTransaction } from '../../selectors/send';
 import {
   cancelTx,
   cancelTxs,
@@ -61,7 +61,7 @@ const mapStateToProps = (state, ownProps) => {
     network,
     unapprovedTxs,
   } = ecfWallet;
-  const { tokenData, txData, tokenProps, nonce } = confirmTransaction;
+  const { tokenData, txData, nonce } = confirmTransaction;
   const {
     txParams = {},
     lastGasPrice,
@@ -132,7 +132,7 @@ const mapStateToProps = (state, ownProps) => {
 
   return {
     balance,
-    sendMaxModeOn: Boolean(state.ecfWallet.send && getSendMaxModeState(state)),
+    sendMaxModeOn: isSendMaxTransaction(state, fullTxData.id),
     fromAddress,
     fromName,
     toAddress,
@@ -146,7 +146,6 @@ const mapStateToProps = (state, ownProps) => {
     transactionMissing: !transaction.id,
     tokenData,
     methodData,
-    tokenProps,
     isTxReprice,
     transactionStatus,
     nonce,

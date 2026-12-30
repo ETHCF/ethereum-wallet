@@ -96,6 +96,20 @@ export function getSendMaxModeState(state) {
   return state.ecfWallet.send.maxModeOn;
 }
 
+/**
+ * Whether a transaction was made by the send form with Max on.
+ *
+ * @param {object} state - The Redux state.
+ * @param {number} [transactionId] - The transaction's id.
+ * @returns {boolean} Whether the form's Max applies to it.
+ */
+export function isSendMaxTransaction(state, transactionId) {
+  const { maxModeOn, maxTransactionId } = state.ecfWallet.send || {};
+  return Boolean(
+    maxModeOn && transactionId && maxTransactionId === String(transactionId),
+  );
+}
+
 export function getSendTo(state) {
   return state.ecfWallet.send.to;
 }

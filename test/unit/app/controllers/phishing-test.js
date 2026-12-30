@@ -93,6 +93,21 @@ describe('PhishingController', function () {
     assert.deepEqual(storage.writes, []);
   });
 
+  it('says when the saved list is in use, without waiting for a download', async function () {
+    const storage = fakeStorage({
+      [LIST_KEY]: list,
+      [META_KEY]: { etag: 'v1', nextCheck: 0 },
+    });
+    const controller = new PhishingController({
+      fetch: () => new Promise(() => undefined),
+      storage,
+      now: () => 1000,
+    });
+    assert.equal(controller.test('evil.test'), false);
+    await controller.loaded;
+    assert.equal(controller.test('evil.test'), true);
+  });
+
   it('does not download before the saved list has loaded', async function () {
     let finishLoading;
     const loading = new Promise((resolve) => {

@@ -861,6 +861,10 @@ export default class EcfWalletController extends EventEmitter {
       // txController
       cancelTransaction: nodeify(txController.cancelTransaction, txController),
       updateTransaction: nodeify(txController.updateTransaction, txController),
+      createSendTransaction: nodeify(
+        txController.createSendTransaction,
+        txController,
+      ),
       setPostQuantumSendMax: nodeify(
         txController.setPostQuantumSendMax,
         txController,

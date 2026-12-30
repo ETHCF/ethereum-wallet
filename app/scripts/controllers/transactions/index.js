@@ -293,6 +293,29 @@ export default class TransactionController extends EventEmitter {
     return defaulted;
   }
 
+  /**
+   * Adds a transaction from the wallet's own send form. Unlike a request
+   * through the provider, which answers only once the transaction is submitted,
+   * this gives its ID as soon as it is stored, so that the form can open that
+   * transaction rather than whichever is first in the queue.
+   *
+   * @param {object} txParams - The transaction parameters.
+   * @returns {Promise<number>} The new transaction's ID.
+   */
+  async createSendTransaction(txParams) {
+    const { txMeta, getCodeResponse } = await this._prepareTransaction(
+      txParams,
+      'ecf-wallet',
+    );
+    // Stores the transaction before it first waits.
+    this._addWalletTransaction(txMeta, getCodeResponse)
+      .then(({ id }) => this._simulateTransaction(id))
+      .catch((error) =>
+        log.warn('Unable to load the defaults of a new transaction', error),
+      );
+    return txMeta.id;
+  }
+
   async _prepareTransaction(txParams, origin) {
     // validate
     const normalizedTxParams = txUtils.normalizeTxParams(txParams);

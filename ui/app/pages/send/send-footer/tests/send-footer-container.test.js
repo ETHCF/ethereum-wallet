@@ -6,6 +6,7 @@ let mapDispatchToProps;
 
 const actionSpies = {
   addToAddressBook: sinon.spy(),
+  setMaxTransactionId: sinon.spy(),
   signTokenTx: sinon.spy(),
   signTx: sinon.spy(),
   updateTransaction: sinon.spy(),
@@ -117,8 +118,8 @@ describe('send-footer container', function () {
     });
 
     describe('update()', function () {
-      it('should dispatch an updateTransaction action', function () {
-        mapDispatchToPropsObject.update({
+      it('should dispatch an updateTransaction action', async function () {
+        const id = await mapDispatchToPropsObject.update({
           to: 'mockTo',
           amount: 'mockAmount',
           from: 'mockFrom',
@@ -129,7 +130,8 @@ describe('send-footer container', function () {
           sendToken: { address: 'mockAddress' },
           unapprovedTxs: 'mockUnapprovedTxs',
         });
-        assert(dispatchSpy.calledOnce);
+        assert.equal(id, 'mockEditingTransactionId');
+        assert(actionSpies.setMaxTransactionId.calledOnceWith(id));
         assert.deepEqual(utilsStubs.constructUpdatedTx.getCall(0).args[0], {
           data: undefined,
           to: 'mockTo',

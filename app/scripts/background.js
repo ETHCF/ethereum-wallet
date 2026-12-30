@@ -100,7 +100,10 @@ extension.runtime.onMessage.addListener((message, sender, respond) => {
     // A content script whose page did not get the provider. Only the
     // browser-reported sender is used, so a page can ask only about itself.
     initialized
-      .then(({ controller }) => controller.checkForPhishing(sender))
+      .then(async ({ controller }) => {
+        await controller.phishingController.loaded;
+        return controller.checkForPhishing(sender);
+      })
       .catch(log.error);
   }
 });
@@ -162,7 +165,12 @@ function queueConnection(port, handler) {
     disconnected = true;
   });
   initialized
-    .then((handlers) => {
+    .then(async (handlers) => {
+      // A site is checked only when it connects, so the saved phishing list
+      // must be loaded first. The wallet's own pages need not wait for it.
+      if (!isOwnExtensionPage(port.sender)) {
+        await handlers.controller.phishingController.loaded;
+      }
       if (!disconnected) {
         handlers[handler](port, stream);
       }

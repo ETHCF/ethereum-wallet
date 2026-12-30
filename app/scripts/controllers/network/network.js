@@ -25,8 +25,6 @@ import {
 } from './enums';
 import providerFromEngine from './provider-from-engine';
 
-const networks = { networkList: {} };
-
 const env = process.env.ECF_WALLET_ENV;
 const inTest = process.env.IN_TEST === 'true';
 
@@ -130,7 +128,14 @@ export default class NetworkController extends EventEmitter {
     if (!type) {
       return;
     }
-    this.networkStore.putState(networks.networkList[type]?.chainId || network);
+    // A custom network is identified by the chain ID it was saved with, which
+    // the lookup has checked, in the decimal form of a network ID. The same
+    // chain then has one ID, however the wallet reaches it.
+    const chainId =
+      type === 'rpc' && normalizeChainId(this.providerStore.getState().chainId);
+    this.networkStore.putState(
+      chainId ? String(parseInt(chainId, 16)) : network,
+    );
   }
 
   isNetworkLoading() {
@@ -334,19 +339,14 @@ export default class NetworkController extends EventEmitter {
   _configureStandardProvider({ rpcUrl, chainId, ticker, nickname }) {
     log.info('NetworkController - configureStandardProvider', rpcUrl);
     const networkClient = createJsonRpcClient({ rpcUrl });
-    // hack to add a 'rpc' network with chainId
-    networks.networkList.rpc = {
+    // setup networkConfig
+    this.networkConfig.putState({
+      network: chainId,
       chainId,
       rpcUrl,
       ticker: ticker || 'ETH',
       nickname,
-    };
-    // setup networkConfig
-    let settings = {
-      network: chainId,
-    };
-    settings = Object.assign(settings, networks.networkList.rpc);
-    this.networkConfig.putState(settings);
+    });
     this._setNetworkClient(networkClient);
   }
 

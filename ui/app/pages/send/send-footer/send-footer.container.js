@@ -22,6 +22,7 @@ import {
 import {
   addToAddressBook,
   clearSend,
+  setMaxTransactionId,
   signTokenTx,
   signTx,
   updateTransaction,
@@ -83,11 +84,11 @@ function mapDispatchToProps(dispatch) {
         to,
       });
 
-      sendToken
+      return sendToken
         ? dispatch(signTokenTx(sendToken.address, to, amount, txParams))
         : dispatch(signTx(txParams));
     },
-    update: ({
+    update: async ({
       amount,
       data,
       editingTransactionId,
@@ -112,7 +113,9 @@ function mapDispatchToProps(dispatch) {
         unapprovedTxs,
       });
 
-      return dispatch(updateTransaction(editingTx));
+      await dispatch(updateTransaction(editingTx));
+      dispatch(setMaxTransactionId(editingTransactionId));
+      return editingTransactionId;
     },
 
     addToAddressBookIfNew: (newAddress, toAccounts, nickname = '') => {

@@ -78,10 +78,14 @@ export default class PhishingController {
     this._detector = new PhishingDetector(DEFAULT_CONFIG);
     // Hostnames the user chose to visit despite the warning, for this session.
     this._safelist = new Set();
-    this.ready = this._load().then(() => {
+    // Settles once the saved list is in use. Until then only the bundled one
+    // is, so wait for this before deciding whether a site may connect. Unlike
+    // `ready`, it does not wait for a download.
+    this.loaded = this._load().then(() => {
       this._loaded = true;
-      return this.maybeUpdate();
+      return undefined;
     });
+    this.ready = this.loaded.then(() => this.maybeUpdate());
   }
 
   /**

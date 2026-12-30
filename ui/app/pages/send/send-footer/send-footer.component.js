@@ -1,3 +1,4 @@
+import log from 'loglevel';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
@@ -39,8 +40,15 @@ export default class SendFooter extends Component {
     navigate(mostRecentOverviewPage);
   }
 
+  submitting = false;
+
   async onSubmit(event) {
     event.preventDefault();
+    // A second click must not make a second transaction.
+    if (this.submitting) {
+      return;
+    }
+    this.submitting = true;
     const {
       addToAddressBookIfNew,
       amount,
@@ -60,36 +68,41 @@ export default class SendFooter extends Component {
       navigate,
     } = this.props;
 
-    await addToAddressBookIfNew(to, toAccounts, toNickname);
-    const promise = editingTransactionId
-      ? update({
-          amount,
-          data,
-          editingTransactionId,
-          from,
-          gas,
-          gasPrice,
-          gasPriceIsCustom,
-          sendToken,
-          to,
-          unapprovedTxs,
-        })
-      : sign({
-          data,
-          sendToken,
-          to,
-          amount,
-          from,
-          gas,
-          gasPrice,
-          gasPriceIsCustom,
-        });
-
-    // eslint-disable-next-line promise/catch-or-return -- deliberately not awaited, so onSubmit resolves before navigation
-    Promise.resolve(promise).then(() => {
-      navigate(CONFIRM_TRANSACTION_ROUTE);
-      return undefined;
-    });
+    try {
+      await addToAddressBookIfNew(to, toAccounts, toNickname);
+      const id = await (editingTransactionId
+        ? update({
+            amount,
+            data,
+            editingTransactionId,
+            from,
+            gas,
+            gasPrice,
+            gasPriceIsCustom,
+            sendToken,
+            to,
+            unapprovedTxs,
+          })
+        : sign({
+            data,
+            sendToken,
+            to,
+            amount,
+            from,
+            gas,
+            gasPrice,
+            gasPriceIsCustom,
+          }));
+      navigate(
+        id ? `${CONFIRM_TRANSACTION_ROUTE}/${id}` : CONFIRM_TRANSACTION_ROUTE,
+      );
+    } catch (error) {
+      // No transaction was made, so stay on the form instead of showing
+      // another one that is waiting for approval.
+      log.error(error);
+    } finally {
+      this.submitting = false;
+    }
   }
 
   formShouldBeDisabled() {

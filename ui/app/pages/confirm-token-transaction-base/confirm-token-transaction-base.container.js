@@ -60,14 +60,18 @@ const mapStateToProps = (state, ownProps) => {
  * @param {object} props - The component props.
  * @param {string} [props.tokenAddress] - The token contract.
  * @param {string} [props.tokenValue] - The amount in base units.
+ * @param {Function} [props.onEdit] - Opens the send form, given the
+ * transaction and its token. Not offered until the token's decimals are known:
+ * without them the form would read a typed amount as base units.
  * @returns {React.ReactElement} The confirmation.
  */
 function ConfirmTokenTransactionWithDetails({
   tokenAddress,
   tokenValue,
+  onEdit,
   ...props
 }) {
-  const { symbol, decimals, loading } = useTokenDetails(tokenAddress);
+  const { symbol, decimals, known, loading } = useTokenDetails(tokenAddress);
   const tokenAmount =
     tokenValue === undefined || loading
       ? ''
@@ -75,6 +79,15 @@ function ConfirmTokenTransactionWithDetails({
   return (
     <ConfirmTokenTransactionBase
       {...props}
+      onEdit={
+        onEdit && known
+          ? (transaction) =>
+              onEdit({
+                ...transaction,
+                token: { address: tokenAddress, symbol, decimals },
+              })
+          : undefined
+      }
       tokenAddress={tokenAddress}
       tokenAmount={tokenAmount}
       tokenSymbol={symbol}
@@ -85,6 +98,7 @@ function ConfirmTokenTransactionWithDetails({
 ConfirmTokenTransactionWithDetails.propTypes = {
   tokenAddress: PropTypes.string,
   tokenValue: PropTypes.string,
+  onEdit: PropTypes.func,
 };
 
 export default compose(

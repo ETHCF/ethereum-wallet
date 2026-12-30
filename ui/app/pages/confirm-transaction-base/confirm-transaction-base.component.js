@@ -57,7 +57,6 @@ export default class ConfirmTransactionBase extends Component {
     showRejectTransactionsConfirmationModal: PropTypes.func,
     toAddress: PropTypes.string,
     tokenData: PropTypes.object,
-    tokenProps: PropTypes.object,
     toName: PropTypes.string,
     toEns: PropTypes.string,
     toNickname: PropTypes.string,
@@ -484,9 +483,9 @@ export default class ConfirmTransactionBase extends Component {
   }
 
   handleEdit() {
-    const { txData, tokenData, tokenProps, onEdit } = this.props;
+    const { txData, tokenData, onEdit } = this.props;
 
-    onEdit({ txData, tokenData, tokenProps });
+    onEdit({ txData, tokenData });
   }
 
   handleCancelAll() {

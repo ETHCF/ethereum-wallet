@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams } from 'react-router-dom';
 
@@ -64,7 +64,16 @@ export default function ConfirmApprove() {
   const tokenAmount =
     tokenData && calcTokenAmount(tokenValue, decimals).toFixed();
 
-  const [customPermissionAmount, setCustomPermissionAmount] = useState('');
+  // Kept with its transaction's id, so that paging to another approval does not
+  // carry the limit over to it.
+  const currentId = String(paramsTransactionId || transactionId || '');
+  const [customPermission, setCustomPermission] = useState({});
+  const customPermissionAmount =
+    customPermission.id === currentId ? customPermission.amount : '';
+  const setCustomPermissionAmount = useCallback(
+    (amount) => setCustomPermission({ id: currentId, amount }),
+    [currentId],
+  );
 
   const previousTokenAmount = useRef(tokenAmount);
 
@@ -73,7 +82,7 @@ export default function ConfirmApprove() {
       setCustomPermissionAmount(tokenAmount);
     }
     previousTokenAmount.current = tokenAmount;
-  }, [customPermissionAmount, tokenAmount]);
+  }, [customPermissionAmount, setCustomPermissionAmount, tokenAmount]);
 
   const { origin } = transaction ?? {};
   const formattedOrigin = origin
@@ -87,9 +96,11 @@ export default function ConfirmApprove() {
   const tokenBalance = tokenTrackerBalance
     ? calcTokenAmount(tokenTrackerBalance, decimals).toFixed()
     : '';
-  const customData = customPermissionAmount
-    ? getCustomTxParamsData(data, { customPermissionAmount, decimals })
-    : null;
+  // Paging to another transaction clears this one's data before navigating.
+  const customData =
+    customPermissionAmount && data
+      ? getCustomTxParamsData(data, { customPermissionAmount, decimals })
+      : null;
 
   return (
     <ConfirmTransactionBase

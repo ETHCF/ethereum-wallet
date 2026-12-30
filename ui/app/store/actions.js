@@ -459,15 +459,35 @@ export function decryptMsgInline(decryptedMsgData) {
   };
 }
 
-export function signTx(txData) {
-  return (dispatch) => {
-    global.ethQuery.sendTransaction(txData, (err) => {
-      if (err) {
-        dispatch(displayWarning(err.message));
-      }
+/**
+ * Creates an ETH send from the send form.
+ *
+ * @param {object} txParams - The transaction params.
+ * @returns {Function} A thunk resolving to the new transaction's id, once the
+ * UI has the transaction. It rejects if none was created.
+ */
+export function signTx(txParams) {
+  return async (dispatch) => {
+    const id = await withLoadingAndWarning(dispatch, async () => {
+      const newId = await promisifiedBackground.createSendTransaction(txParams);
+      await forceUpdateEcfWalletState(dispatch);
+      return newId;
     });
-    dispatch(showConfTxPage());
+    dispatch(setMaxTransactionId(id));
+    dispatch(showConfTxPage({ id }));
+    return id;
   };
+}
+
+/**
+ * Records which transaction the send form made. The form's Max applies to that
+ * one only, not to others waiting for approval.
+ *
+ * @param {number|string} id - The transaction's id.
+ * @returns {object} The action.
+ */
+export function setMaxTransactionId(id) {
+  return updateSend({ maxTransactionId: String(id) });
 }
 
 export function setGasLimit(gasLimit) {

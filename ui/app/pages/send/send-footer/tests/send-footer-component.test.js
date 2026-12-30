@@ -183,6 +183,35 @@ describe('SendFooter Component', function () {
       });
     });
 
+    it('opens the transaction it made, and makes only one', async function () {
+      let finish;
+      const sign = sinon.stub().returns(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const screen = render({ editingTransactionId: null, sign });
+      fireEvent.click(submitButton(screen));
+      await waitFor(() => assert(sign.calledOnce));
+      fireEvent.click(submitButton(screen));
+      finish(42);
+      await waitFor(() => assert(navigateSpy.calledOnce));
+      assert.equal(
+        navigateSpy.getCall(0).args[0],
+        `${CONFIRM_TRANSACTION_ROUTE}/42`,
+      );
+      assert.equal(sign.callCount, 1);
+    });
+
+    it('stays on the form when no transaction was made', async function () {
+      const sign = sinon.stub().rejects(new Error('refused'));
+      const screen = render({ editingTransactionId: null, sign });
+      fireEvent.click(submitButton(screen));
+      await waitFor(() => assert(sign.calledOnce));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(navigateSpy.callCount, 0);
+    });
+
     it('should call navigate', async function () {
       const screen = render();
       fireEvent.click(submitButton(screen));

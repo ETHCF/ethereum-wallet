@@ -18,11 +18,8 @@ const mapStateToProps = (state) => {
 
 const mapDispatchToProps = (dispatch) => {
   return {
-    editTransaction: ({ txData, tokenData, tokenProps }) => {
-      const {
-        id,
-        txParams: { from, to: tokenAddress, gas: gasLimit, gasPrice } = {},
-      } = txData;
+    editTransaction: ({ txData, tokenData, token }) => {
+      const { id, txParams: { from, gas: gasLimit, gasPrice } = {} } = txData;
 
       const { params = [] } = tokenData;
       const { value: to } = params[0] || {};
@@ -44,10 +41,7 @@ const mapDispatchToProps = (dispatch) => {
           amount: tokenAmountInHex,
           errors: { to: null, amount: null },
           editingTransactionId: id && id.toString(),
-          token: {
-            ...tokenProps,
-            address: tokenAddress,
-          },
+          token,
         }),
       );
       dispatch(clearConfirmTransaction());

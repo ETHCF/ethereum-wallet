@@ -356,6 +356,25 @@ describe('Transaction Controller', function () {
       getPermittedAccounts.restore();
     });
 
+    it('gives the ID of a send before its defaults are known', async function () {
+      const addTxGasDefaults = sinon
+        .stub(txController, 'addTxGasDefaults')
+        .returns(new Promise(() => undefined));
+      try {
+        const id = await txController.createSendTransaction({
+          from: selectedAddress,
+          to: '0xc684832530fcbddae4b4230a47e991ddcec2831d',
+          value: '0x1',
+        });
+        const stored = txController.txStateManager.getTx(id);
+        assert.equal(stored.origin, 'ecf-wallet');
+        assert.equal(stored.txParams.value, '0x1');
+        assert.equal(stored.loadingDefaults, true);
+      } finally {
+        addTxGasDefaults.restore();
+      }
+    });
+
     describe('requests from a site', function () {
       const origin = 'https://site.example';
       const noCodeRecipient = '0xc684832530fcbddae4b4230a47e991ddcec2831d';

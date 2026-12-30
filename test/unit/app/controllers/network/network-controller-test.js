@@ -144,6 +144,18 @@ describe('NetworkController', function () {
       assert.notEqual(networkController.getNetworkState(), 'loading');
     });
 
+    it('gives a custom RPC the same network ID as the built-in network', async function () {
+      for (const chainId of ['0x1', '1']) {
+        networkController.providerStore.putState({
+          type: 'rpc',
+          rpcTarget: 'https://my-node.test',
+          chainId,
+        });
+        await lookup({ netVersion: '1', chainId: '0x1' });
+        assert.equal(networkController.getNetworkState(), '1');
+      }
+    });
+
     it('ties Localhost 8545 to the test chain', async function () {
       networkController.providerStore.putState({ type: 'localhost' });
       // A local fork of mainnet must not get transactions signed for mainnet.

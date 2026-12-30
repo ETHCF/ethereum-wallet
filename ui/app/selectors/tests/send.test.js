@@ -17,10 +17,33 @@ import {
   gasFeeIsInError,
   getTitleKey,
   isSendFormInError,
+  isSendMaxTransaction,
 } from '../send';
 import mockState from './send-selectors-test-data';
 
 describe('send selectors', function () {
+  describe('isSendMaxTransaction()', function () {
+    const withSend = (send) => ({ ecfWallet: { send } });
+
+    it('applies Max only to the transaction the form made', function () {
+      const state = withSend({ maxModeOn: true, maxTransactionId: '8' });
+      assert.equal(isSendMaxTransaction(state, 8), true);
+      // Another send that was already waiting for approval.
+      assert.equal(isSendMaxTransaction(state, 7), false);
+      assert.equal(isSendMaxTransaction(state, undefined), false);
+    });
+
+    it('applies Max to nothing when it is off or no transaction was made', function () {
+      const off = withSend({ maxModeOn: false, maxTransactionId: '8' });
+      assert.equal(isSendMaxTransaction(off, 8), false);
+      assert.equal(
+        isSendMaxTransaction(withSend({ maxModeOn: true }), 8),
+        false,
+      );
+      assert.equal(isSendMaxTransaction(withSend(undefined), 8), false);
+    });
+  });
+
   describe('accountsWithSendEtherInfoSelector()', function () {
     it('should return an array of account objects with name info from identities', function () {
       assert.deepEqual(accountsWithSendEtherInfoSelector(mockState), [

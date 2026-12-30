@@ -489,35 +489,37 @@ describe('Actions', function () {
   });
 
   describe('#signTx', function () {
-    let sendTransactionSpy;
+    let createSendTransaction;
 
     beforeEach(function () {
-      sendTransactionSpy = sinon.stub(global.ethQuery, 'sendTransaction');
+      createSendTransaction = sinon.stub(background, 'createSendTransaction');
     });
 
     afterEach(function () {
-      sendTransactionSpy.restore();
+      createSendTransaction.restore();
     });
 
-    it('calls sendTransaction in global ethQuery', function () {
+    it('records the transaction it created, and gives its id', async function () {
+      createSendTransaction.callsArgWith(1, null, 42);
       const store = mockStore();
-
-      store.dispatch(actions.signTx());
-      assert(sendTransactionSpy.calledOnce);
-    });
-
-    it('errors in when sendTransaction throws', function () {
-      const store = mockStore();
-      const expectedActions = [
-        { type: 'DISPLAY_WARNING', value: 'error' },
-        { type: 'SHOW_CONF_TX_PAGE', id: undefined },
-      ];
-      sendTransactionSpy.callsFake((_, callback) => {
-        callback(new Error('error'));
+      const id = await store.dispatch(actions.signTx({ value: '0x1' }));
+      assert.equal(id, 42);
+      assert.deepEqual(createSendTransaction.firstCall.args[0], {
+        value: '0x1',
       });
+      assert.deepEqual(store.getActions().slice(-2), [
+        { type: 'UPDATE_SEND', value: { maxTransactionId: '42' } },
+        { type: 'SHOW_CONF_TX_PAGE', id: 42 },
+      ]);
+    });
 
-      store.dispatch(actions.signTx());
-      assert.deepEqual(store.getActions(), expectedActions);
+    it('shows no confirmation when no transaction was created', async function () {
+      createSendTransaction.callsArgWith(1, new Error('error'));
+      const store = mockStore();
+      await assert.rejects(store.dispatch(actions.signTx({})), /error/u);
+      const types = store.getActions().map(({ type }) => type);
+      assert(types.includes('DISPLAY_WARNING'));
+      assert(!types.includes('SHOW_CONF_TX_PAGE'));
     });
   });
 
