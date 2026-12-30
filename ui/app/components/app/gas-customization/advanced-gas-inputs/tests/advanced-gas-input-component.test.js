@@ -82,6 +82,26 @@ describe('Advanced Gas Inputs', function () {
     assert.equal(props.updateCustomGasLimit.calledWith(21000), true);
   });
 
+  it('steps a typed value up and down by one', function () {
+    const { container } = renderInputs();
+    const [price, limit] = container.querySelectorAll('input');
+    const up = container.querySelectorAll('.fa-angle-up');
+    const down = container.querySelectorAll('.fa-angle-down');
+
+    fireEvent.change(price, { target: { value: '20' } });
+    fireEvent.click(up[0]);
+    assert.equal(price.value, '21');
+    fireEvent.change(limit, { target: { value: '21000' } });
+    fireEvent.click(up[1]);
+    fireEvent.click(down[1]);
+    fireEvent.click(down[1]);
+    assert.equal(limit.value, '20999');
+
+    clock.tick(500);
+    assert.deepEqual(props.updateCustomGasPrice.args, [[21]]);
+    assert.deepEqual(props.updateCustomGasLimit.args, [[20999]]);
+  });
+
   it('reports an edit at once, and drops it when unmounted', function () {
     const onEditStart = sinon.spy();
     const { container, unmount } = renderInputs({ onEditStart });

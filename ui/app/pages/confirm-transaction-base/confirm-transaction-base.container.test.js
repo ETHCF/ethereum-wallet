@@ -1,12 +1,14 @@
 import assert from 'assert';
 import proxyquire from 'proxyquire';
+import sinon from 'sinon';
 
-let mapStateToProps;
+let mapStateToProps, mergeProps;
 
 proxyquire('./confirm-transaction-base.container.js', {
   'react-redux': {
-    connect: (ms) => {
+    connect: (ms, _md, mp) => {
       mapStateToProps = ms;
+      mergeProps = mp;
       return () => ({});
     },
   },
@@ -52,5 +54,33 @@ describe('ConfirmTransactionBase container', function () {
       { params: { id: '7' } },
     );
     assert.equal(transactionMissing, false);
+  });
+
+  it('rejects only the transactions it counts, not other networks’', function () {
+    const pending = (id, ecfWalletNetworkId) => ({
+      id,
+      ecfWalletNetworkId,
+      txParams,
+    });
+    const stateProps = mapStateToProps(
+      stateWith({
+        7: pending(7, '1'),
+        8: pending(8, '1'),
+        9: pending(9, '11155111'),
+      }),
+      { params: { id: '7' } },
+    );
+    const cancelAllTransactions = sinon.spy();
+    mergeProps(
+      stateProps,
+      { cancelAllTransactions },
+      {},
+    ).cancelAllTransactions();
+
+    assert.equal(stateProps.unapprovedTxCount, 2);
+    assert.deepEqual(
+      cancelAllTransactions.firstCall.args[0].map(({ id }) => id),
+      [7, 8],
+    );
   });
 });

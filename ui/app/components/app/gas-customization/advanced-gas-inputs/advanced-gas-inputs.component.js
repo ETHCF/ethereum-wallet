@@ -160,7 +160,10 @@ export default class AdvancedGasInputs extends Component {
           >
             <div
               className="advanced-gas-inputs__gas-edit-row__input-arrows__i-wrap"
-              onClick={() => onChange({ target: { value: value + 1 } })}
+              onClick={() =>
+                // A typed value is a string, which `+` would append to.
+                onChange({ target: { value: Number(value) + 1 } })
+              }
             >
               <i className="fa fa-sm fa-angle-up" />
             </div>

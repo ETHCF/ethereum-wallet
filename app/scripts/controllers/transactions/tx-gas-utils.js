@@ -78,8 +78,10 @@ export default class TxGasUtil {
   addGasBuffer(initialGasLimitHex, blockGasLimitHex) {
     const initialGasLimitBn = hexToBn(initialGasLimitHex);
     const blockGasLimitBn = hexToBn(blockGasLimitHex);
-    const upperGasLimitBn = blockGasLimitBn.muln(0.9);
-    const bufferedGasLimitBn = initialGasLimitBn.muln(1.5);
+    // Not muln(0.9): BN supports only integers, and a fraction gives a wrong
+    // result once the number passes 2^26, as block gas limits do.
+    const upperGasLimitBn = BnMultiplyByFraction(blockGasLimitBn, 9, 10);
+    const bufferedGasLimitBn = BnMultiplyByFraction(initialGasLimitBn, 3, 2);
 
     // if initialGasLimit is above blockGasLimit, dont modify it
     if (initialGasLimitBn.gt(upperGasLimitBn)) {

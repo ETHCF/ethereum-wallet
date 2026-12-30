@@ -49,8 +49,25 @@ describe('txUtils', function () {
       const output = txUtils.addGasBuffer(inputHex, blockGasLimitHex);
       const inputBn = hexToBn(inputHex);
       const outputBn = hexToBn(output);
-      const expectedBn = inputBn.muln(1.5);
+      const expectedBn = inputBn.muln(3).divn(2);
       assert.ok(outputBn.eq(expectedBn), 'returns 1.5 the input value');
+    });
+
+    [
+      // [block gas limit, estimate, expected]
+      [68000000, 21000, 31500],
+      [68000000, 2000000, 3000000],
+      [68000000, 45000000, 61200000],
+      [200000000, 2000000, 3000000],
+      [200000000, 100000000, 150000000],
+    ].forEach(([blockLimit, estimate, expected]) => {
+      it(`buffers ${estimate} gas to ${expected} in a ${blockLimit} gas block`, function () {
+        const hex = (value) => `0x${value.toString(16)}`;
+        assert.equal(
+          Number(txUtils.addGasBuffer(hex(estimate), hex(blockLimit))),
+          expected,
+        );
+      });
     });
 
     it('uses original estimatedGas, when above block gas limit', function () {
@@ -73,7 +90,7 @@ describe('txUtils', function () {
       // dummy gas limit: 0x1e8480 (2 mil)
       const blockGasLimitHex = '0x1e8480';
       const blockGasLimitBn = hexToBn(blockGasLimitHex);
-      const ceilGasLimitBn = blockGasLimitBn.muln(0.9);
+      const ceilGasLimitBn = blockGasLimitBn.muln(9).divn(10);
       const output = txUtils.addGasBuffer(inputHex, blockGasLimitHex);
       const expectedHex = bnToHex(ceilGasLimitBn);
       assert.equal(

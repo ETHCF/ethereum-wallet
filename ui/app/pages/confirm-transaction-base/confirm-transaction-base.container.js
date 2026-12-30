@@ -150,7 +150,6 @@ const mapStateToProps = (state, ownProps) => {
     transactionStatus,
     nonce,
     assetImage,
-    unapprovedTxs,
     unapprovedTxCount,
     currentNetworkUnapprovedTxs,
     customGas: {
@@ -246,7 +245,7 @@ const getValidateEditGas = ({ balance, txData }) => {
 };
 
 const mergeProps = (stateProps, dispatchProps, ownProps) => {
-  const { balance, txData, unapprovedTxs } = stateProps;
+  const { balance, txData, currentNetworkUnapprovedTxs } = stateProps;
   const {
     cancelAllTransactions: dispatchCancelAllTransactions,
     showCustomizeGasModal: dispatchShowCustomizeGasModal,
@@ -267,7 +266,7 @@ const mergeProps = (stateProps, dispatchProps, ownProps) => {
         validate: validateEditGas,
       }),
     cancelAllTransactions: () =>
-      dispatchCancelAllTransactions(valuesFor(unapprovedTxs)),
+      dispatchCancelAllTransactions(valuesFor(currentNetworkUnapprovedTxs)),
     updateGasAndCalculate: (fees) => {
       const updatedTx = {
         ...txData,
