@@ -321,9 +321,10 @@ describe('Actions', function () {
         message: 'error',
       });
       assert.deepEqual(store.getActions(), [
+        { type: 'HIDE_FAILURE_NOTICE' },
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
       ]);
       addNewAccountStub.restore();
     });
@@ -447,9 +448,10 @@ describe('Actions', function () {
     it('throws if signPersonalMessage throws', async function () {
       const store = mockStore();
       const expectedActions = [
+        { type: 'HIDE_FAILURE_NOTICE' },
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
       ];
 
       signPersonalMessageSpy = sinon.stub(background, 'signPersonalMessage');
@@ -476,9 +478,10 @@ describe('Actions', function () {
         .callsArgWith(1, new Error('error'));
       const store = mockStore();
       const expectedActions = [
+        { type: 'HIDE_FAILURE_NOTICE' },
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
       ];
 
       await assert.rejects(async () => {
@@ -518,7 +521,7 @@ describe('Actions', function () {
       const store = mockStore();
       await assert.rejects(store.dispatch(actions.signTx({})), /error/u);
       const types = store.getActions().map(({ type }) => type);
-      assert(types.includes('DISPLAY_WARNING'));
+      assert(types.includes('SHOW_FAILURE_NOTICE'));
       assert(!types.includes('SHOW_CONF_TX_PAGE'));
     });
   });
@@ -690,29 +693,80 @@ describe('Actions', function () {
   });
 
   describe('#signTokenTx', function () {
-    it('sends a transfer call to the token contract', function () {
-      const sendTransaction = sinon
-        .stub(global.ethQuery, 'sendTransaction')
-        .callsArgWith(1, null, '0x');
-      const store = mockStore();
-      const token = '0x8d6b81208414189a58339873ab429b6c47ab92d3';
-      const recipient = '0xec1adf982415d2ef5ec55899b9bfb8bc0f29251b';
+    const token = '0x8d6b81208414189a58339873ab429b6c47ab92d3';
+    const recipient = '0xec1adf982415d2ef5ec55899b9bfb8bc0f29251b';
+    const from = '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc';
+    let createSendTransaction;
+
+    beforeEach(function () {
+      createSendTransaction = sinon.stub(background, 'createSendTransaction');
+    });
+
+    afterEach(function () {
+      createSendTransaction.restore();
+    });
+
+    const send = (store) =>
       store.dispatch(
-        actions.signTokenTx(token, recipient, 'a', {
-          from: '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc',
-          value: '0x0',
-        }),
+        actions.signTokenTx(token, recipient, 'a', { from, value: '0x0' }),
       );
-      assert(sendTransaction.calledOnce);
-      const [txParams] = sendTransaction.firstCall.args;
-      assert.equal(txParams.to, token);
-      assert.equal(txParams.from, '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc');
-      // transfer(address,uint256) with the recipient and an amount of 10
-      assert.equal(
-        txParams.data,
-        `0xa9059cbb000000000000000000000000${recipient.slice(2)}${'a'.padStart(64, '0')}`,
-      );
-      sendTransaction.restore();
+
+    it('creates a transfer call to the token contract, and gives its id', async function () {
+      createSendTransaction.callsArgWith(1, null, 43);
+      const store = mockStore();
+      assert.equal(await send(store), 43);
+      assert.deepEqual(createSendTransaction.firstCall.args[0], {
+        from,
+        value: '0x0',
+        to: token,
+        // transfer(address,uint256) with the recipient and an amount of 10
+        data: `0xa9059cbb000000000000000000000000${recipient.slice(2)}${'a'.padStart(64, '0')}`,
+      });
+      assert.deepEqual(store.getActions().at(-1), {
+        type: 'SHOW_CONF_TX_PAGE',
+        id: 43,
+      });
+    });
+
+    it('says why no transaction was created, and shows no confirmation', async function () {
+      createSendTransaction.callsArgWith(1, new Error('no funds'));
+      const store = mockStore();
+      await assert.rejects(send(store), /no funds/u);
+      assert.deepEqual(store.getActions().at(-1), {
+        type: 'SHOW_FAILURE_NOTICE',
+        value: 'no funds',
+      });
+    });
+  });
+
+  describe('failures of actions whose pages show no warning', function () {
+    const cases = {
+      cancelTransaction: () => actions.cancelTx({ id: 1 }),
+      cancelPersonalMessage: () => actions.cancelPersonalMsg({ id: 1 }),
+      signPersonalMessage: () => actions.signPersonalMsg({ ecfWalletId: 1 }),
+      createCancelTransaction: () => actions.createCancelTransaction(1),
+      createSpeedUpTransaction: () => actions.createSpeedUpTransaction(1),
+    };
+    Object.entries(cases).forEach(([method, action]) => {
+      it(`shows a notice when ${method} fails`, async function () {
+        const stub = sinon
+          .stub(background, method)
+          .callsFake((...args) => args.at(-1)(new Error('it broke')));
+        const store = mockStore();
+        try {
+          await assert.rejects(store.dispatch(action()), /it broke/u);
+        } finally {
+          stub.restore();
+        }
+        const notices = store
+          .getActions()
+          .filter(({ type }) => type.endsWith('FAILURE_NOTICE'));
+        // An earlier notice is cleared when the attempt starts.
+        assert.deepEqual(notices, [
+          { type: 'HIDE_FAILURE_NOTICE' },
+          { type: 'SHOW_FAILURE_NOTICE', value: 'it broke' },
+        ]);
+      });
     });
   });
 
@@ -845,8 +899,9 @@ describe('Actions', function () {
       const store = mockStore();
       const expectedActions = [
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
       ];
 
       await store.dispatch(actions.setSelectedAddress());
@@ -865,8 +920,9 @@ describe('Actions', function () {
       });
       const expectedActions = [
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
       ];
 
       await store.dispatch(actions.showAccountDetail());
@@ -879,9 +935,10 @@ describe('Actions', function () {
       sinon.stub(background, 'addToken').callsArgWith(4, new Error('error'));
       const store = mockStore();
       const expectedActions = [
+        { type: 'HIDE_FAILURE_NOTICE' },
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
       ];
 
       await assert.rejects(async () => {
@@ -896,9 +953,10 @@ describe('Actions', function () {
       sinon.stub(background, 'removeToken').callsArgWith(1, new Error('error'));
       const store = mockStore();
       const expectedActions = [
+        { type: 'HIDE_FAILURE_NOTICE' },
         { type: 'SHOW_LOADING_INDICATION', value: undefined },
         { type: 'HIDE_LOADING_INDICATION' },
-        { type: 'DISPLAY_WARNING', value: 'error' },
+        { type: 'SHOW_FAILURE_NOTICE', value: 'error' },
       ];
 
       await assert.rejects(async () => {
@@ -909,13 +967,17 @@ describe('Actions', function () {
   });
 
   describe('#setProviderType', function () {
-    it('displays warning when setProviderType throws', async function () {
+    it('says so when setProviderType throws', async function () {
       const store = mockStore({ ecfWallet: { provider: {} } });
       const setProviderTypeSpy = sinon
         .stub(background, 'setProviderType')
         .callsArgWith(1, new Error('error'));
       const expectedActions = [
-        { type: 'DISPLAY_WARNING', value: 'Had a problem changing networks!' },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        {
+          type: 'SHOW_FAILURE_NOTICE',
+          value: 'Had a problem changing networks!',
+        },
       ];
 
       await store.dispatch(actions.setProviderType());
@@ -925,13 +987,17 @@ describe('Actions', function () {
   });
 
   describe('#setRpcTarget', function () {
-    it('displays warning when setRpcTarget throws', async function () {
+    it('says so when setRpcTarget throws', async function () {
       sinon
         .stub(background, 'setCustomRpc')
         .callsArgWith(4, new Error('error'));
       const store = mockStore();
       const expectedActions = [
-        { type: 'DISPLAY_WARNING', value: 'Had a problem changing networks!' },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        {
+          type: 'SHOW_FAILURE_NOTICE',
+          value: 'Had a problem changing networks!',
+        },
       ];
 
       await store.dispatch(actions.setRpcTarget());
@@ -1178,7 +1244,11 @@ describe('Actions', function () {
 
       assert(delCustomRpcSpy.notCalled);
       assert.deepEqual(store.getActions(), [
-        { type: 'DISPLAY_WARNING', value: 'Had a problem changing networks!' },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        {
+          type: 'SHOW_FAILURE_NOTICE',
+          value: 'Had a problem changing networks!',
+        },
       ]);
     });
 
@@ -1199,7 +1269,13 @@ describe('Actions', function () {
 
       assert(updateAndSetCustomRpcStub.calledOnce);
       assert.deepEqual(store.getActions(), [
-        { type: 'DISPLAY_WARNING', value: 'Had a problem removing network!' },
+        // Once for adding the new network, once for removing the old.
+        { type: 'HIDE_FAILURE_NOTICE' },
+        { type: 'HIDE_FAILURE_NOTICE' },
+        {
+          type: 'SHOW_FAILURE_NOTICE',
+          value: 'Had a problem removing network!',
+        },
       ]);
     });
   });

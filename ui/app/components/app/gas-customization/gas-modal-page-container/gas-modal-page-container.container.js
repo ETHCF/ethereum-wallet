@@ -47,6 +47,7 @@ import {
   setGasLimit,
   setGasPrice,
   createSpeedUpTransaction,
+  showFailureNotice,
   hideSidebar,
   updateSend,
   updateSendAmount,
@@ -195,10 +196,15 @@ const mapDispatchToProps = (dispatch) => {
     updateConfirmTxGasAndCalculate: (gasLimit, gasPrice, updatedTx) => {
       updateCustomGasPrice(gasPrice);
       dispatch(setCustomGasLimit(addHexPrefix(gasLimit.toString(16))));
-      return dispatch(updateTransaction(updatedTx));
+      return dispatch(updateTransaction(updatedTx)).catch((error) =>
+        dispatch(showFailureNotice(error.message)),
+      );
     },
     createSpeedUpTransaction: (txId, gasPrice, gasLimit) => {
-      return dispatch(createSpeedUpTransaction(txId, gasPrice, gasLimit));
+      return dispatch(
+        createSpeedUpTransaction(txId, gasPrice, gasLimit),
+        // The action shows why it failed.
+      ).catch(() => undefined);
     },
     hideGasButtonGroup: () => dispatch(hideGasButtonGroup()),
     hideSidebar: () => dispatch(hideSidebar()),

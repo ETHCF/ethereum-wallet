@@ -21,6 +21,8 @@ export const UNLOCK_SUCCEEDED = 'UNLOCK_SUCCEEDED';
 export const LOCK_ECF_WALLET = 'LOCK_ECF_WALLET';
 // error handling
 export const DISPLAY_WARNING = 'DISPLAY_WARNING';
+export const SHOW_FAILURE_NOTICE = 'SHOW_FAILURE_NOTICE';
+export const HIDE_FAILURE_NOTICE = 'HIDE_FAILURE_NOTICE';
 export const HIDE_WARNING = 'HIDE_WARNING';
 // accounts screen
 export const SHOW_ACCOUNT_DETAIL = 'SHOW_ACCOUNT_DETAIL';

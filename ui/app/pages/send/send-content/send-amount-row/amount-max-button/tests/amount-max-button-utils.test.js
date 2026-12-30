@@ -15,6 +15,10 @@ describe('amount-max-button utils', function () {
       );
     });
 
+    it('is zero, not negative, when the balance does not cover the fee', function () {
+      assert.equal(calcMaxAmount({ balance: '0xff', gasTotal: '0x100' }), '0');
+    });
+
     it('should calculate the correct amount when a sendToken is defined', function () {
       assert.deepEqual(
         calcMaxAmount({

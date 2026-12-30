@@ -18,6 +18,7 @@ import {
   getSendEditingTransactionId,
   getSendHexData,
   getSendHexDataFeatureFlagState,
+  getSendMaxModeState,
   getSendFromObject,
   getSendTo,
   getSendToNickname,
@@ -26,6 +27,7 @@ import {
   getAddressBook,
 } from '../../selectors';
 import {
+  updateSendAmount,
   updateSendTo,
   updateSendTokenBalance,
   updateGasData,
@@ -49,6 +51,7 @@ function mapStateToProps(state) {
     gasPrice: getGasPrice(state),
     gasTotal: getGasTotal(state),
     hexData: getSendHexData(state),
+    maxModeOn: getSendMaxModeState(state),
     network: getCurrentNetwork(state),
     selectedAddress: getSelectedAddress(state),
     sendToken: getSendToken(state),
@@ -97,6 +100,7 @@ function mapDispatchToProps(dispatch) {
         }),
       );
     },
+    updateSendAmount: (amount) => dispatch(updateSendAmount(amount)),
     updateSendErrors: (newError) => dispatch(updateSendErrors(newError)),
     resetSendState: () => dispatch(resetSendState()),
     updateSendTo: (to, nickname) => dispatch(updateSendTo(to, nickname)),

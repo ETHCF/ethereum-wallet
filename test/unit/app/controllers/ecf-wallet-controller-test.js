@@ -484,6 +484,49 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('siteStateChanged', function () {
+    let changed;
+
+    beforeEach(function () {
+      changed = sinon.spy();
+      ecfWalletController.on('siteStateChanged', changed);
+    });
+
+    const setNetwork = (state) => {
+      sandbox
+        .stub(ecfWalletController, 'getProviderNetworkState')
+        .returns(state);
+      ecfWalletController._onStateUpdate({});
+      ecfWalletController.getProviderNetworkState.restore();
+    };
+
+    it('is reported for a change of chain, but not the first state or an outage', function () {
+      ecfWalletController.lastProviderNetworkState = undefined;
+      const mainnet = { chainId: '0x1', networkVersion: '1' };
+      setNetwork({ ...mainnet, isConnected: true });
+      setNetwork({ ...mainnet, isConnected: false });
+      setNetwork({ ...mainnet, isConnected: true });
+      assert.equal(changed.callCount, 0);
+      setNetwork({ chainId: '0x5', networkVersion: '5', isConnected: true });
+      assert.equal(changed.callCount, 1);
+    });
+
+    it('is reported for accounts of an origin with no connection', function () {
+      const isUnlocked = sandbox.stub(ecfWalletController, 'isUnlocked');
+      isUnlocked.returns(false);
+      ecfWalletController.notifyConnections('https://idle.test', {});
+      assert.equal(changed.callCount, 0);
+      isUnlocked.returns(true);
+      ecfWalletController.notifyConnections('https://idle.test', {});
+      assert.equal(changed.callCount, 1);
+    });
+
+    it('is reported when the wallet locks', async function () {
+      await ecfWalletController.setLocked();
+      assert.equal(changed.callCount, 1);
+    });
+  });
+
   describe('#getPendingNonce', function () {
     it('counts pending transactions and answers in hex', async function () {
       const address = '0xF231D46dD78806E1DD93442cf33C7671f8538748';

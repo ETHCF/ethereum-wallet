@@ -34,7 +34,13 @@ export default class CancelTransaction extends PureComponent {
 
     this.setState({ busy: true });
 
-    await createCancelTransaction();
+    try {
+      await createCancelTransaction();
+    } catch {
+      // The action shows why. Let the user try again.
+      this.setState({ busy: false });
+      return;
+    }
     this.setState({ busy: false }, () => hideModal());
   };
 

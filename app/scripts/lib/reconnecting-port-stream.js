@@ -23,7 +23,8 @@ const RELEASING_METHODS = new Set(['eth_unsubscribe', 'eth_uninstallFilter']);
  * the page had any, the provider is told it was disconnected and then, once
  * reconnected, that it is connected again: the EIP-1193 `disconnect` (code
  * 1013, try again) and `connect` events, on which libraries subscribe again.
- * Without any, an idle worker is left suspended until the page's next request.
+ * Without any, an idle worker is left suspended until the page's next request,
+ * or until the background reports a change: see wake-sites.js.
  */
 export default class ReconnectingPortStream extends Duplex {
   constructor(connect) {
@@ -132,6 +133,17 @@ export default class ReconnectingPortStream extends Duplex {
         params: { ...this.network, isConnected: false },
       },
     });
+    this.reconnect();
+  }
+
+  /**
+   * Connects to the background if not connected. The background then sends the
+   * current chain and accounts.
+   */
+  reconnect() {
+    if (this.destroyed) {
+      return;
+    }
     try {
       this.open();
     } catch (error) {

@@ -13,6 +13,7 @@ import AccountMenu from '../../components/app/account-menu';
 import Alerts from '../../components/app/alerts';
 import AppHeader from '../../components/app/app-header';
 import NetworkDropdown from '../../components/app/dropdowns/network-dropdown';
+import FailureNotice from '../../components/app/failure-notice';
 import LegalDocument from '../../components/app/legal-document';
 import { Modal } from '../../components/app/modals';
 import NetworkConnectionBanner from '../../components/app/network-connection-banner';
@@ -350,6 +351,7 @@ export default class Routes extends Component {
         }}
       >
         <Modal />
+        <FailureNotice />
         <Alert visible={this.props.alertOpen} msg={alertMessage} />
         {!this.hideAppHeader() && (
           <AppHeader

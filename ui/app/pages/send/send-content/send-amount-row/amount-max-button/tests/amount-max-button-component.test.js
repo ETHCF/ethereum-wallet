@@ -60,6 +60,37 @@ describe('AmountMaxButton Component', function () {
     });
   });
 
+  describe('while the amount is in error', function () {
+    const renderInError = (maxModeOn) => {
+      const props = {
+        balance: '0x1',
+        clearMaxAmount: sinon.spy(),
+        gasTotal: '0x2',
+        inError: true,
+        maxModeOn,
+        setAmountToMax: sinon.spy(),
+        setMaxModeTo: sinon.spy(),
+      };
+      const result = renderWithProvider(
+        <AmountMaxButton {...props} />,
+        undefined,
+        { t: (str) => str },
+      );
+      fireEvent.click(result.container.querySelector('.send-v2__amount-max'));
+      return props;
+    };
+
+    it('can be turned off', function () {
+      const { setMaxModeTo, clearMaxAmount } = renderInError(true);
+      assert.deepEqual(setMaxModeTo.args, [[false]]);
+      assert.equal(clearMaxAmount.firstCall.args[0].gasTotal, '0x2');
+    });
+
+    it('cannot be turned on', function () {
+      assert.equal(renderInError(false).setMaxModeTo.callCount, 0);
+    });
+  });
+
   describe('render', function () {
     it('should call setMaxModeTo and setMaxAmount when the checkbox is checked', function () {
       assert.equal(AmountMaxButton.prototype.setMaxAmount.callCount, 0);

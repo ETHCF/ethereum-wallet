@@ -8,6 +8,7 @@ import {
   GAS_LOADING_FINISHED,
   GAS_LOADING_STARTED,
   GO_HOME,
+  HIDE_FAILURE_NOTICE,
   HIDE_LOADING,
   HIDE_WARNING,
   LOCK_ECF_WALLET,
@@ -25,6 +26,7 @@ import {
   SHOW_ACCOUNT_DETAIL,
   SHOW_CONF_TX_PAGE,
   SHOW_LOADING,
+  SHOW_FAILURE_NOTICE,
   SHOW_SEND_TOKEN_PAGE,
   SIDEBAR_CLOSE,
   SIDEBAR_OPEN,
@@ -59,6 +61,8 @@ export default function reduceApp(state = {}, action) {
     isLoading: false,
     // Used to display error text
     warning: null,
+    // Why the last action failed, shown over any page
+    failureNotice: null,
     isMouseUser: false,
     gasIsLoading: false,
     defaultHdPaths: {
@@ -272,6 +276,12 @@ export default function reduceApp(state = {}, action) {
         warning: action.value,
         isLoading: false,
       };
+
+    case SHOW_FAILURE_NOTICE:
+      return { ...appState, failureNotice: action.value };
+
+    case HIDE_FAILURE_NOTICE:
+      return { ...appState, failureNotice: null };
 
     case HIDE_WARNING:
       return {

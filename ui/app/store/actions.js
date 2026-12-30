@@ -69,6 +69,50 @@ async function withLoadingAndWarning(dispatch, fn) {
   }
 }
 
+/**
+ * Runs `fn`, and if it fails shows why over whatever page is open, then
+ * rethrows. For actions started from pages that do not show `appState.warning`.
+ *
+ * @param {Function} dispatch - The redux dispatch function.
+ * @param {Function} fn - The work to do; it may return a promise.
+ * @param {string} [message] - What to show instead of the error's message.
+ * @returns {Promise<*>} Whatever `fn` returns.
+ */
+async function withFailureNotice(dispatch, fn, message) {
+  // An earlier failure says nothing about this attempt.
+  dispatch(hideFailureNotice());
+  try {
+    return await fn();
+  } catch (error) {
+    log.error(error);
+    dispatch(showFailureNotice(message ?? error.message));
+    throw error;
+  }
+}
+
+/**
+ * {@link withFailureNotice}, behind the loading overlay.
+ *
+ * @param {Function} dispatch - The redux dispatch function.
+ * @param {Function} fn - The work to do; it may return a promise.
+ * @returns {Promise<*>} Whatever `fn` returns.
+ */
+function withLoadingAndNotice(dispatch, fn) {
+  return withFailureNotice(dispatch, () => withLoading(dispatch, fn));
+}
+
+export function showFailureNotice(message) {
+  return {
+    type: actionConstants.SHOW_FAILURE_NOTICE,
+    // An empty message would leave the failure unexplained and unseen.
+    value: message || 'Something went wrong.',
+  };
+}
+
+export function hideFailureNotice() {
+  return { type: actionConstants.HIDE_FAILURE_NOTICE };
+}
+
 export function goHome() {
   return {
     type: actionConstants.GO_HOME,
@@ -328,7 +372,7 @@ export function addNewAccount() {
   return async (dispatch, getState) => {
     const oldIdentities = getState().ecfWallet.identities;
 
-    const { identities: newIdentities } = await withLoadingAndWarning(
+    const { identities: newIdentities } = await withLoadingAndNotice(
       dispatch,
       () => promisifiedBackground.addNewAccount(),
     );
@@ -399,7 +443,7 @@ export function unlockHardwareWalletAccount(index, deviceName, hdPath) {
 function approveMessage(backgroundMethod) {
   return (msgData) => async (dispatch) => {
     log.debug(`actions calling background.${backgroundMethod}`);
-    const newState = await withLoadingAndWarning(dispatch, () =>
+    const newState = await withLoadingAndNotice(dispatch, () =>
       promisifiedBackground[backgroundMethod](msgData),
     );
     dispatch(updateEcfWalletState(newState));
@@ -417,7 +461,7 @@ function approveMessage(backgroundMethod) {
  */
 function cancelMessage(backgroundMethod) {
   return (msgData) => async (dispatch) => {
-    const newState = await withLoading(dispatch, () =>
+    const newState = await withLoadingAndNotice(dispatch, () =>
       promisifiedBackground[backgroundMethod](msgData.id),
     );
     dispatch(updateEcfWalletState(newState));
@@ -460,7 +504,7 @@ export function decryptMsgInline(decryptedMsgData) {
 }
 
 /**
- * Creates an ETH send from the send form.
+ * Creates a transaction from the send form.
  *
  * @param {object} txParams - The transaction params.
  * @returns {Function} A thunk resolving to the new transaction's id, once the
@@ -468,7 +512,7 @@ export function decryptMsgInline(decryptedMsgData) {
  */
 export function signTx(txParams) {
   return async (dispatch) => {
-    const id = await withLoadingAndWarning(dispatch, async () => {
+    const id = await withLoadingAndNotice(dispatch, async () => {
       const newId = await promisifiedBackground.createSendTransaction(txParams);
       await forceUpdateEcfWalletState(dispatch);
       return newId;
@@ -700,24 +744,24 @@ export function updateSendEnsResolutionError(errorMessage) {
   };
 }
 
+/**
+ * Creates a token send from the send form.
+ *
+ * @param {string} tokenAddress - The token contract.
+ * @param {string} toAddress - The recipient.
+ * @param {string} amount - The amount in base units, as hex.
+ * @param {object} txData - The other transaction params.
+ * @returns {Function} A thunk; see {@link signTx}.
+ */
 export function signTokenTx(tokenAddress, toAddress, amount, txData) {
-  return (dispatch) => {
-    dispatch(showLoadingIndication());
-    pify(global.ethQuery)
-      .sendTransaction({
-        ...txData,
-        to: tokenAddress,
-        data: encodeCall('transfer(address,uint256)', [
-          toAddress,
-          ethUtil.addHexPrefix(amount),
-        ]),
-      })
-      .catch((err) => {
-        dispatch(hideLoadingIndication());
-        dispatch(displayWarning(err.message));
-      });
-    dispatch(showConfTxPage());
-  };
+  return signTx({
+    ...txData,
+    to: tokenAddress,
+    data: encodeCall('transfer(address,uint256)', [
+      toAddress,
+      ethUtil.addHexPrefix(amount),
+    ]),
+  });
 }
 
 /**
@@ -834,7 +878,7 @@ export function updateTransactionParams(id, txParams) {
 
 export function cancelTx(txData) {
   return async (dispatch) => {
-    await withLoading(dispatch, async () => {
+    await withLoadingAndNotice(dispatch, async () => {
       await promisifiedBackground.cancelTransaction(txData.id);
       await forceUpdateEcfWalletState(dispatch);
       dispatch(clearSend());
@@ -854,7 +898,7 @@ export function cancelTx(txData) {
 export function cancelTxs(txDataList) {
   return async (dispatch) => {
     const txIds = txDataList.map(({ id }) => id);
-    await withLoading(dispatch, async () => {
+    await withLoadingAndNotice(dispatch, async () => {
       await Promise.all(
         txIds.map((id) => promisifiedBackground.cancelTransaction(id)),
       );
@@ -964,10 +1008,11 @@ export function setSelectedAddress(address) {
     dispatch(showLoadingIndication());
     log.debug(`background.setSelectedAddress`);
     try {
-      await _setSelectedAddress(dispatch, address);
-    } catch (error) {
+      await withFailureNotice(dispatch, () =>
+        _setSelectedAddress(dispatch, address),
+      );
+    } catch {
       dispatch(hideLoadingIndication());
-      dispatch(displayWarning(error.message));
       return;
     }
     dispatch(hideLoadingIndication());
@@ -997,10 +1042,11 @@ export function showAccountDetail(address) {
       !currentTabIsConnectedToNextAddress;
 
     try {
-      await _setSelectedAddress(dispatch, address);
-    } catch (error) {
+      await withFailureNotice(dispatch, () =>
+        _setSelectedAddress(dispatch, address),
+      );
+    } catch {
       dispatch(hideLoadingIndication());
-      dispatch(displayWarning(error.message));
       return;
     }
     dispatch(hideLoadingIndication());
@@ -1047,7 +1093,7 @@ export function showConfTxPage({ id } = {}) {
 
 export function addToken(address, symbol, decimals, image) {
   return async (dispatch) => {
-    const tokens = await withLoadingAndWarning(dispatch, () =>
+    const tokens = await withLoadingAndNotice(dispatch, () =>
       promisifiedBackground.addToken(address, symbol, decimals, image),
     );
     dispatch(updateTokens(tokens));
@@ -1057,7 +1103,7 @@ export function addToken(address, symbol, decimals, image) {
 
 export function removeToken(address) {
   return async (dispatch) => {
-    const tokens = await withLoadingAndWarning(dispatch, () =>
+    const tokens = await withLoadingAndNotice(dispatch, () =>
       promisifiedBackground.removeToken(address),
     );
     dispatch(updateTokens(tokens));
@@ -1135,13 +1181,9 @@ export function clearPendingTokens() {
  * @returns {Promise<object>} The replacement transaction.
  */
 async function createReplacementTx(dispatch, backgroundMethod, ...args) {
-  let newState;
-  try {
-    newState = await promisifiedBackground[backgroundMethod](...args);
-  } catch (err) {
-    dispatch(displayWarning(err.message));
-    throw err;
-  }
+  const newState = await withFailureNotice(dispatch, () =>
+    promisifiedBackground[backgroundMethod](...args),
+  );
 
   const { currentNetworkTxList } = newState;
   // A pending frame replacement has its own confirmation. Another request
@@ -1191,10 +1233,12 @@ export function setProviderType(type) {
     log.debug(`background.setProviderType`, type);
 
     try {
-      await promisifiedBackground.setProviderType(type);
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem changing networks!'));
+      await withFailureNotice(
+        dispatch,
+        () => promisifiedBackground.setProviderType(type),
+        'Had a problem changing networks!',
+      );
+    } catch {
       return;
     }
     dispatch(setPreviousProvider(currentProviderType));
@@ -1230,17 +1274,20 @@ export function updateAndSetCustomRpc(
     );
 
     try {
-      await promisifiedBackground.updateAndSetCustomRpc(
-        newRpc,
-        chainId,
-        ticker,
-        nickname || newRpc,
-        rpcPrefs,
-        postQuantum,
+      await withFailureNotice(
+        dispatch,
+        () =>
+          promisifiedBackground.updateAndSetCustomRpc(
+            newRpc,
+            chainId,
+            ticker,
+            nickname || newRpc,
+            rpcPrefs,
+            postQuantum,
+          ),
+        'Had a problem changing networks!',
       );
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem changing networks!'));
+    } catch {
       return;
     }
 
@@ -1264,25 +1311,30 @@ export function editRpc(
     log.debug(`background.updateAndSetCustomRpc: ${newRpc}`);
     // Saved first, so that a network that cannot be saved is not lost.
     try {
-      await promisifiedBackground.updateAndSetCustomRpc(
-        newRpc,
-        chainId,
-        ticker,
-        nickname || newRpc,
-        rpcPrefs,
-        postQuantum,
+      await withFailureNotice(
+        dispatch,
+        () =>
+          promisifiedBackground.updateAndSetCustomRpc(
+            newRpc,
+            chainId,
+            ticker,
+            nickname || newRpc,
+            rpcPrefs,
+            postQuantum,
+          ),
+        'Had a problem changing networks!',
       );
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem changing networks!'));
+    } catch {
       return;
     }
 
     try {
-      await promisifiedBackground.delCustomRpc(oldRpc);
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem removing network!'));
+      await withFailureNotice(
+        dispatch,
+        () => promisifiedBackground.delCustomRpc(oldRpc),
+        'Had a problem removing network!',
+      );
+    } catch {
       return;
     }
 
@@ -1300,15 +1352,19 @@ export function setRpcTarget(newRpc, chainId, ticker = 'ETH', nickname) {
     );
 
     try {
-      await promisifiedBackground.setCustomRpc(
-        newRpc,
-        chainId,
-        ticker,
-        nickname || newRpc,
+      await withFailureNotice(
+        dispatch,
+        () =>
+          promisifiedBackground.setCustomRpc(
+            newRpc,
+            chainId,
+            ticker,
+            nickname || newRpc,
+          ),
+        'Had a problem changing networks!',
       );
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Had a problem changing networks!'));
+    } catch {
+      // The notice says so.
     }
   };
 }
@@ -1316,13 +1372,11 @@ export function setRpcTarget(newRpc, chainId, ticker = 'ETH', nickname) {
 export function delRpcTarget(oldRpc) {
   return async (dispatch) => {
     log.debug(`background.delCustomRpc: ${oldRpc}`);
-    try {
-      await promisifiedBackground.delCustomRpc(oldRpc);
-    } catch (err) {
-      log.error(err);
-      dispatch(displayWarning('Had a problem removing network!'));
-      throw err;
-    }
+    await withFailureNotice(
+      dispatch,
+      () => promisifiedBackground.delCustomRpc(oldRpc),
+      'Had a problem removing network!',
+    );
   };
 }
 
@@ -1333,21 +1387,20 @@ export function addToAddressBook(recipient, nickname = '', memo = '') {
   return async (dispatch, getState) => {
     const chainId = getState().ecfWallet.network;
 
-    let set;
-    try {
-      set = await promisifiedBackground.setAddressBook(
-        checksumAddress(recipient),
-        nickname,
-        chainId,
-        memo,
-      );
-    } catch (error) {
-      log.error(error);
-      dispatch(displayWarning('Address book failed to update'));
-      throw error;
-    }
+    const message = 'Address book failed to update';
+    const set = await withFailureNotice(
+      dispatch,
+      () =>
+        promisifiedBackground.setAddressBook(
+          checksumAddress(recipient),
+          nickname,
+          chainId,
+          memo,
+        ),
+      message,
+    );
     if (!set) {
-      dispatch(displayWarning('Address book failed to update'));
+      dispatch(showFailureNotice(message));
     }
   };
 }
@@ -1513,7 +1566,7 @@ export function changePassword(oldPassword, newPassword) {
 export function setAccountLabel(account, label) {
   return async (dispatch) => {
     log.debug(`background.setAccountLabel`);
-    await withLoadingAndWarning(dispatch, () =>
+    await withLoadingAndNotice(dispatch, () =>
       promisifiedBackground.setAccountLabel(account, label),
     );
     dispatch({

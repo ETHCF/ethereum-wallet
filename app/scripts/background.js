@@ -37,6 +37,7 @@ import Migrator from './lib/migrator';
 import readDisconnectError from './lib/read-disconnect-error';
 import restoreSession from './lib/restore-session';
 import SessionEncryptor from './lib/session-encryptor';
+import createSiteWaker from './lib/wake-sites';
 import connectLiveReload from './lib/worker-live-reload';
 import migrations from './migrations';
 import ExtensionPlatform from './platforms/extension';
@@ -358,6 +359,10 @@ async function setupController(initState, initLangCode) {
       controller.appStateController.store.getState(),
     ),
   });
+
+  // Only from here on: restoring the session unlocks the wallet, but changes
+  // nothing for sites, and must not wake every one each time a worker starts.
+  controller.on('siteStateChanged', createSiteWaker(extension.tabs));
 
   let lastDeadline;
   const scheduleAutoLock = (appState) => {

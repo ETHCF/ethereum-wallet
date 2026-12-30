@@ -104,6 +104,14 @@ describe('Manifest V3 dapp connections', function () {
     stream.destroy();
   });
 
+  it('does not reconnect once destroyed', function () {
+    const connect = sinon.stub().callsFake(createPort);
+    const stream = new ReconnectingPortStream(connect);
+    stream.destroy();
+    stream.reconnect();
+    assert.equal(connect.callCount, 1);
+  });
+
   it('does not hide unexpected connection failures', function () {
     const error = new Error('Unexpected connection failure');
     assert.throws(

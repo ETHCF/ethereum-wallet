@@ -227,7 +227,7 @@ describe('gas-modal-page-container container', function () {
     let mapDispatchToPropsObject;
 
     beforeEach(function () {
-      dispatchSpy = sinon.spy();
+      dispatchSpy = sinon.stub();
       mapDispatchToPropsObject = mapDispatchToProps(dispatchSpy);
     });
 
@@ -313,6 +313,7 @@ describe('gas-modal-page-container container', function () {
 
     describe('updateConfirmTxGasAndCalculate()', function () {
       it('should dispatch a updateGasAndCalculate action with the correct props', function () {
+        dispatchSpy.returns(Promise.resolve());
         mapDispatchToPropsObject.updateConfirmTxGasAndCalculate('ffff', 'aaaa');
         assert.equal(dispatchSpy.callCount, 3);
         assert(actionSpies.setGasPrice.calledOnce);

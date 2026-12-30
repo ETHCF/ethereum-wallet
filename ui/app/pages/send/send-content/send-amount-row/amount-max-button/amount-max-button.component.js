@@ -20,16 +20,13 @@ export default class AmountMaxButton extends Component {
 
   static contextType = I18nContext;
 
-  setMaxAmount() {
-    const { balance, gasTotal, sendToken, setAmountToMax, tokenBalance } =
-      this.props;
+  getAmountData() {
+    const { balance, gasTotal, sendToken, tokenBalance } = this.props;
+    return { balance, gasTotal, sendToken, tokenBalance };
+  }
 
-    setAmountToMax({
-      balance,
-      gasTotal,
-      sendToken,
-      tokenBalance,
-    });
+  setMaxAmount() {
+    this.props.setAmountToMax(this.getAmountData());
   }
 
   onMaxClick = () => {
@@ -37,7 +34,7 @@ export default class AmountMaxButton extends Component {
 
     if (maxModeOn) {
       setMaxModeTo(false);
-      clearMaxAmount();
+      clearMaxAmount(this.getAmountData());
     } else {
       setMaxModeTo(true);
       this.setMaxAmount();
@@ -46,17 +43,19 @@ export default class AmountMaxButton extends Component {
 
   render() {
     const { maxModeOn, buttonDataLoading, inError } = this.props;
+    // Max can always be turned off, or an error would lock the form: the
+    // amount cannot be edited while Max is on.
+    const disabled = !maxModeOn && (buttonDataLoading || inError);
 
     return (
       <div
         className="send-v2__amount-max"
-        onClick={buttonDataLoading || inError ? null : this.onMaxClick}
+        onClick={disabled ? null : this.onMaxClick}
       >
         <input type="checkbox" checked={maxModeOn} readOnly />
         <div
           className={classnames('send-v2__amount-max__button', {
-            'send-v2__amount-max__button__disabled':
-              buttonDataLoading || inError,
+            'send-v2__amount-max__button__disabled': disabled,
           })}
         >
           {this.context('max')}

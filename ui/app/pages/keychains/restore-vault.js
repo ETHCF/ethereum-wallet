@@ -1,3 +1,5 @@
+import { validateMnemonic } from '@metamask/scure-bip39';
+import { wordlist } from '@metamask/scure-bip39/dist/wordlists/english';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
@@ -31,6 +33,7 @@ class RestoreVaultPage extends Component {
     seedPhraseError: null,
     passwordError: null,
     confirmPasswordError: null,
+    restoreError: null,
   };
 
   parseSeedPhrase = (seedPhrase) =>
@@ -39,15 +42,17 @@ class RestoreVaultPage extends Component {
   handleSeedPhraseChange(seedPhrase) {
     let seedPhraseError = null;
 
-    const wordCount = this.parseSeedPhrase(seedPhrase).split(/\s/u).length;
-    if (
-      seedPhrase &&
-      (wordCount % 3 !== 0 || wordCount < 12 || wordCount > 24)
-    ) {
-      seedPhraseError = this.context('seedPhraseReq');
+    if (seedPhrase) {
+      const parsedSeedPhrase = this.parseSeedPhrase(seedPhrase);
+      const wordCount = parsedSeedPhrase.split(/\s/u).length;
+      if (wordCount % 3 !== 0 || wordCount < 12 || wordCount > 24) {
+        seedPhraseError = this.context('seedPhraseReq');
+      } else if (!validateMnemonic(parsedSeedPhrase, wordlist)) {
+        seedPhraseError = this.context('invalidSeedPhrase');
+      }
     }
 
-    this.setState({ seedPhrase, seedPhraseError });
+    this.setState({ seedPhrase, seedPhraseError, restoreError: null });
   }
 
   toggleShowSeedPhrase = () => {
@@ -83,19 +88,24 @@ class RestoreVaultPage extends Component {
     this.setState({ confirmPassword, confirmPasswordError });
   }
 
-  onClick = () => {
+  onClick = async () => {
     const { password, seedPhrase } = this.state;
     const { createNewVaultAndRestore, leaveImportSeedScreenState, navigate } =
       this.props;
 
+    this.setState({ restoreError: null });
     leaveImportSeedScreenState();
-    return createNewVaultAndRestore(
-      password,
-      this.parseSeedPhrase(seedPhrase),
-    ).then(() => {
-      navigate(DEFAULT_ROUTE);
-      return undefined;
-    });
+    try {
+      await createNewVaultAndRestore(
+        password,
+        this.parseSeedPhrase(seedPhrase),
+      );
+    } catch (error) {
+      // Kept apart from the field errors, which block another attempt.
+      this.setState({ restoreError: error.message });
+      return;
+    }
+    navigate(DEFAULT_ROUTE);
   };
 
   hasError() {
@@ -111,6 +121,7 @@ class RestoreVaultPage extends Component {
       seedPhraseError,
       passwordError,
       confirmPasswordError,
+      restoreError,
     } = this.state;
     const t = this.context;
     const { isLoading } = this.props;
@@ -216,6 +227,11 @@ class RestoreVaultPage extends Component {
               margin="normal"
               largeLabel
             />
+            {restoreError && (
+              <span className="error" role="alert">
+                {restoreError}
+              </span>
+            )}
             <Button
               type="first-time"
               className="first-time-flow__button"

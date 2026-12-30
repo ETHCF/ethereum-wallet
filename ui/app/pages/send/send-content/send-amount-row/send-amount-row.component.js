@@ -35,7 +35,8 @@ export default class SendAmountRow extends Component {
       this.updateGas(amount);
     }
 
-    if (prevGasTotal !== gasTotal) {
+    // With Max on, the send screen fits the amount to the new fee.
+    if (prevGasTotal !== gasTotal && !maxModeOn) {
       this.validateAmount(amount);
     }
   }

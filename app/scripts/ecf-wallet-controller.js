@@ -2451,8 +2451,13 @@ export default class EcfWalletController extends EventEmitter {
    * @param {any} payload - The event payload.
    */
   notifyConnections(origin, payload) {
+    if (!this.isUnlocked()) {
+      return;
+    }
+    // The origin's pages may be open without a connection.
+    this.emit('siteStateChanged');
     const connections = this.connections[origin];
-    if (!this.isUnlocked() || !connections) {
+    if (!connections) {
       return;
     }
 
@@ -2474,6 +2479,7 @@ export default class EcfWalletController extends EventEmitter {
     }
 
     this._forEachEngine((engine) => engine.emit('notification', payload));
+    this.emit('siteStateChanged');
   }
 
   /**
@@ -2509,6 +2515,7 @@ export default class EcfWalletController extends EventEmitter {
     );
     this._syncPostQuantumAccountsInBackground();
     this.emit('unlock');
+    this.emit('siteStateChanged');
   }
 
   /**
@@ -2520,6 +2527,7 @@ export default class EcfWalletController extends EventEmitter {
     this._forEachEngine((engine) =>
       this._notify(engine, NOTIFICATION_NAMES.accountsChanged, []),
     );
+    this.emit('siteStateChanged');
   }
 
   /**
@@ -2546,6 +2554,11 @@ export default class EcfWalletController extends EventEmitter {
     this._forEachEngine((engine) =>
       this._notify(engine, NOTIFICATION_NAMES.chainChanged, networkState),
     );
+    // Not for the first state after the background starts, which is no change,
+    // nor for the network going down and up.
+    if (last && last.chainId !== networkState.chainId) {
+      this.emit('siteStateChanged');
+    }
   }
 
   // handlers

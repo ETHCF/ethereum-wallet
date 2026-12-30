@@ -18,6 +18,7 @@ describe('Send Component', function () {
 
   const propsMethodSpies = {
     updateAndSetGasLimit: sinon.spy(),
+    updateSendAmount: sinon.spy(),
     updateSendErrors: sinon.spy(),
     updateSendTokenBalance: sinon.spy(),
     resetSendState: sinon.spy(),
@@ -63,6 +64,7 @@ describe('Send Component', function () {
     updateAndSetGasLimit: propsMethodSpies.updateAndSetGasLimit,
     updateSendEnsResolution: () => undefined,
     updateSendEnsResolutionError: () => undefined,
+    updateSendAmount: propsMethodSpies.updateSendAmount,
     updateSendErrors: propsMethodSpies.updateSendErrors,
     updateSendTo: () => undefined,
     updateSendTokenBalance: propsMethodSpies.updateSendTokenBalance,
@@ -217,6 +219,39 @@ describe('Send Component', function () {
           sendToken: mockSendToken,
         },
       );
+    });
+
+    describe('when the fee or balance changes', function () {
+      const before = {
+        amount: '0x90',
+        sendToken: null,
+        gasTotal: '0x10',
+        from: { address: 'mockAddress', balance: '0xa0' },
+      };
+      const after = {
+        ...before,
+        gasTotal: '0x20',
+        from: { address: 'mockAddress', balance: '0xa1' },
+      };
+
+      it('fits the amount to them while Max is on, and checks that amount', async function () {
+        const { rerender } = await renderMounted({
+          ...before,
+          maxModeOn: true,
+        });
+        rerender({ ...after, maxModeOn: true });
+        assert.deepEqual(propsMethodSpies.updateSendAmount.args, [['81']]);
+        assert.equal(
+          utilsMethodStubs.getAmountErrorObject.firstCall.args[0].amount,
+          '81',
+        );
+      });
+
+      it('leaves a typed amount alone', async function () {
+        const { rerender } = await renderMounted(before);
+        rerender(after);
+        assert.equal(propsMethodSpies.updateSendAmount.callCount, 0);
+      });
     });
 
     it('should not call getGasFeeErrorObject if doesAmountErrorRequireUpdate returns false', async function () {

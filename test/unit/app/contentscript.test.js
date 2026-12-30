@@ -4,6 +4,7 @@ import { Duplex } from 'readable-stream';
 import sinon from 'sinon';
 
 import { PHISHING_CHECK } from '../../../app/scripts/lib/phishing-warnings';
+import { SITE_STATE_CHANGED } from '../../../app/scripts/lib/wake-sites';
 import { flush } from '../../lib/page-globals';
 
 // Stands in for the window.postMessage transport to the inpage script.
@@ -29,6 +30,7 @@ class FakePageStream extends Duplex {
 
 function fakePort() {
   const messageListeners = [];
+  const disconnectListeners = [];
   return {
     posted: [],
     postMessage(message) {
@@ -38,14 +40,23 @@ function fakePort() {
       messageListeners.forEach((listener) => listener(message));
     },
     onMessage: { addListener: (listener) => messageListeners.push(listener) },
-    onDisconnect: { addListener: () => undefined },
+    onDisconnect: {
+      addListener: (listener) => disconnectListeners.push(listener),
+    },
+    // The background worker suspends.
+    stop: () => disconnectListeners.forEach((listener) => listener()),
     disconnect: () => undefined,
   };
 }
 
 function loadContentScript({ inject, sendMessage = sinon.stub().resolves() }) {
   const port = fakePort();
-  const runtime = { connect: sinon.stub().returns(port), sendMessage };
+  const onMessage = { addListener: sinon.spy() };
+  const runtime = {
+    connect: sinon.stub().returns(port),
+    onMessage,
+    sendMessage,
+  };
   proxyquire('../../../app/scripts/contentscript', {
     '@metamask/post-message-stream': {
       WindowPostMessageStream: FakePageStream,
@@ -96,6 +107,34 @@ describe('content script', function () {
         name: 'ecf-wallet-contentscript',
         target: 'ecf-wallet-inpage',
       });
+    });
+
+    it('reconnects when told of a change, only if disconnected', function () {
+      const { port, runtime } = loadContentScript({ inject: true });
+      const [receive] = runtime.onMessage.addListener.firstCall.args;
+      receive({ type: SITE_STATE_CHANGED });
+      assert.equal(runtime.connect.callCount, 1, 'still connected');
+
+      port.stop();
+      assert.equal(runtime.connect.callCount, 1, 'left idle');
+      receive({ type: 'something else' });
+      assert.equal(runtime.connect.callCount, 1);
+      receive({ type: SITE_STATE_CHANGED });
+      assert.equal(runtime.connect.callCount, 2);
+    });
+
+    it('reconnects when the page comes back from the back/forward cache', function () {
+      const { port, runtime } = loadContentScript({ inject: true });
+      port.stop();
+      const show = (persisted) => {
+        const event = new window.Event('pageshow');
+        event.persisted = persisted;
+        window.dispatchEvent(event);
+      };
+      show(false);
+      assert.equal(runtime.connect.callCount, 1);
+      show(true);
+      assert.equal(runtime.connect.callCount, 2);
     });
 
     it('forwards the provider channel in both directions', async function () {

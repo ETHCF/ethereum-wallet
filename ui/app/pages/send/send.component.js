@@ -10,6 +10,7 @@ import {
   getToErrorObject,
 } from './send-content/add-recipient/add-recipient';
 import EnsInput from './send-content/add-recipient/ens-input';
+import { calcMaxAmount } from './send-content/send-amount-row/amount-max-button/amount-max-button.utils';
 import SendFooter from './send-footer';
 import SendHeader from './send-header';
 import {
@@ -32,6 +33,7 @@ export default class SendTransactionScreen extends Component {
     gasTotal: PropTypes.string,
     hasHexData: PropTypes.bool,
     hexData: PropTypes.string,
+    maxModeOn: PropTypes.bool,
     navigate: PropTypes.func,
     network: PropTypes.string,
     resetSendState: PropTypes.func.isRequired,
@@ -46,6 +48,7 @@ export default class SendTransactionScreen extends Component {
     updateAndSetGasLimit: PropTypes.func.isRequired,
     updateSendEnsResolution: PropTypes.func.isRequired,
     updateSendEnsResolutionError: PropTypes.func.isRequired,
+    updateSendAmount: PropTypes.func,
     updateSendErrors: PropTypes.func.isRequired,
     updateSendTo: PropTypes.func.isRequired,
     updateSendTokenBalance: PropTypes.func.isRequired,
@@ -67,12 +70,13 @@ export default class SendTransactionScreen extends Component {
 
   componentDidUpdate(prevProps) {
     const {
-      amount,
       from: { address, balance },
       gasTotal,
+      maxModeOn,
       network,
       sendToken,
       tokenBalance,
+      updateSendAmount,
       updateSendErrors,
       updateSendTokenBalance,
       tokenContract,
@@ -82,6 +86,7 @@ export default class SendTransactionScreen extends Component {
       updateToNicknameIfNecessary,
     } = this.props;
 
+    let { amount } = this.props;
     let updateGas = false;
     const {
       from: { balance: prevBalance },
@@ -104,6 +109,11 @@ export default class SendTransactionScreen extends Component {
     });
 
     if (amountErrorRequiresUpdate) {
+      // Max follows the fee and the balance.
+      if (maxModeOn && gasTotal && balance && (!sendToken || tokenBalance)) {
+        amount = calcMaxAmount({ balance, gasTotal, sendToken, tokenBalance });
+        updateSendAmount(amount);
+      }
       const amountErrorObject = getAmountErrorObject({
         amount,
         balance,

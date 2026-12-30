@@ -23,6 +23,7 @@ import {
   addToAddressBook,
   clearSend,
   setMaxTransactionId,
+  showFailureNotice,
   signTokenTx,
   signTx,
   updateTransaction,
@@ -113,7 +114,12 @@ function mapDispatchToProps(dispatch) {
         unapprovedTxs,
       });
 
-      await dispatch(updateTransaction(editingTx));
+      try {
+        await dispatch(updateTransaction(editingTx));
+      } catch (error) {
+        dispatch(showFailureNotice(error.message));
+        throw error;
+      }
       dispatch(setMaxTransactionId(editingTransactionId));
       return editingTransactionId;
     },

@@ -10,6 +10,7 @@ import {
   getBasicGasEstimateLoadingStatus,
 } from '../../../../../selectors';
 import { updateSendAmount, setMaxModeTo } from '../../../../../store/actions';
+import { getAmountErrorObject } from '../../../send.utils';
 import AmountMaxButton from './amount-max-button.component';
 import { calcMaxAmount } from './amount-max-button.utils';
 
@@ -27,14 +28,17 @@ function mapStateToProps(state) {
 }
 
 function mapDispatchToProps(dispatch) {
+  const setAmount = (amount, amountDataObject) => {
+    dispatch(
+      updateSendErrors(getAmountErrorObject({ ...amountDataObject, amount })),
+    );
+    dispatch(updateSendAmount(amount));
+  };
+
   return {
-    setAmountToMax: (maxAmountDataObject) => {
-      dispatch(updateSendErrors({ amount: null }));
-      dispatch(updateSendAmount(calcMaxAmount(maxAmountDataObject)));
-    },
-    clearMaxAmount: () => {
-      dispatch(updateSendAmount('0'));
-    },
+    setAmountToMax: (maxAmountDataObject) =>
+      setAmount(calcMaxAmount(maxAmountDataObject), maxAmountDataObject),
+    clearMaxAmount: (amountDataObject) => setAmount('0', amountDataObject),
     setMaxModeTo: (bool) => dispatch(setMaxModeTo(bool)),
   };
 }

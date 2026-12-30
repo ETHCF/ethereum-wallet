@@ -44,4 +44,25 @@ describe('CancelTransaction Component', function () {
     fireEvent.click(getByText('nevermind'));
     assert.equal(hideModalSpy.callCount, 2);
   });
+
+  it('can be tried again after it fails', async function () {
+    const createCancelTransaction = sinon.stub().rejects(new Error('failed'));
+    const hideModal = sinon.spy();
+    const { getByText } = renderWithProvider(
+      <CancelTransaction
+        createCancelTransaction={createCancelTransaction}
+        hideModal={hideModal}
+        showTransactionConfirmedModal={() => undefined}
+        transactionStatus="submitted"
+      />,
+      configureMockStore([thunk])({
+        ecfWallet: { provider: { type: 'mainnet', ticker: 'ETH' } },
+      }),
+      { t },
+    );
+    fireEvent.click(getByText('yesLetsTry'));
+    assert.equal(getByText('yesLetsTry').disabled, true);
+    await waitFor(() => assert.equal(getByText('yesLetsTry').disabled, false));
+    assert.equal(hideModal.callCount, 0);
+  });
 });
