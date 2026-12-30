@@ -419,7 +419,10 @@ describe('Actions', function () {
     };
 
     beforeEach(function () {
-      ecfWalletController.newUnsignedPersonalMessage(msgParams, noop);
+      ecfWalletController.messageRequests.newUnsignedPersonalMessage(
+        msgParams,
+        noop,
+      );
       ecfWalletMsgs =
         ecfWalletController.personalMessageManager.getUnapprovedMsgs();
       personalMessages = ecfWalletController.personalMessageManager.messages;

@@ -1,3 +1,12 @@
+import {
+  TOKEN_METHOD_TRANSFER,
+  TOKEN_METHOD_APPROVE,
+  TOKEN_METHOD_TRANSFER_FROM,
+  SEND_ETHER_ACTION_KEY,
+  DEPLOY_CONTRACT_ACTION_KEY,
+  CONTRACT_INTERACTION_KEY,
+} from '../../../../app/scripts/controllers/transactions/enums';
+
 export const UNAPPROVED_STATUS = 'unapproved';
 export const REJECTED_STATUS = 'rejected';
 export const APPROVED_STATUS = 'approved';
@@ -19,9 +28,14 @@ export const PRIORITY_STATUS_HASH = {
   [CONFIRMED_STATUS]: true,
 };
 
-export const TOKEN_METHOD_TRANSFER = 'transfer';
-export const TOKEN_METHOD_APPROVE = 'approve';
-export const TOKEN_METHOD_TRANSFER_FROM = 'transferfrom';
+export {
+  TOKEN_METHOD_TRANSFER,
+  TOKEN_METHOD_APPROVE,
+  TOKEN_METHOD_TRANSFER_FROM,
+  SEND_ETHER_ACTION_KEY,
+  DEPLOY_CONTRACT_ACTION_KEY,
+  CONTRACT_INTERACTION_KEY,
+};
 
 export const TOKEN_CATEGORY_HASH = {
   [TOKEN_METHOD_APPROVE]: true,
@@ -29,15 +43,12 @@ export const TOKEN_CATEGORY_HASH = {
   [TOKEN_METHOD_TRANSFER_FROM]: true,
 };
 
-export const SEND_ETHER_ACTION_KEY = 'sentEther';
-export const DEPLOY_CONTRACT_ACTION_KEY = 'contractDeployment';
 export const APPROVE_ACTION_KEY = 'approve';
 export const SEND_TOKEN_ACTION_KEY = 'sentTokens';
 export const TRANSFER_FROM_ACTION_KEY = 'transferFrom';
 export const SIGNATURE_REQUEST_KEY = 'signatureRequest';
 export const DECRYPT_REQUEST_KEY = 'decryptRequest';
 export const ENCRYPTION_PUBLIC_KEY_REQUEST_KEY = 'encryptionPublicKeyRequest';
-export const CONTRACT_INTERACTION_KEY = 'contractInteraction';
 export const CANCEL_ATTEMPT_ACTION_KEY = 'cancelAttempt';
 
 // Transaction List Item Categories

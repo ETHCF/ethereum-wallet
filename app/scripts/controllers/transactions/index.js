@@ -5,22 +5,10 @@ import { ObservableStore } from '@metamask/obs-store';
 import { providerErrors, rpcErrors } from '@metamask/rpc-errors';
 import EventEmitter from '@metamask/safe-event-emitter';
 import { keccak_256 as keccak256 } from '@noble/hashes/sha3.js';
-import BN from 'bn.js';
-import abi from 'human-standard-token-abi';
-import { cloneDeep, isEqual, omit } from 'lodash';
+import { cloneDeep, isEqual } from 'lodash';
 import log from 'loglevel';
 import pify from 'pify';
 
-import { TRANSACTION_NO_CONTRACT_ERROR_KEY } from '../../../../ui/app/helpers/constants/error-keys';
-import {
-  TOKEN_METHOD_APPROVE,
-  TOKEN_METHOD_TRANSFER,
-  TOKEN_METHOD_TRANSFER_FROM,
-  SEND_ETHER_ACTION_KEY,
-  DEPLOY_CONTRACT_ACTION_KEY,
-  CONTRACT_INTERACTION_KEY,
-} from '../../../../ui/app/helpers/constants/transactions';
-import createMethodDecoder from '../../lib/abi-method-decoder';
 import cleanErrorStack from '../../lib/cleanErrorStack';
 import { callContract } from '../../lib/contract-call';
 import {
@@ -28,22 +16,18 @@ import {
   decodeCall,
   getTransactionAlerts,
 } from '../../lib/security-checks';
-import { createTransaction } from '../../lib/transaction-codec';
-import {
-  bumpFee,
-  isFeeMarketTransaction,
-  replacementFees,
-} from '../../lib/transaction-fees';
+import { isFeeMarketTransaction } from '../../lib/transaction-fees';
 import {
   SIMULATION_STATUS,
   createProviderRequest,
   simulateTransaction,
   simulationInputsChanged,
 } from '../../lib/transaction-simulation';
-import { bnToHex, hexToBn } from '../../lib/util';
 import {
-  TRANSACTION_TYPE_CANCEL,
-  TRANSACTION_TYPE_RETRY,
+  assertOnlyApprovalAmountChanged,
+  assertSameCounterparties,
+} from './edit-checks';
+import {
   TRANSACTION_TYPE_STANDARD,
   TRANSACTION_STATUS_UNAPPROVED,
   TRANSACTION_STATUS_APPROVED,
@@ -52,16 +36,14 @@ import {
 import * as txUtils from './lib/util';
 import PendingTransactionTracker from './pending-tx-tracker';
 import { POST_QUANTUM_STATUS, frameReceiptSucceeded } from './post-quantum';
+import determineTransactionCategory from './transaction-category';
+import TransactionDefaults from './transaction-defaults';
+import TransactionReplacements from './transaction-replacements';
+import TransactionSigner from './transaction-signer';
 import TxGasUtil from './tx-gas-utils';
 import TransactionStateManager from './tx-state-manager';
+import WalletRequests from './wallet-requests';
 
-const decodeTokenMethod = createMethodDecoder(abi);
-
-const SIMPLE_GAS_COST = '0x5208'; // Hex for 21000, cost of a simple send.
-// Priority fee estimate: median of the 20th-percentile tip over recent blocks,
-// matching upstream MetaMask's "medium" fee-history estimate.
-const FEE_HISTORY_BLOCKS = 5;
-const PRIORITY_FEE_PERCENTILE = 20;
 const MAX_MEMSTORE_TX_LIST_SIZE = 100; // Number of transactions (by unique nonces) to keep in memory
 
 /**
@@ -92,6 +74,14 @@ function applyFees(txParams, fees) {
  * gas calculations and safety buffering
  * <br>- nonceTracker
  * calculating nonces
+ * <br>- transactionDefaults
+ * suggesting fees and gas limits
+ * <br>- walletRequests
+ * transactions the wallet itself proposes
+ * <br>- replacements
+ * cancelling and speeding up transactions
+ * <br>- signer
+ * signing approved transactions
  *
  * @class
  * @param {object} opts - Controller options.
@@ -127,8 +117,6 @@ export default class TransactionController extends EventEmitter {
     // older run finishing late does not replace a newer one.
     this.simulationRuns = new Map();
     this.pendingEdits = new Map();
-    // Only the background holds the original proposal and signing callback.
-    this.walletRequests = new Map();
 
     this.memStore = new ObservableStore({});
     this.query = pify(new EthQuery(this.provider));
@@ -140,6 +128,7 @@ export default class TransactionController extends EventEmitter {
       txHistoryLimit: opts.txHistoryLimit,
       getNetwork: this.getNetwork.bind(this),
     });
+    this._createParts();
     this._onBootCleanUp();
 
     this.store = this.txStateManager.store;
@@ -164,10 +153,10 @@ export default class TransactionController extends EventEmitter {
     // memstore is computed from a few different stores
     this._updateMemstore();
     this.txStateManager.store.subscribe(() => this._updateMemstore());
-    this.preferencesStore.subscribe(() => this.checkWalletRequests());
+    this.preferencesStore.subscribe(() => this.walletRequests.check());
     this.networkStore.subscribe(() => {
       this.networkGeneration += 1;
-      this.checkWalletRequests();
+      this.walletRequests.check();
       // Nonce locks belong to one network's provider, so use a new tracker
       // for each network.
       this.nonceTracker = this._createNonceTracker();
@@ -182,6 +171,65 @@ export default class TransactionController extends EventEmitter {
     this._updatePendingTxsAfterFirstBlock().catch((error) =>
       log.warn('TransactionController - first pending check skipped', error),
     );
+  }
+
+  /**
+   * Creates the parts that handle one step of a transaction each. They are
+   * given functions rather than this controller, so what each one relies on
+   * is listed here.
+   */
+  _createParts() {
+    const { txStateManager } = this;
+    const getChainId = () => this.getChainId();
+    const getNetworkGeneration = () => this.networkGeneration;
+    const assertNetworkGeneration = (generation) =>
+      this.assertNetworkGeneration(generation);
+    const prepareTransaction = (txParams) =>
+      this._prepareTransaction(txParams, 'ecf-wallet');
+    const simulateTransaction = (txId) => this._simulateTransaction(txId);
+    const proposeTx = (txMeta) => {
+      this.addTx(txMeta);
+      this.emit('newUnapprovedTx', txMeta);
+    };
+
+    this.transactionDefaults = new TransactionDefaults({
+      provider: this.provider,
+      txGasUtil: this.txGasUtil,
+      getQuery: () => this.query,
+    });
+    this.walletRequests = new WalletRequests({
+      txStateManager,
+      getNetworkGeneration,
+      assertNetworkGeneration,
+      prepareTransaction,
+      addTxGasDefaults: (...args) => this.addTxGasDefaults(...args),
+      proposeTx,
+      simulateTransaction,
+    });
+    this.replacements = new TransactionReplacements({
+      txStateManager,
+      getChainId,
+      getNetworkGeneration,
+      assertNetworkGeneration,
+      prepareTransaction,
+      addPostQuantumEstimate: (txMeta) => this._addPostQuantumEstimate(txMeta),
+      addTx: (txMeta) => this.addTx(txMeta),
+      proposeTx,
+      approveTransaction: (txId) => this.approveTransaction(txId),
+      simulateTransaction,
+    });
+    this.signer = new TransactionSigner({
+      txStateManager,
+      walletRequests: this.walletRequests,
+      postQuantum: this.postQuantum,
+      signEthTx: (...args) => this.signEthTx(...args),
+      getChainId,
+      getNetworkGeneration,
+      assertNetworkGeneration,
+      getPostQuantumStatus: (address) => this._getPostQuantumStatus(address),
+      checkFrameReplacement: (txMeta) =>
+        this.replacements.checkFrameReplacement(txMeta),
+    });
   }
 
   /**
@@ -205,12 +253,14 @@ export default class TransactionController extends EventEmitter {
   /**
    * Adds a tx to the txlist
    *
-   * @param {object} txMeta - The transaction metadata to add.
+   * @param {object} newTxMeta - The transaction metadata to add.
+   * @returns {object} A copy of the stored txMeta.
    * @fires TransactionController#event:"${txMeta.id}:unapproved"
    */
-  addTx(txMeta) {
-    this.txStateManager.addTx(txMeta);
+  addTx(newTxMeta) {
+    const txMeta = this.txStateManager.addTx(newTxMeta);
     this.emit(`${txMeta.id}:unapproved`, txMeta);
+    return txMeta;
   }
 
   /**
@@ -286,11 +336,11 @@ export default class TransactionController extends EventEmitter {
     } else {
       defaulted = await this.addTxGasDefaults(txMeta, getCodeResponse);
       defaulted.loadingDefaults = false;
-      this.addTx(defaulted);
+      defaulted = this.addTx(defaulted);
       this.emit('newUnapprovedTx', defaulted);
     }
     this._simulateTransaction(defaulted.id);
-    return defaulted;
+    return this.txStateManager.getTx(defaulted.id) ?? defaulted;
   }
 
   /**
@@ -395,131 +445,7 @@ export default class TransactionController extends EventEmitter {
     return { txMeta, getCodeResponse };
   }
 
-  /**
-   * Proposes a transaction from the wallet itself (not a site) for the user
-   * to approve on the confirmation page, like one from the send form.
-   *
-   * @param {object} txParams - The transaction params.
-   * @param {object} [options] - Options.
-   * @param {string} [options.purpose] - Why the wallet proposes it, a message
-   * key the confirmation page shows.
-   * @param {Function} [options.assertCurrent] - Validates the migration context.
-   * @param {object} [options.delegation] - Delegation target and deferred signer.
-   * @returns {Promise<{txMeta: object, finished: Promise<object>}>} The stored
-   * txMeta, and a promise of it once submitted, which rejects if the user
-   * rejects it (with code 4001) or it fails.
-   */
-  async requestWalletTransaction(
-    txParams,
-    { purpose, assertCurrent, delegation } = {},
-  ) {
-    const { networkGeneration } = this;
-    const check = () => {
-      this.assertNetworkGeneration(networkGeneration);
-      assertCurrent?.();
-    };
-    check();
-    const { txMeta, getCodeResponse } = await this._prepareTransaction(
-      txParams,
-      'ecf-wallet',
-    );
-    check();
-    if (delegation) {
-      if (txMeta.postQuantum) {
-        throw new Error('The account has already migrated');
-      }
-      txMeta.delegation = {
-        address: delegation.address,
-        chainId: txParams.chainId,
-      };
-    }
-    txMeta.walletPurpose = purpose;
-    // No prompt (or orphaned draft) until defaults and the full quote exist.
-    await this.addTxGasDefaults(txMeta, getCodeResponse);
-    check();
-    txMeta.loadingDefaults = false;
-    const request = {
-      check,
-      delegation,
-      intent: cloneDeep(txMeta.txParams),
-    };
-    this.walletRequests.set(txMeta.id, request);
-    const finished = new Promise((resolve, reject) => {
-      const onFinished = (finishedTxMeta) => {
-        this.walletRequests.delete(txMeta.id);
-        if (finishedTxMeta.status === 'submitted') {
-          resolve(finishedTxMeta);
-        } else if (finishedTxMeta.status === 'rejected') {
-          reject(
-            providerErrors.userRejectedRequest('The transaction was rejected'),
-          );
-        } else {
-          reject(
-            new Error(
-              finishedTxMeta.err?.message ??
-                `The transaction was ${finishedTxMeta.status}`,
-            ),
-          );
-        }
-      };
-      request.onFinished = onFinished;
-      this.txStateManager.once(`${txMeta.id}:finished`, onFinished);
-    });
-    finished.catch(() => undefined);
-    try {
-      this.addTx(txMeta);
-      this.emit('newUnapprovedTx', txMeta);
-      // An ordinary self-call would simulate different code. Never send a
-      // signed delegation to an RPC for a preview.
-      if (!delegation) {
-        this._simulateTransaction(txMeta.id);
-      }
-    } catch (error) {
-      this.walletRequests.delete(txMeta.id);
-      this.txStateManager.removeListener(
-        `${txMeta.id}:finished`,
-        request.onFinished,
-      );
-      throw error;
-    }
-    return { txMeta, finished };
-  }
-
   /** Settle obsolete approval requests even if their network is now hidden. */
-  checkWalletRequests() {
-    for (const [id, request] of this.walletRequests) {
-      try {
-        request.check();
-      } catch (error) {
-        const tx = this.txStateManager
-          .getFullTxList()
-          .find((item) => item.id === id);
-        if (tx?.status === TRANSACTION_STATUS_UNAPPROVED) {
-          this.txStateManager.setTxStatusFailed(id, error);
-        }
-      }
-    }
-  }
-
-  _assertWalletIntent(txMeta) {
-    const request = this.walletRequests.get(txMeta.id);
-    const stored = this.txStateManager.getTx(txMeta.id);
-    if (!request && (stored?.walletPurpose || stored?.delegation)) {
-      throw new Error('The original migration request is no longer active');
-    }
-    if (!request && !stored?.frameReplacement) {
-      return;
-    }
-    request?.check();
-    const intent = request?.intent ?? stored.txParams;
-    const prices = ['gasPrice', 'maxFeePerGas', 'maxPriorityFeePerGas'];
-    if (!isEqual(omit(txMeta.txParams, prices), omit(intent, prices))) {
-      throw new Error(
-        'Only fee prices can be changed for this wallet proposal',
-      );
-    }
-  }
-
   /**
    * Adds the default fees and gas limit to the tx params
    *
@@ -529,11 +455,14 @@ export default class TransactionController extends EventEmitter {
    * @returns {Promise<object>} resolves with txMeta
    */
   async addTxGasDefaults(txMeta, getCodeResponse) {
-    const fees = await this._getDefaultFees(txMeta);
+    const fees = await this.transactionDefaults.getDefaultFees(txMeta);
     txMeta.txParams = applyFees({ ...txMeta.txParams }, fees);
     txUtils.validateTxParams(txMeta.txParams);
     const { gasLimit: defaultGasLimit, simulationFails } =
-      await this._getDefaultGasLimit(txMeta, getCodeResponse);
+      await this.transactionDefaults.getDefaultGasLimit(
+        txMeta,
+        getCodeResponse,
+      );
 
     // A stored transaction may have been edited while the lookups ran.
     // eslint-disable-next-line no-param-reassign
@@ -622,7 +551,7 @@ export default class TransactionController extends EventEmitter {
     if (
       !stored.postQuantum ||
       stored.loadingDefaults ||
-      this.walletRequests.has(txId) ||
+      this.walletRequests.get(txId) ||
       stored.walletPurpose ||
       stored.frameReplacement
     ) {
@@ -638,12 +567,16 @@ export default class TransactionController extends EventEmitter {
       if (!isLatest()) {
         return this._getUnapprovedTx(txId);
       }
-      this.txStateManager.updateTx(
-        txMeta,
+      const updated = this.txStateManager.modifyTx(
+        txId,
         'confTx: sends the whole balance less the post-quantum fee',
+        (current) => {
+          current.txParams = txMeta.txParams;
+          current.postQuantum = txMeta.postQuantum;
+        },
       );
       this._simulateTransaction(txId);
-      return txMeta;
+      return updated;
     });
   }
 
@@ -718,9 +651,16 @@ export default class TransactionController extends EventEmitter {
       defaulted = await this.addTxGasDefaults(txMeta, getCodeResponse);
     } catch (error) {
       log.warn(error);
+      // Not while another network is selected: its defaults load again once
+      // the user returns to it (see _loadInterruptedGasDefaults).
       const stored = this.txStateManager.getTx(txMeta.id);
-      stored.loadingDefaults = false;
-      this.txStateManager.updateTx(stored, 'Failed to calculate gas defaults.');
+      if (stored) {
+        stored.loadingDefaults = false;
+        this.txStateManager.updateTx(
+          stored,
+          'Failed to calculate gas defaults.',
+        );
+      }
       throw error;
     }
 
@@ -731,123 +671,6 @@ export default class TransactionController extends EventEmitter {
       'Added new unapproved transaction.',
     );
     return defaulted;
-  }
-
-  async _getDefaultFees({ txParams: params, origin, delegation }) {
-    const requestedType =
-      params.type === undefined ? undefined : Number(params.type);
-    // Normalization types an authorization list as 0x4, which is fee market.
-    const feeMarket = isFeeMarketTransaction(params);
-    // An explicit legacy envelope/price remains a supported choice. The send
-    // form's suggested legacy price is replaced by caps on London networks.
-    if (
-      !feeMarket &&
-      ([0, 1].includes(requestedType) ||
-        (params.gasPrice && origin !== 'ecf-wallet'))
-    ) {
-      return this._getLegacyFees(
-        params,
-        params.accessList && requestedType === undefined,
-      );
-    }
-    const block = await this.query.getBlockByNumber('latest', false);
-    if (!block || block.baseFeePerGas === undefined) {
-      if (feeMarket) {
-        throw new Error(
-          'The selected network does not support EIP-1559 transactions',
-        );
-      }
-      return this._getLegacyFees(params, params.accessList);
-    }
-    if ((requestedType === 4 || delegation) && !block.requestsHash) {
-      throw new Error('EIP-7702 requires a network with Prague support');
-    }
-    const baseFee = hexToBn(block.baseFeePerGas);
-    let priority = params.maxPriorityFeePerGas;
-    if (!priority) {
-      priority = await this._getSuggestedPriorityFee(baseFee);
-
-      // A dapp may supply just a cap, including a cap below the suggested tip.
-      if (params.maxFeePerGas) {
-        priority = bnToHex(
-          BN.min(hexToBn(priority), hexToBn(params.maxFeePerGas)),
-        );
-      }
-    }
-    return {
-      type: requestedType === 4 ? '0x4' : '0x2',
-      maxPriorityFeePerGas: priority,
-      maxFeePerGas:
-        params.maxFeePerGas || bnToHex(baseFee.muln(2).add(hexToBn(priority))),
-    };
-  }
-
-  /**
-   * Legacy fees: the requested gas price, or the node's suggestion.
-   *
-   * @param {object} params - The transaction params
-   * @param {boolean} accessListType - Whether to mark the envelope as type 0x1
-   * @returns {Promise<object>} The fee fields
-   */
-  async _getLegacyFees(params, accessListType) {
-    return {
-      gasPrice: params.gasPrice || (await this.query.gasPrice()),
-      ...(accessListType ? { type: '0x1' } : {}),
-    };
-  }
-
-  /**
-   * Suggests a priority fee from the node's own suggestion and the rewards paid
-   * in recent blocks, taking the higher of the two. Some public RPCs answer
-   * eth_maxPriorityFeePerGas with 0 even on networks where a tip is needed,
-   * so that answer is not trusted on its own.
-   *
-   * @param {BN} baseFee - The latest block's base fee
-   * @returns {Promise<string>} The suggested priority fee, as a hex quantity
-   */
-  async _getSuggestedPriorityFee(baseFee) {
-    const toBN = (hex) => {
-      txUtils.validateEnvelope({ maxPriorityFeePerGas: hex });
-      return hexToBn(hex);
-    };
-    const suggestions = await Promise.all([
-      this._sendRpc('eth_maxPriorityFeePerGas', [])
-        .then(toBN)
-        .catch(() => null),
-      this._sendRpc('eth_feeHistory', [
-        `0x${FEE_HISTORY_BLOCKS.toString(16)}`,
-        'latest',
-        [PRIORITY_FEE_PERCENTILE],
-      ])
-        .then(({ reward }) => {
-          const rewards = reward
-            .map(([value]) => toBN(value))
-            .sort((a, b) => a.cmp(b));
-          if (!rewards.length) {
-            throw new Error('No fee history');
-          }
-          return rewards[Math.floor(rewards.length / 2)];
-        })
-        .catch(() => null),
-    ]);
-    const valid = suggestions.filter(Boolean);
-    if (valid.length) {
-      return bnToHex(valid.reduce((a, b) => BN.max(a, b)));
-    }
-    const price = await this.query.gasPrice();
-    return bnToHex(BN.max(hexToBn(price).sub(baseFee), new BN(1000000000)));
-  }
-
-  _sendRpc(method, params) {
-    return new Promise((resolve, reject) =>
-      this.provider.sendAsync(
-        { id: Date.now(), jsonrpc: '2.0', method, params },
-        (error, response) =>
-          error || response.error
-            ? reject(error || new Error(response.error.message))
-            : resolve(response.result),
-      ),
-    );
   }
 
   _createNonceTracker() {
@@ -862,254 +685,68 @@ export default class TransactionController extends EventEmitter {
     });
   }
 
+  // The steps other controllers start, each handled by its own part.
+
   /**
-   * Gets default gas limit, or debug information about why gas estimate failed.
+   * Proposes a transaction from the wallet itself; see WalletRequests.
    *
-   * @param {object} txMeta - The txMeta object
-   * @param {string} [getCodeResponse] - The getCode result for the recipient, used for debugging purposes
-   * @returns {Promise<object>} Object containing the default gas limit, or the simulation failure object
+   * @param {object} txParams - The transaction params.
+   * @param {object} [options] - Options for WalletRequests.request.
+   * @returns {Promise<{txMeta: object, finished: Promise<object>}>} The stored
+   * txMeta, and a promise of it once submitted.
    */
-  async _getDefaultGasLimit(txMeta, getCodeResponse) {
-    if (txMeta.txParams.gas) {
-      return {};
-    } else if (
-      !txMeta.txParams.accessList &&
-      !txMeta.txParams.authorizationList &&
-      txMeta.txParams.to &&
-      txMeta.transactionCategory === SEND_ETHER_ACTION_KEY
-    ) {
-      // if there's data in the params, but there's no contract code, it's not a valid transaction
-      if (txMeta.txParams.data) {
-        const err = new Error(
-          'TxGasUtil - Trying to call a function on a non-contract address',
-        );
-        // set error key so ui can display localized error message
-        err.errorKey = TRANSACTION_NO_CONTRACT_ERROR_KEY;
+  async requestWalletTransaction(txParams, options) {
+    return this.walletRequests.request(txParams, options);
+  }
 
-        // set the response on the error so that we can see in logs what the actual response was
-        err.getCodeResponse = getCodeResponse;
-        throw err;
-      }
-
-      // A plain ETH send costs 21000 gas on most chains, but more where
-      // creating a new recipient costs state gas (EIP-8037, as on
-      // hegota-devnet-0), so ask the node. Exactly 21000 is kept unbuffered;
-      // if the node cannot estimate, 21000 is used as before.
-      const { blockGasLimit, estimatedGasHex, simulationFails } =
-        await this.txGasUtil.analyzeGasUsage(txMeta);
-      const estimated = parseInt(
-        ethUtil.stripHexPrefix(String(estimatedGasHex)),
-        16,
-      );
-      if (
-        simulationFails ||
-        !Number.isSafeInteger(estimated) ||
-        estimated <= parseInt(SIMPLE_GAS_COST, 16)
-      ) {
-        return { gasLimit: SIMPLE_GAS_COST };
-      }
-      return {
-        gasLimit: this.txGasUtil.addGasBuffer(
-          ethUtil.addHexPrefix(estimatedGasHex),
-          blockGasLimit,
-        ),
-      };
-    }
-
-    const { blockGasLimit, estimatedGasHex, simulationFails } =
-      await this.txGasUtil.analyzeGasUsage(txMeta);
-
-    // add additional gas buffer to our estimation for safety
-    const gasLimit = this.txGasUtil.addGasBuffer(
-      ethUtil.addHexPrefix(estimatedGasHex),
-      blockGasLimit,
-    );
-    return { gasLimit, simulationFails };
+  /** Settles the wallet's own proposals that no longer apply. */
+  checkWalletRequests() {
+    this.walletRequests.check();
   }
 
   /**
-   * Creates a cancellation for a previously submitted transaction. The
-   * new transaction contains the same nonce as the previous, is a basic ETH transfer of 0x value to
-   * the sender's address, and has a higher gasPrice than that of the previous transaction.
+   * Proposes or submits a cancellation; see TransactionReplacements.
    *
-   * @param {number} originalTxId - the id of the txMeta that you want to attempt to cancel
-   * @param {string} [customGasPrice] - the hex value to use for the cancel transaction
+   * @param {number} originalTxId - The id of the transaction to cancel.
+   * @param {string} [customGasPrice] - The gas price to use, in hex.
    * @returns {Promise<object>} Resolves with the cancel txMeta.
    */
   async createCancelTransaction(originalTxId, customGasPrice) {
-    return this._createReplacementTransaction(
+    return this.replacements.createCancelTransaction(
       originalTxId,
       customGasPrice,
-      TRANSACTION_TYPE_CANCEL,
-      (txParams) => ({
-        from: txParams.from,
-        to: txParams.from,
-        nonce: txParams.nonce,
-        gas: '0x5208',
-        value: '0x0',
-        ...(isFeeMarketTransaction(txParams) ? { type: '0x2' } : {}),
-      }),
     );
   }
 
   /**
-   * Creates a speed-up for a previously submitted transaction. The
-   * new transaction contains the same nonce as the previous. By default, the new transaction will use
-   * the same gas limit and a 10% higher gas price, though it is possible to set a custom value for
-   * each instead.
+   * Proposes or submits a speed-up; see TransactionReplacements.
    *
-   * @param {number} originalTxId - the id of the txMeta that you want to speed up
-   * @param {string} [customGasPrice] - The new custom gas price, in hex
-   * @param {string} [customGasLimit] - The new custom gas limt, in hex
+   * @param {number} originalTxId - The id of the transaction to speed up.
+   * @param {string} [customGasPrice] - The gas price to use, in hex.
+   * @param {string} [customGasLimit] - The gas limit to use, in hex.
    * @returns {Promise<object>} Resolves with the speed-up txMeta.
    */
   async createSpeedUpTransaction(originalTxId, customGasPrice, customGasLimit) {
-    return this._createReplacementTransaction(
+    return this.replacements.createSpeedUpTransaction(
       originalTxId,
       customGasPrice,
-      TRANSACTION_TYPE_RETRY,
-      (txParams) => ({
-        ...txParams,
-        ...(customGasLimit ? { gas: customGasLimit } : {}),
-      }),
+      customGasLimit,
     );
   }
 
   /**
-   * Creates a replacement with the same nonce and higher fees. Frame
-   * replacements require approval of the new total budget.
+   * Signs an approved transaction; see TransactionSigner.
    *
-   * @private
-   * @param {number} originalTxId - the id of the txMeta being replaced
-   * @param {string} [customGasPrice] - the new custom gas price, in hex
-   * @param {string} type - the replacement transaction type
-   * @param {Function} getTxParams - builds the replacement txParams, without
-   * fees, from the original txParams
-   * @returns {Promise<object>} Resolves with the replacement txMeta.
+   * @param {number} txId - The transaction's id.
+   * @param {object} [request] - Wallet request under the nonce lock.
+   * @returns {Promise<string>} The raw transaction.
    */
-  async _createReplacementTransaction(
-    originalTxId,
-    customGasPrice,
-    type,
-    getTxParams,
-  ) {
-    const originalTxMeta = this.txStateManager.getTx(originalTxId);
-    const { txParams } = originalTxMeta;
-    if (originalTxMeta.walletPurpose) {
-      throw new Error('A migration transaction cannot be replaced');
-    }
-    if (originalTxMeta.postQuantum) {
-      return this._proposeFrameReplacement(originalTxMeta, type, {
-        ...getTxParams(txParams),
-        ...replacementFees(txParams, customGasPrice),
-      });
-    }
-
-    const newTxMeta = this.txStateManager.generateTxMeta({
-      txParams: {
-        ...getTxParams(txParams),
-        ...replacementFees(txParams, customGasPrice),
-      },
-      lastGasPrice: txParams.gasPrice,
-      origin: originalTxMeta.origin,
-      signingChainId: originalTxMeta.signingChainId,
-      loadingDefaults: false,
-      status: TRANSACTION_STATUS_APPROVED,
-      type,
-    });
-
-    this.addTx(newTxMeta);
-    await this.approveTransaction(newTxMeta.id);
-    return newTxMeta;
+  async signTransaction(txId, request) {
+    return this.signer.signTransaction(txId, request);
   }
 
-  // A cancellation can be much smaller than the original frame transaction.
-  // Raise the price enough to bump the aggregate fee, then show that exact
-  // budget for approval instead of using the legacy auto-submit path.
-  async _proposeFrameReplacement(original, type, params) {
-    const { networkGeneration } = this;
-    if (
-      original.status !== 'submitted' ||
-      original.signingChainId !== this.getChainId() ||
-      !original.postQuantum.maxFee
-    ) {
-      throw new Error(
-        'Only a pending frame transaction on this network can be replaced',
-      );
-    }
-    // Frame transactions always have a fee cap and priority fee, even if
-    // the original call was requested with a single legacy gas price.
-    const { gasPrice, ...call } = params;
-    if (gasPrice) {
-      call.type = '0x2';
-      call.maxFeePerGas = gasPrice;
-      call.maxPriorityFeePerGas = gasPrice;
-    }
-    const { txMeta } = await this._prepareTransaction(
-      { ...call, from: params.from.toLowerCase() },
-      'ecf-wallet',
-    );
-    if (txMeta.postQuantum?.keyHash !== original.postQuantum.keyHash) {
-      throw new Error('The post-quantum signing key changed');
-    }
-    await this._addPostQuantumEstimate(txMeta);
-    this.assertNetworkGeneration(networkGeneration);
-    const { maxGas } = txMeta.postQuantum;
-    const minFee = bumpFee(original.postQuantum.maxFee);
-    const minTip = bumpFee(
-      original.txParams.maxPriorityFeePerGas ?? original.txParams.gasPrice,
-    );
-    const gas = BigInt(maxGas);
-    const minPrice = (BigInt(minFee) + gas - 1n) / gas;
-    if (BigInt(txMeta.txParams.maxFeePerGas) < minPrice) {
-      txMeta.txParams.maxFeePerGas = `0x${minPrice.toString(16)}`;
-      txMeta.postQuantum.maxFee = `0x${(gas * minPrice).toString(16)}`;
-    }
-    txMeta.frameReplacement = {
-      originalId: original.id,
-      minFee,
-      minTip,
-      minPrice: `0x${minPrice.toString(16)}`,
-    };
-    txMeta.type = type;
-    txMeta.loadingDefaults = false;
-    this._checkFrameReplacement(txMeta);
-    const existing = Object.values(
-      this.txStateManager.getUnapprovedTxList(),
-    ).find((tx) => tx.frameReplacement?.originalId === original.id);
-    if (existing) {
-      throw new Error('Review or reject the pending replacement first');
-    }
-    this.addTx(txMeta);
-    this.emit('newUnapprovedTx', txMeta);
-    this._simulateTransaction(txMeta.id);
-    return txMeta;
-  }
-
-  _checkFrameReplacement(txMeta) {
-    if (!txMeta.frameReplacement) {
-      return;
-    }
-    const { originalId, minFee, minTip } = txMeta.frameReplacement;
-    const original = this.txStateManager.getTx(originalId);
-    if (
-      original?.status !== 'submitted' ||
-      original.txParams.nonce !== txMeta.txParams.nonce ||
-      original.txParams.from.toLowerCase() !==
-        txMeta.txParams.from.toLowerCase()
-    ) {
-      throw new Error('The original frame transaction is no longer pending');
-    }
-    const tip =
-      txMeta.txParams.maxPriorityFeePerGas ?? txMeta.txParams.gasPrice;
-    if (
-      BigInt(txMeta.postQuantum.maxFee) < BigInt(minFee) ||
-      BigInt(tip) < BigInt(minTip)
-    ) {
-      throw new Error(
-        'Increase both the total maximum fee and the priority fee by at least 10%',
-      );
-    }
+  async _determineTransactionCategory(txParams) {
+    return determineTransactionCategory(this.query, txParams);
   }
 
   /**
@@ -1121,8 +758,8 @@ export default class TransactionController extends EventEmitter {
   async updateTransaction(txMeta) {
     txUtils.validateTxParams(txMeta.txParams);
     const stored = this._getUnapprovedTx(txMeta.id);
-    this._assertWalletIntent(txMeta);
-    this._assertOnlyApprovalAmountChanged(stored, txMeta);
+    this.walletRequests.assertIntent(txMeta);
+    assertOnlyApprovalAmountChanged(stored, txMeta);
     if (stored.postQuantum && stored.loadingDefaults) {
       throw new Error('Wait for the post-quantum fee estimate');
     }
@@ -1160,9 +797,15 @@ export default class TransactionController extends EventEmitter {
       if (!isLatest()) {
         return false;
       }
-      this._checkFrameReplacement(edited);
+      this.replacements.checkFrameReplacement(edited);
       this.txStateManager.updateTx(
-        { ...edited, securityAlerts, transactionCategory },
+        {
+          // Again, for what the wallet stored during the estimate.
+          ...this._editedTxMeta(edited),
+          postQuantum: edited.postQuantum,
+          securityAlerts,
+          transactionCategory,
+        },
         'confTx: user updated transaction',
       );
       // Fee edits do not change the balance-change preview.
@@ -1243,9 +886,9 @@ export default class TransactionController extends EventEmitter {
   async updateAndApproveTransaction(txMeta) {
     txUtils.validateTxParams(txMeta.txParams);
     const stored = this._getUnapprovedTx(txMeta.id);
-    this._assertSameCounterparties(stored, txMeta);
-    this._assertWalletIntent(txMeta);
-    this._assertOnlyApprovalAmountChanged(stored, txMeta);
+    assertSameCounterparties(stored, txMeta);
+    this.walletRequests.assertIntent(txMeta);
+    assertOnlyApprovalAmountChanged(stored, txMeta);
     if (this.pendingEdits.has(stored.id)) {
       throw new Error('Wait for the latest fee edit to finish');
     }
@@ -1361,7 +1004,7 @@ export default class TransactionController extends EventEmitter {
     try {
       const proposed = this.txStateManager.getTx(txId);
       if (proposed) {
-        this._assertWalletIntent(proposed);
+        this.walletRequests.assertIntent(proposed);
       }
       this.txStateManager.setTxStatusApproved(txId);
       // get next nonce
@@ -1377,10 +1020,15 @@ export default class TransactionController extends EventEmitter {
           ? nonceLock.nextNonce
           : txMeta.txParams.nonce;
 
-      txMeta.txParams.nonce = ethUtil.addHexPrefix(nonce.toString(16));
-      // add nonce debugging information to txMeta
-      txMeta.nonceDetails = nonceLock.nonceDetails;
-      this.txStateManager.updateTx(txMeta, 'transactions#approveTransaction');
+      this.txStateManager.modifyTx(
+        txId,
+        'transactions#approveTransaction',
+        (current) => {
+          current.txParams.nonce = ethUtil.addHexPrefix(nonce.toString(16));
+          // add nonce debugging information to txMeta
+          current.nonceDetails = nonceLock.nonceDetails;
+        },
+      );
       // sign transaction
       const rawTx = await this.signTransaction(txId, request);
       request?.check();
@@ -1401,210 +1049,6 @@ export default class TransactionController extends EventEmitter {
       // continue with error chain
       throw err;
     }
-  }
-
-  /**
-   * adds the chain id and signs the transaction and set the status to signed
-   *
-   * @param {number} txId - the tx's Id
-   * @param {object} [request] - Wallet request under the nonce lock.
-   * @returns {Promise<string>} rawTx
-   */
-  async signTransaction(txId, request) {
-    const { networkGeneration } = this;
-    const txMeta = this.txStateManager.getTx(txId);
-    // add network/chain id
-    const chainId = this.getChainId();
-    const txParams = { ...txMeta.txParams, chainId };
-    // sign tx
-    const fromAddress = txParams.from;
-    txUtils.validateTxParams(txMeta.txParams);
-    if (
-      !Number.isSafeInteger(chainId) ||
-      chainId <= 0 ||
-      (txMeta.signingChainId !== undefined &&
-        txMeta.signingChainId !== chainId) ||
-      (txMeta.txParams.chainId && Number(txMeta.txParams.chainId) !== chainId)
-    ) {
-      throw new Error('Invalid transaction chainId for the selected network');
-    }
-    if (Number(txParams.type) === 4 && txMeta.origin !== 'ecf-wallet') {
-      throw new Error('External EIP-7702 transactions are not supported');
-    }
-    // Whether the account signs with a post-quantum key is read again from
-    // the chain: it may have migrated since the transaction was created.
-    const postQuantum = await this._getPostQuantumStatus(fromAddress);
-    this.assertNetworkGeneration(networkGeneration);
-    request?.check();
-    if (postQuantum.status === POST_QUANTUM_STATUS.MIGRATED) {
-      if (
-        !txMeta.postQuantum?.maxFee ||
-        txMeta.loadingDefaults ||
-        txMeta.postQuantum.keyHash !== postQuantum.keyHash
-      ) {
-        throw new Error(
-          'Missing or changed post-quantum fee approval. Submit the transaction again.',
-        );
-      }
-      return this._signFrameTransaction(txMeta, txParams, chainId, {
-        networkGeneration,
-      });
-    }
-    if (txMeta.postQuantum) {
-      throw new Error(
-        'The account is no longer a post-quantum account on this network. Please submit the transaction again.',
-      );
-    }
-    if (Number(txParams.type)) {
-      txMeta.txParams.chainId = `0x${chainId.toString(16)}`;
-    }
-    if (txMeta.delegation) {
-      if (
-        !request?.delegation ||
-        this.walletRequests.get(txId) !== request ||
-        txMeta.status !== TRANSACTION_STATUS_APPROVED
-      ) {
-        throw new Error('Migration requires an approved wallet request');
-      }
-      const nonce = Number(txParams.nonce) + 1;
-      if (!Number.isSafeInteger(nonce)) {
-        throw new Error('Invalid delegation nonce');
-      }
-      const authorization = await request.delegation.sign(nonce);
-      request.check();
-      if (
-        authorization.address !== request.delegation.address ||
-        Number(authorization.chainId) !== chainId ||
-        Number(authorization.nonce) !== nonce
-      ) {
-        throw new Error('Authorization does not match the approved delegation');
-      }
-      txParams.type = '0x4';
-      txParams.authorizationList = [authorization];
-      txMeta.txParams = { ...txParams, chainId: `0x${chainId.toString(16)}` };
-      txUtils.validateTxParams(txMeta.txParams);
-    }
-    const unsignedTx = createTransaction(txParams, chainId);
-    const expectedMessage = Buffer.from(unsignedTx.getHashedMessageToSign());
-    const ethTx = await this.signEthTx(unsignedTx, fromAddress);
-    this.assertNetworkGeneration(networkGeneration);
-    if (this.getChainId() !== chainId) {
-      throw new Error(
-        'Network changed while signing. Please submit the transaction again.',
-      );
-    }
-    // Signed transactions are new objects, so check that the signer kept the
-    // approved fields, type and chain (the hash covers both) and account.
-    if (
-      !ethTx ||
-      ethTx.type !== unsignedTx.type ||
-      !expectedMessage.equals(Buffer.from(ethTx.getHashedMessageToSign())) ||
-      ethTx.getSenderAddress().toString().toLowerCase() !==
-        fromAddress.toLowerCase()
-    ) {
-      throw new Error(
-        'The signed transaction does not match the approved transaction or account',
-      );
-    }
-    if (!ethTx.verifySignature()) {
-      throw new Error('The signer returned an invalid transaction signature');
-    }
-
-    // add r,s,v values for provider request purposes see createEcfWalletMiddleware
-    // and JSON rpc standard for further explanation
-    const signatureHex = (value) =>
-      typeof value === 'bigint'
-        ? `0x${value.toString(16)}`
-        : ethUtil.bytesToHex(value);
-    txMeta.r = signatureHex(ethTx.r);
-    txMeta.s = signatureHex(ethTx.s);
-    txMeta.v = signatureHex(ethTx.v);
-
-    this.txStateManager.updateTx(
-      txMeta,
-      'transactions#signTransaction: add r, s, v values',
-    );
-
-    // set state to signed
-    this.txStateManager.setTxStatusSigned(txMeta.id);
-    const rawTx = ethUtil.bytesToHex(Buffer.from(ethTx.serialize()));
-    return rawTx;
-  }
-
-  /**
-   * Signs a transaction from a post-quantum account as an EIP-8141 frame
-   * transaction and sets its status to signed.
-   *
-   * @private
-   * @param {object} txMeta - The transaction metadata.
-   * @param {object} txParams - The approved params, with chain ID and nonce.
-   * @param {number} chainId - The chain ID.
-   * @param {object} opts - Options.
-   * @param {number} opts.networkGeneration - The network generation at
-   * approval.
-   * @returns {Promise<string>} The raw transaction.
-   */
-  async _signFrameTransaction(
-    txMeta,
-    txParams,
-    chainId,
-    { networkGeneration },
-  ) {
-    // Frame mempools keep one pending transaction per sender. A replacement
-    // (same nonce) may take its place; a new nonce has to wait.
-    const from = txParams.from.toLowerCase();
-    const blocking = this.txStateManager
-      .getPendingTransactions()
-      .find(
-        (other) =>
-          other.id !== txMeta.id &&
-          other.txParams.from?.toLowerCase() === from &&
-          Number(other.txParams.nonce) !== Number(txParams.nonce),
-      );
-    if (blocking) {
-      throw new Error(
-        'A post-quantum account can have one pending transaction at a time. Wait for the pending one to confirm.',
-      );
-    }
-    this._checkFrameReplacement(txMeta);
-    const signed = await this.postQuantum.sign(
-      txParams,
-      chainId,
-      txMeta.postQuantum,
-    );
-    this.assertNetworkGeneration(networkGeneration);
-    this._checkFrameReplacement(txMeta);
-    if (
-      (txMeta.frameReplacement &&
-        BigInt(signed.maxFee) < BigInt(txMeta.frameReplacement.minFee)) ||
-      BigInt(signed.maxFee) > BigInt(txMeta.postQuantum.maxFee) ||
-      signed.keyHash !== txMeta.postQuantum.keyHash
-    ) {
-      throw new Error(
-        'Signed frame transaction exceeds the approved fee or uses a different key',
-      );
-    }
-    if (this.getChainId() !== chainId) {
-      throw new Error(
-        'Network changed while signing. Please submit the transaction again.',
-      );
-    }
-    txMeta.txParams.chainId = `0x${chainId.toString(16)}`;
-    txMeta.postQuantum = {
-      ...txMeta.postQuantum,
-      keyHash: signed.keyHash,
-      maxGas: signed.maxGas,
-      maxFee: signed.maxFee,
-      hash: signed.hash,
-      signatures: signed.signatures,
-      nearSignatureLimit: signed.nearLimit,
-    };
-    this.txStateManager.updateTx(
-      txMeta,
-      'transactions#signTransaction: post-quantum frame transaction',
-    );
-    this.txStateManager.setTxStatusSigned(txMeta.id);
-    return signed.rawTx;
   }
 
   assertNetworkGeneration(generation) {
@@ -1749,10 +1193,11 @@ export default class TransactionController extends EventEmitter {
    * @param {string} txHash - the hash for the txMeta
    */
   setTxHash(txId, txHash) {
-    // Add the tx hash to the persisted meta-tx object
-    const txMeta = this.txStateManager.getTx(txId);
-    txMeta.hash = txHash;
-    this.txStateManager.updateTx(txMeta, 'transactions#setTxHash');
+    // The user may have switched networks while the transaction was sent, so
+    // this must not look for it only on the selected one.
+    this.txStateManager.modifyTx(txId, 'transactions#setTxHash', (txMeta) => {
+      txMeta.hash = txHash;
+    });
   }
 
   //
@@ -1857,6 +1302,11 @@ export default class TransactionController extends EventEmitter {
           })
           .catch((error) => {
             const txMeta = this.txStateManager.getTx(tx.id);
+            if (!txMeta) {
+              // Interrupted again, so they load when the user returns.
+              log.warn(error);
+              return;
+            }
             txMeta.loadingDefaults = false;
             this.txStateManager.updateTx(
               txMeta,
@@ -1877,10 +1327,15 @@ export default class TransactionController extends EventEmitter {
       this.emit.bind(this, 'tx:status-update'),
     );
     this._setupBlockTrackerListener();
-    this.pendingTxTracker.on('tx:warning', (txMeta) => {
-      this.txStateManager.updateTx(
-        txMeta,
+    // The tracker waits for the network while it holds a transaction, so only
+    // what it found is saved, not its copy of the rest.
+    this.pendingTxTracker.on('tx:warning', ({ id, warning }) => {
+      this.txStateManager.modifyTx(
+        id,
         'transactions/pending-tx-tracker#event: tx:warning',
+        (txMeta) => {
+          txMeta.warning = warning;
+        },
       );
     });
     this.pendingTxTracker.on(
@@ -1894,87 +1349,24 @@ export default class TransactionController extends EventEmitter {
       'tx:dropped',
       this.txStateManager.setTxStatusDropped.bind(this.txStateManager),
     );
-    this.pendingTxTracker.on('tx:block-update', (txMeta, latestBlockNumber) => {
-      if (!txMeta.firstRetryBlockNumber) {
-        txMeta.firstRetryBlockNumber = latestBlockNumber;
-        this.txStateManager.updateTx(
-          txMeta,
-          'transactions/pending-tx-tracker#event: tx:block-update',
-        );
-      }
+    this.pendingTxTracker.on('tx:block-update', ({ id }, latestBlockNumber) => {
+      this.txStateManager.modifyTx(
+        id,
+        'transactions/pending-tx-tracker#event: tx:block-update',
+        (txMeta) => {
+          txMeta.firstRetryBlockNumber ||= latestBlockNumber;
+        },
+      );
     });
-    this.pendingTxTracker.on('tx:retry', (txMeta) => {
-      if (!Object.prototype.hasOwnProperty.call(txMeta, 'retryCount')) {
-        txMeta.retryCount = 0;
-      }
-      txMeta.retryCount += 1;
-      this.txStateManager.updateTx(
-        txMeta,
+    this.pendingTxTracker.on('tx:retry', ({ id }) => {
+      this.txStateManager.modifyTx(
+        id,
         'transactions/pending-tx-tracker#event: tx:retry',
+        (txMeta) => {
+          txMeta.retryCount = (txMeta.retryCount ?? 0) + 1;
+        },
       );
     });
-  }
-
-  /**
-   * The confirmation's alerts describe who receives funds or permissions. A
-   * change to those at approval time would skip that review, so it is refused.
-   * Amounts may change, for example with a custom spending limit.
-   *
-   * @param {object} [stored] - The stored txMeta.
-   * @param {object} updated - The txMeta as approved by the user.
-   */
-  _assertSameCounterparties(stored, updated) {
-    if (!stored) {
-      return;
-    }
-    const parties = ({ txParams: { to, data } }) => {
-      const call = decodeCall(data);
-      return [to, call?.recipient, call?.spender].map((address) =>
-        address?.toLowerCase(),
-      );
-    };
-    if (
-      parties(stored).some(
-        (address, index) => address !== parties(updated)[index],
-      )
-    ) {
-      throw new Error(
-        'The transaction recipient changed after it was reviewed. Review it again.',
-      );
-    }
-  }
-
-  /**
-   * A custom spending limit may change only the amount an approval grants.
-   * Every other byte of the reviewed call, including calldata after its
-   * arguments, must stay as reviewed, so an edit cannot change what the
-   * approval means without the review that produced its alerts.
-   *
-   * @param {object} stored - The stored txMeta.
-   * @param {object} updated - The txMeta as edited by the user.
-   */
-  _assertOnlyApprovalAmountChanged(stored, updated) {
-    const before = stored.txParams.data?.toLowerCase();
-    const after = updated.txParams.data?.toLowerCase();
-    const kind = decodeCall(before)?.kind;
-    if (before === after || (kind !== 'approve' && kind !== 'approveAll')) {
-      return;
-    }
-    // approve(spender, amount), the only call whose limit the user can edit:
-    // the amount is the second argument word.
-    const amountStart = 2 + 8 + 64;
-    const amountEnd = amountStart + 64;
-    if (
-      before.slice(2, 10) !== '095ea7b3' ||
-      after?.length !== before.length ||
-      after.slice(0, amountStart) !== before.slice(0, amountStart) ||
-      after.slice(amountEnd) !== before.slice(amountEnd) ||
-      decodeCall(after)?.malformed !== false
-    ) {
-      throw new Error(
-        'Only the spending limit of an approval can change after it was reviewed. Review it again.',
-      );
-    }
   }
 
   /**
@@ -2014,47 +1406,6 @@ export default class TransactionController extends EventEmitter {
       log.warn('Transaction checks failed', error);
       return [checksFailedAlert()];
     }
-  }
-
-  /**
-   * Returns a category for a transaction out of the following list: sentEther, transfer, approve,
-   * transferfrom, contractDeployment, contractInteraction
-   *
-   * @param {object} txParams - The transaction parameters.
-   * @returns {Promise<{ transactionCategory: string, getCodeResponse: string | null | undefined }>}
-   * The category, and the getCode result for the recipient when it was fetched.
-   */
-  async _determineTransactionCategory(txParams) {
-    const { data, to } = txParams;
-    const { name } = (data && decodeTokenMethod(data)) || {};
-    const tokenMethodName = [
-      TOKEN_METHOD_APPROVE,
-      TOKEN_METHOD_TRANSFER,
-      TOKEN_METHOD_TRANSFER_FROM,
-    ].find((methodName) => methodName === name?.toLowerCase());
-
-    let result;
-    if (txParams.data && tokenMethodName) {
-      result = tokenMethodName;
-    } else if (txParams.data && !to) {
-      result = DEPLOY_CONTRACT_ACTION_KEY;
-    }
-
-    let code;
-    if (!result) {
-      try {
-        code = await this.query.getCode(to);
-      } catch (e) {
-        code = null;
-        log.warn(e);
-      }
-
-      const codeIsEmpty = !code || code === '0x' || code === '0x0';
-
-      result = codeIsEmpty ? SEND_ETHER_ACTION_KEY : CONTRACT_INTERACTION_KEY;
-    }
-
-    return { transactionCategory: result, getCodeResponse: code };
   }
 
   /**

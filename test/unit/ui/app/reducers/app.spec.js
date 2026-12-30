@@ -111,6 +111,21 @@ describe('App State', function () {
     assert.equal(newState.modal.modalState.name, null);
   });
 
+  it('closes a modal without changing the state before it', function () {
+    const modal = Object.freeze({
+      open: true,
+      modalState: Object.freeze({ name: 'test', props: {} }),
+    });
+    const state = Object.freeze({ modal });
+    const newState = reduceApp(state, { type: actions.MODAL_CLOSE });
+    assert.notEqual(newState.modal, modal);
+    assert.deepEqual(newState.modal, {
+      open: false,
+      modalState: { name: null, props: {} },
+      previousModalState: { name: 'test', props: {} },
+    });
+  });
+
   it('goes home', function () {
     const state = reduceApp(ecfWalletState, {
       type: actions.GO_HOME,

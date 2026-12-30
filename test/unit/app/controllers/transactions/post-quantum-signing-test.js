@@ -726,7 +726,9 @@ describe('Transaction Controller with post-quantum accounts', function () {
         requestsHash: '0x01',
       };
       providerResultStub.eth_sendRawTransaction = '0x00';
-      sinon.stub(txController, '_getSuggestedPriorityFee').resolves('0x1');
+      sinon
+        .stub(txController.transactionDefaults, '_getSuggestedPriorityFee')
+        .resolves('0x1');
       const simulation = sinon.spy(txController, '_simulateTransaction');
       let locked = false;
       txController.nonceTracker.getNonceLock = async () => {

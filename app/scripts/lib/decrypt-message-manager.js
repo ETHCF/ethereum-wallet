@@ -95,13 +95,17 @@ export default class DecryptMessageManager extends BaseMessageManager {
   }
 
   /**
-   * Sets a DecryptMessage status to 'decrypted' and stores the decrypted data.
+   * Sets a DecryptMessage status to 'decrypted' and answers the site with the
+   * decrypted data, which is not kept: it would outlive locking the wallet.
    *
    * @param {number} msgId - The id of the DecryptMessage to decrypt.
    * @param {string} rawData - The raw data of the message request
    */
   setMsgStatusDecrypted(msgId, rawData) {
     this._setMsgResult(msgId, rawData);
+    // The site's request was answered while the status was set.
+    const { rawData: _answered, ...msg } = this.getMsg(msgId);
+    this._updateMsg(msg);
   }
 
   /**

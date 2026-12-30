@@ -18,12 +18,7 @@ export const MAINNET_DISPLAY_NAME = 'Ethereum Mainnet';
 
 export const HEGOTA_DEVNET_0_CHAIN_ID = '0x2a0f1895';
 
-/**
- * The networks available out of the box: Ethereum and the major EVM networks,
- * plus current testnets. Each uses a public RPC endpoint that needs no API key.
- * A network's ID (net_version) is its chain ID in decimal for all of these.
- */
-export const BUILT_IN_NETWORKS = {
+const NETWORKS = {
   [MAINNET]: {
     chainId: MAINNET_CHAIN_ID,
     name: MAINNET_DISPLAY_NAME,
@@ -105,9 +100,29 @@ export const BUILT_IN_NETWORKS = {
   },
 };
 
-for (const network of Object.values(BUILT_IN_NETWORKS)) {
-  network.networkId = String(parseInt(network.chainId, 16));
-}
+/**
+ * The networks available out of the box: Ethereum and the major EVM networks,
+ * plus current testnets. Each uses a public RPC endpoint that needs no API key.
+ * A network's ID (net_version) is its chain ID in decimal for all of these.
+ * The list is shared by the background and the UI, so it cannot be changed.
+ */
+export const BUILT_IN_NETWORKS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(NETWORKS).map(([type, network]) => {
+      const { chainId, fallbackRpcUrls } = network;
+      return [
+        type,
+        Object.freeze({
+          ...network,
+          networkId: String(parseInt(chainId, 16)),
+          ...(fallbackRpcUrls && {
+            fallbackRpcUrls: Object.freeze([...fallbackRpcUrls]),
+          }),
+        }),
+      ];
+    }),
+  ),
+);
 
 export const BUILT_IN_NETWORK_TYPES = Object.keys(BUILT_IN_NETWORKS);
 

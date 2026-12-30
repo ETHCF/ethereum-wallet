@@ -144,12 +144,12 @@ export default function reduceApp(state = {}, action) {
     case MODAL_CLOSE:
       return {
         ...appState,
-        modal: Object.assign(
-          appState.modal,
-          { open: false },
-          { modalState: { name: null, props: {} } },
-          { previousModalState: appState.modal.modalState },
-        ),
+        modal: {
+          ...appState.modal,
+          open: false,
+          modalState: { name: null, props: {} },
+          previousModalState: appState.modal.modalState,
+        },
       };
 
     case CLEAR_ACCOUNT_DETAILS:

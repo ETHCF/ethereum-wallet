@@ -483,23 +483,23 @@ export const cancelEncryptionPublicKeyMsg = cancelMessage(
 );
 export const cancelTypedMsg = cancelMessage('cancelTypedMessage');
 
+/**
+ * Decrypts a message for the confirmation page to show.
+ *
+ * @param {object} decryptedMsgData - The params of the message.
+ * @returns {Function} A thunk resolving to the text as rawData, or to error.
+ */
 export function decryptMsgInline(decryptedMsgData) {
   log.debug('action - decryptMsgInline');
   return async (dispatch) => {
     log.debug(`actions calling background.decryptMessageInline`);
-
-    let newState;
     try {
-      newState =
-        await promisifiedBackground.decryptMessageInline(decryptedMsgData);
+      return await promisifiedBackground.decryptMessageInline(decryptedMsgData);
     } catch (error) {
       log.error(error);
       dispatch(displayWarning(error.message));
       throw error;
     }
-
-    dispatch(updateEcfWalletState(newState));
-    return newState.unapprovedDecryptMsgs[decryptedMsgData.ecfWalletId];
   };
 }
 

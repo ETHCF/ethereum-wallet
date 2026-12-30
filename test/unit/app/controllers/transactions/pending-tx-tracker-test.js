@@ -66,7 +66,7 @@ describe('PendingTransactionTracker', function () {
       await pendingTxTracker.resubmitPendingTxs('0x1');
 
       assert.ok(
-        getPendingTransactions.calledOnceWithExactly(),
+        getPendingTransactions.called,
         'should call getPendingTransaction',
       );
       assert.ok(resubmitTx.calledTwice, 'should call _resubmitTx');
@@ -102,7 +102,7 @@ describe('PendingTransactionTracker', function () {
       await pendingTxTracker.resubmitPendingTxs('0x1');
 
       assert.ok(
-        getPendingTransactions.calledOnceWithExactly(),
+        getPendingTransactions.called,
         'should call getPendingTransaction',
       );
       assert.ok(resubmitTx.calledOnce, 'should call _resubmitTx');
@@ -192,7 +192,7 @@ describe('PendingTransactionTracker', function () {
       await pendingTxTracker.resubmitPendingTxs('0x1');
 
       assert.ok(
-        getPendingTransactions.calledOnceWithExactly(),
+        getPendingTransactions.called,
         'should call getPendingTransaction',
       );
       assert.ok(resubmitTx.calledOnce, 'should call _resubmitTx');

@@ -56,6 +56,15 @@ describe('ConfirmTransactionBase container', function () {
     assert.equal(transactionMissing, false);
   });
 
+  it('passes on a failed simulation without changing the state', function () {
+    const simulationFails = { reason: 'reverted' };
+    const state = stateWith({ 7: { id: 7, txParams, simulationFails } });
+    const before = JSON.stringify(state);
+    const { txData } = mapStateToProps(state, { params: { id: '7' } });
+    assert.deepEqual(txData.simulationFails, simulationFails);
+    assert.equal(JSON.stringify(state), before);
+  });
+
   it('names a recipient saved as a contact on this network', function () {
     const nameOn = (network) => {
       const state = stateWith({ 7: { id: 7, txParams } });

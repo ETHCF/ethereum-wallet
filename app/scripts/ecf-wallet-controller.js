@@ -4,26 +4,12 @@
  * @license   MIT
  */
 
-import * as ethUtil from '@ethereumjs/util';
-import {
-  createEthFilterMiddleware,
-  createSubscriptionMiddleware,
-} from '@metamask/eth-json-rpc-filters';
-import { providerAsMiddleware } from '@metamask/eth-json-rpc-middleware';
 import EthQuery from '@metamask/eth-query';
-import {
-  JsonRpcEngine,
-  createAsyncMiddleware,
-} from '@metamask/json-rpc-engine';
-import { createEngineStream } from '@metamask/json-rpc-middleware-stream';
-import { rpcErrors } from '@metamask/rpc-errors';
 import { Mutex } from 'await-semaphore';
 import eos from 'end-of-stream';
 import EventEmitter from 'events';
 import { debounce } from 'lodash';
 import log from 'loglevel';
-import { nanoid } from 'nanoid';
-import pump from 'pump';
 
 import accountImporter from './account-import-strategies';
 import AlertController from './controllers/alert';
@@ -31,36 +17,32 @@ import AppStateController from './controllers/app-state';
 import CachedBalancesController from './controllers/cached-balances';
 import DetectTokensController from './controllers/detect-tokens';
 import EnsController from './controllers/ens';
+import HardwareAccounts from './controllers/hardware-accounts';
+import MessageRequests from './controllers/message-requests';
 import NetworkController from './controllers/network';
 import {
   getBuiltInNetworkType,
   normalizeChainId,
 } from './controllers/network/chain-utils';
-import { BUILT_IN_NETWORKS } from './controllers/network/enums';
 import probeRpc from './controllers/network/probe-rpc';
 import NetworkRequestController from './controllers/network-requests';
+import NetworkSettings from './controllers/network-settings';
 import NftsController from './controllers/nfts';
 import OnboardingController from './controllers/onboarding';
 import { PermissionsController } from './controllers/permissions';
 import { NOTIFICATION_NAMES } from './controllers/permissions/enums';
 import PhishingController from './controllers/phishing';
+import PhishingGuard from './controllers/phishing-guard';
+import PostQuantumAccounts from './controllers/post-quantum-accounts';
+import PostQuantumNetwork from './controllers/post-quantum-network';
 import PostQuantumMigrationController from './controllers/pq-migration';
 import PreferencesController from './controllers/preferences';
+import SiteConnections from './controllers/site-connections';
 import TransactionController from './controllers/transactions';
-import {
-  POST_QUANTUM_STATUS,
-  PostQuantumTransactions,
-} from './controllers/transactions/post-quantum';
+import { PostQuantumTransactions } from './controllers/transactions/post-quantum';
 import AccountTracker from './lib/account-tracker';
 import ComposableObservableStore from './lib/ComposableObservableStore';
-import createDupeReqFilterStream from './lib/createDupeReqFilterStream';
-import createFilterIdMiddleware from './lib/createFilterIdMiddleware';
-import createLoggerMiddleware from './lib/createLoggerMiddleware';
 import createMetaRPCHandler from './lib/createMetaRPCHandler';
-import createMethodBlockMiddleware from './lib/createMethodBlockMiddleware';
-import createOnboardingMiddleware from './lib/createOnboardingMiddleware';
-import createOriginMiddleware from './lib/createOriginMiddleware';
-import createTabIdMiddleware from './lib/createTabIdMiddleware';
 import DecryptMessageManager from './lib/decrypt-message-manager';
 import EncryptionPublicKeyManager from './lib/encryption-public-key-manager';
 import { INCORRECT_PASSWORD_MESSAGE } from './lib/enums';
@@ -76,73 +58,18 @@ import nodeify from './lib/nodeify';
 import OriginThrottler from './lib/origin-throttler';
 import PersonalMessageManager from './lib/personal-message-manager';
 import PhishingWarnings from './lib/phishing-warnings';
-import {
-  DEFAULT_POST_QUANTUM_CONFIG,
-  createPostQuantumConfig,
-} from './lib/pq/contracts';
-import { getPostQuantumNetwork } from './lib/pq/network-settings';
 import { checksFailedAlert, getTypedDataAlerts } from './lib/security-checks';
 import seedPhraseVerifier from './lib/seed-phrase-verifier';
 import selectChainId from './lib/select-chain-id';
+import { pageOrigin } from './lib/sender-origin';
 import { mnemonicToString } from './lib/software-keyrings';
 import { isPrematureClose, setupMultiplex } from './lib/stream-utils';
 import { createProviderRequest } from './lib/transaction-simulation';
-import TypedMessageManager, {
-  canonicalizeTypedMessage,
-} from './lib/typed-message-manager';
-
-/**
- * The origin of another extension that connects to the wallet.
- *
- * @param {object} sender - The connecting extension's MessageSender.
- * @returns {string} Its origin, such as chrome-extension://<id>.
- */
-function externalExtensionOrigin(sender) {
-  if (sender.origin && /^[a-z-]+-extension:\/\//u.test(sender.origin)) {
-    return sender.origin;
-  }
-  return `chrome-extension://${sender.id}`;
-}
-
-/**
- * The security origin of the page or frame behind a connection.
- *
- * sender.url is only the frame's URL. A sandboxed frame, or a page served with
- * a sandbox CSP, keeps its site's URL but runs in an opaque origin, which
- * sender.origin reports as "null". Such a page does not act for the site, so
- * it has no origin here. The URL is used only where the browser does not
- * report sender.origin.
- *
- * @param {object} sender - The connecting page's MessageSender.
- * @returns {string|undefined} Its origin, or undefined if it is opaque.
- */
-export function pageOrigin(sender) {
-  let { origin } = sender;
-  if (origin === undefined && sender.url) {
-    origin = new URL(sender.url).origin;
-  }
-  return origin && origin !== 'null' ? origin : undefined;
-}
-
-/**
- * Decodes eth_decrypt params, whose data is the encrypted message as hex-encoded
- * JSON, for the keyring.
- *
- * @param {object} msgParams - The eth_decrypt params. Its data is replaced.
- * @returns {object} The same params, with the encrypted message as an object.
- */
-function parseEncryptedMessage(msgParams) {
-  const hex = ethUtil.stripHexPrefix(msgParams.data);
-  msgParams.data = JSON.parse(Buffer.from(hex, 'hex').toString('utf8'));
-  return msgParams;
-}
+import TypedMessageManager from './lib/typed-message-manager';
 
 // Restoring from a seed phrase adds accounts while they hold a balance, up to
 // this many.
 export const MAX_RESTORED_ACCOUNTS = 100;
-
-const POST_QUANTUM_MESSAGE_ERROR =
-  'Post-quantum accounts cannot produce ECDSA signatures on this network';
 
 export default class EcfWalletController extends EventEmitter {
   /**
@@ -169,10 +96,6 @@ export default class EcfWalletController extends EventEmitter {
 
     // observable state store
     this.store = new ComposableObservableStore(initState);
-
-    // external connections by origin
-    // Do not modify directly. Use the associated methods.
-    this.connections = {};
 
     // lock to ensure only one vault created at once
     this.createVaultMutex = new Mutex();
@@ -225,6 +148,22 @@ export default class EcfWalletController extends EventEmitter {
       opts.phishingWarningStorage ?? extension.storage?.session,
     );
 
+    this.phishingGuard = new PhishingGuard({
+      phishingController: this.phishingController,
+      phishingWarnings: this.phishingWarnings,
+      isEnabled: () =>
+        Boolean(this.preferencesController.store.getState().usePhishDetect),
+      extension,
+    });
+    this.networkSettings = new NetworkSettings({
+      networkController: this.networkController,
+      preferencesController: this.preferencesController,
+    });
+    this.postQuantumNetwork = new PostQuantumNetwork({
+      networkController: this.networkController,
+      preferencesController: this.preferencesController,
+    });
+
     // now we can initialize the RPC provider, which other controllers require
     this.initializeProvider();
     ({ provider: this.provider, blockTracker: this.blockTracker } =
@@ -241,10 +180,6 @@ export default class EcfWalletController extends EventEmitter {
       blockTracker: this.blockTracker,
       network: this.networkController,
     });
-    // Hardware wallet accounts listed on the connect page but not imported.
-    // Their balances are tracked alongside the wallet's own accounts until the
-    // device is forgotten, the wallet locks, or the list starts over.
-    this.hardwarePreviewAddresses = new Set();
 
     // start and stop polling for balances and token detection based on
     // whether any ecf-wallet UI is connected
@@ -274,7 +209,7 @@ export default class EcfWalletController extends EventEmitter {
     // ensure accountTracker updates balances after network change
     this.networkController.on('networkDidChange', () => {
       this.accountTracker.refresh();
-      this._syncPostQuantumAccountsInBackground();
+      this.postQuantumAccounts.syncInBackground();
     });
 
     const additionalKeyrings = [TrezorKeyring, LedgerBridgeKeyring];
@@ -285,6 +220,12 @@ export default class EcfWalletController extends EventEmitter {
         this.networkController,
       ),
       encryptor: opts.encryptor || undefined,
+    });
+    this.hardwareAccounts = new HardwareAccounts({
+      keyringController: this.keyringController,
+      getNetworkType: () => this.networkController.getProviderConfig().type,
+      addAccount: (keyring, options) => this._addAccount(keyring, options),
+      trackAccounts: (addresses) => this._syncTrackedAccounts(addresses),
     });
     this.keyringController.memStore.subscribe((s) =>
       this._onKeyringControllerUpdate(s),
@@ -300,8 +241,10 @@ export default class EcfWalletController extends EventEmitter {
         getUnlockPromise: this.appStateController.getUnlockPromise.bind(
           this.appStateController,
         ),
-        notifyDomain: this.notifyConnections.bind(this),
-        notifyAllDomains: this.notifyAllConnections.bind(this),
+        notifyDomain: (origin, payload) =>
+          this.siteConnections.notifyConnections(origin, payload),
+        notifyAllDomains: (payload) =>
+          this.siteConnections.notifyAllConnections(payload),
         preferences: this.preferencesController.store,
         showPermissionRequest: opts.showPermissionRequest,
       },
@@ -375,7 +318,7 @@ export default class EcfWalletController extends EventEmitter {
           rpcPrefs,
         );
       },
-      setBuiltInNetwork: (type) => this.setBuiltInNetwork(type),
+      setBuiltInNetwork: (type) => this.networkSettings.setBuiltInNetwork(type),
       getBuiltInNetworkType: (chainId) =>
         this.preferencesController.store.getState().useBuiltInNetworks === false
           ? undefined
@@ -394,8 +337,8 @@ export default class EcfWalletController extends EventEmitter {
     const providerRequest = createProviderRequest(this.provider);
     this.postQuantumTransactions = new PostQuantumTransactions({
       query: providerRequest,
-      isEnabled: () => this.isPostQuantumNetwork(),
-      getConfig: () => this.getPostQuantumConfig(),
+      isEnabled: () => this.postQuantumNetwork.isPostQuantumNetwork(),
+      getConfig: () => this.postQuantumNetwork.getPostQuantumConfig(),
       // An imported account already migrated on-chain must remain usable.
       getKey: (address) =>
         this.keyringController.getPostQuantumKey(address, {
@@ -438,12 +381,13 @@ export default class EcfWalletController extends EventEmitter {
     // Migrating, unlike signing, needs the experimental setting.
     this.postQuantumMigrationController = new PostQuantumMigrationController({
       query: providerRequest,
-      isEnabled: () => this.isPostQuantumMigrationEnabled(),
-      getConfig: () => this.getPostQuantumConfig(),
+      isEnabled: () => this.postQuantumNetwork.isPostQuantumMigrationEnabled(),
+      getConfig: () => this.postQuantumNetwork.getPostQuantumConfig(),
       // A network the user set up has not been tested with this wallet, so
       // the key must be proven there first.
       shouldRunCanary: () =>
-        this._getPostQuantumNetwork()?.custom === true ||
+        this.postQuantumNetwork.getPostQuantumNetworkSettings()?.custom ===
+          true ||
         this.preferencesController.store.getState().usePostQuantumCanary ===
           true,
       getChainId: () => normalizeChainId(this.networkController.getChainId()),
@@ -451,7 +395,7 @@ export default class EcfWalletController extends EventEmitter {
       preferencesController: this.preferencesController,
       txController: this.txController,
       onMigrated: (address, chainId) =>
-        this._rejectMigratedMessages(address, chainId),
+        this.postQuantumAccounts.rejectMigratedMessages(address, chainId),
     });
 
     this.txController.on(`tx:status-update`, async (txId, status) => {
@@ -473,6 +417,54 @@ export default class EcfWalletController extends EventEmitter {
     this.encryptionPublicKeyManager = new EncryptionPublicKeyManager();
     this.typedMessageManager = new TypedMessageManager({
       getChainId: () => this.networkController.getChainId(),
+    });
+
+    this.postQuantumAccounts = new PostQuantumAccounts({
+      networkController: this.networkController,
+      preferencesController: this.preferencesController,
+      keyringController: this.keyringController,
+      txController: this.txController,
+      postQuantumNetwork: this.postQuantumNetwork,
+      postQuantumTransactions: this.postQuantumTransactions,
+      personalMessageManager: this.personalMessageManager,
+      typedMessageManager: this.typedMessageManager,
+      isUnlocked: () => this.isUnlocked(),
+    });
+
+    this.messageRequests = new MessageRequests({
+      personalMessageManager: this.personalMessageManager,
+      typedMessageManager: this.typedMessageManager,
+      decryptMessageManager: this.decryptMessageManager,
+      encryptionPublicKeyManager: this.encryptionPublicKeyManager,
+      keyringController: this.keyringController,
+      isPostQuantumNetwork: () =>
+        this.postQuantumNetwork.isPostQuantumNetwork(),
+      assertCanSignMessages: (...args) =>
+        this.postQuantumAccounts.assertCanSignMessages(...args),
+      getTypedDataAlerts: (msgParams) => this.getTypedDataAlerts(msgParams),
+      onRequest: () => {
+        this.sendUpdate();
+        this.opts.showUnconfirmedMessage();
+      },
+      getState: () => this.getState(),
+    });
+
+    this.siteConnections = new SiteConnections({
+      getExtensionId: () => extension.runtime.id,
+      permissionsController: this.permissionsController,
+      networkRequestController: this.networkRequestController,
+      onboardingController: this.onboardingController,
+      preferencesController: this.preferencesController,
+      originThrottler: this.originThrottler,
+      getProviderAndBlockTracker: () => ({
+        provider: this.provider,
+        blockTracker: this.blockTracker,
+      }),
+      isUnlocked: () => this.isUnlocked(),
+      getAccounts: (origin) => this._getExposedAccounts(origin),
+      getNetworkState: () => this.getProviderNetworkState(),
+      getProviderState: (origin) => this.getProviderState(origin),
+      onSiteStateChanged: () => this.emit('siteStateChanged'),
     });
 
     this.store.updateStructure({
@@ -550,11 +542,15 @@ export default class EcfWalletController extends EventEmitter {
       },
       // tx signing
       processTransaction: this.newUnapprovedTransaction.bind(this),
-      // msg signing
-      processTypedMessage: this.newUnsignedTypedMessage.bind(this),
-      processPersonalMessage: this.newUnsignedPersonalMessage.bind(this),
-      processDecryptMessage: this.newRequestDecryptMessage.bind(this),
-      processEncryptionPublicKey: this.newRequestEncryptionPublicKey.bind(this),
+      // msg signing, by a controller created after the provider
+      processTypedMessage: (...args) =>
+        this.messageRequests.newUnsignedTypedMessage(...args),
+      processPersonalMessage: (...args) =>
+        this.messageRequests.newUnsignedPersonalMessage(...args),
+      processDecryptMessage: (...args) =>
+        this.messageRequests.newRequestDecryptMessage(...args),
+      processEncryptionPublicKey: (...args) =>
+        this.messageRequests.newRequestEncryptionPublicKey(...args),
       getPendingNonce: this.getPendingNonce.bind(this),
       getPendingTransactionByHash: (hash) =>
         this.txController.getFilteredTxList({ hash, status: 'submitted' })[0],
@@ -672,6 +668,9 @@ export default class EcfWalletController extends EventEmitter {
     const {
       onboardingController,
       alertController,
+      hardwareAccounts,
+      messageRequests,
+      networkSettings,
       permissionsController,
       preferencesController,
       txController,
@@ -747,12 +746,18 @@ export default class EcfWalletController extends EventEmitter {
       importAccountWithStrategy: nodeify(this.importAccountWithStrategy, this),
 
       // hardware wallets
-      connectHardware: nodeify(this.connectHardware, this),
-      forgetDevice: nodeify(this.forgetDevice, this),
-      checkHardwareStatus: nodeify(this.checkHardwareStatus, this),
+      connectHardware: nodeify(
+        hardwareAccounts.connectHardware,
+        hardwareAccounts,
+      ),
+      forgetDevice: nodeify(hardwareAccounts.forgetDevice, hardwareAccounts),
+      checkHardwareStatus: nodeify(
+        hardwareAccounts.checkHardwareStatus,
+        hardwareAccounts,
+      ),
       unlockHardwareWalletAccount: nodeify(
-        this.unlockHardwareWalletAccount,
-        this,
+        hardwareAccounts.unlockHardwareWalletAccount,
+        hardwareAccounts,
       ),
 
       // vault management
@@ -778,14 +783,29 @@ export default class EcfWalletController extends EventEmitter {
       clearClipboard: nodeify(this.clearClipboard, this),
 
       // network management
-      setProviderType: nodeify(this.setBuiltInNetwork, this),
-      setUseBuiltInNetworks: nodeify(this.setUseBuiltInNetworks, this),
+      setProviderType: nodeify(
+        networkSettings.setBuiltInNetwork,
+        networkSettings,
+      ),
+      setUseBuiltInNetworks: nodeify(
+        networkSettings.setUseBuiltInNetworks,
+        networkSettings,
+      ),
       probeRpc: nodeify(async (rpcUrl) => probeRpc(rpcUrl)),
-      chooseBuiltInNetworks: nodeify(this.chooseBuiltInNetworks, this),
-      chooseFortressNetwork: nodeify(this.chooseFortressNetwork, this),
-      setCustomRpc: nodeify(this.setCustomRpc, this),
-      updateAndSetCustomRpc: nodeify(this.updateAndSetCustomRpc, this),
-      delCustomRpc: nodeify(this.delCustomRpc, this),
+      chooseBuiltInNetworks: nodeify(
+        networkSettings.chooseBuiltInNetworks,
+        networkSettings,
+      ),
+      chooseFortressNetwork: nodeify(
+        networkSettings.chooseFortressNetwork,
+        networkSettings,
+      ),
+      setCustomRpc: nodeify(networkSettings.setCustomRpc, networkSettings),
+      updateAndSetCustomRpc: nodeify(
+        networkSettings.updateAndSetCustomRpc,
+        networkSettings,
+      ),
+      delCustomRpc: nodeify(networkSettings.delCustomRpc, networkSettings),
 
       // PreferencesController
       setSelectedAddress: nodeify(
@@ -878,31 +898,43 @@ export default class EcfWalletController extends EventEmitter {
       estimateGas: nodeify(this.estimateGas, this),
 
       // personalMessageManager
-      signPersonalMessage: nodeify(this.signPersonalMessage, this),
-      cancelPersonalMessage: this._cancelMessage.bind(
-        this,
+      signPersonalMessage: nodeify(
+        messageRequests.signPersonalMessage,
+        messageRequests,
+      ),
+      cancelPersonalMessage: messageRequests.cancelMessage.bind(
+        messageRequests,
         this.personalMessageManager,
       ),
 
       // typedMessageManager
-      signTypedMessage: nodeify(this.signTypedMessage, this),
-      cancelTypedMessage: this._cancelMessage.bind(
-        this,
+      signTypedMessage: nodeify(
+        messageRequests.signTypedMessage,
+        messageRequests,
+      ),
+      cancelTypedMessage: messageRequests.cancelMessage.bind(
+        messageRequests,
         this.typedMessageManager,
       ),
 
       // decryptMessageManager
-      decryptMessage: nodeify(this.decryptMessage, this),
-      decryptMessageInline: nodeify(this.decryptMessageInline, this),
-      cancelDecryptMessage: this._cancelMessage.bind(
-        this,
+      decryptMessage: nodeify(messageRequests.decryptMessage, messageRequests),
+      decryptMessageInline: nodeify(
+        messageRequests.decryptMessageInline,
+        messageRequests,
+      ),
+      cancelDecryptMessage: messageRequests.cancelMessage.bind(
+        messageRequests,
         this.decryptMessageManager,
       ),
 
       // EncryptionPublicKeyManager
-      encryptionPublicKey: nodeify(this.encryptionPublicKey, this),
-      cancelEncryptionPublicKey: this._cancelMessage.bind(
-        this,
+      encryptionPublicKey: nodeify(
+        messageRequests.encryptionPublicKey,
+        messageRequests,
+      ),
+      cancelEncryptionPublicKey: messageRequests.cancelMessage.bind(
+        messageRequests,
         this.encryptionPublicKeyManager,
       ),
 
@@ -1210,114 +1242,6 @@ export default class EcfWalletController extends EventEmitter {
   }
 
   //
-  // Hardware
-  //
-
-  async getKeyringForDevice(deviceName, hdPath = null) {
-    let keyringName = null;
-    switch (deviceName) {
-      case 'trezor':
-        keyringName = TrezorKeyring.type;
-        break;
-      case 'ledger':
-        keyringName = LedgerBridgeKeyring.type;
-        break;
-      default:
-        throw new Error(
-          'EcfWalletController:getKeyringForDevice - Unknown device',
-        );
-    }
-    let keyring =
-      await this.keyringController.getKeyringsByType(keyringName)[0];
-    if (!keyring) {
-      keyring = await this.keyringController.addNewKeyring(keyringName);
-    }
-    if (hdPath && keyring.setHdPath) {
-      keyring.setHdPath(hdPath);
-    }
-
-    keyring.network = this.networkController.getProviderConfig().type;
-
-    return keyring;
-  }
-
-  /**
-   * Fetch account list from a hardware wallet.
-   *
-   * @param {string} deviceName - The device type: 'trezor' or 'ledger'.
-   * @param {number} page - -1 for the previous page, 1 for the next, or anything else for the first.
-   * @param {string} [hdPath] - The HD path to derive accounts at.
-   * @returns {Promise<object[]>} accounts
-   */
-  async connectHardware(deviceName, page, hdPath) {
-    const keyring = await this.getKeyringForDevice(deviceName, hdPath);
-    let accounts = [];
-    switch (page) {
-      case -1:
-        accounts = await keyring.getPreviousPage();
-        break;
-      case 1:
-        accounts = await keyring.getNextPage();
-        break;
-      default:
-        this.hardwarePreviewAddresses.clear();
-        accounts = await keyring.getFirstPage();
-    }
-
-    // Keep tracking the pages already listed: the Trezor list grows as it
-    // scrolls, and every row shows a balance.
-    for (const account of accounts) {
-      this.hardwarePreviewAddresses.add(account.address.toLowerCase());
-    }
-    this._syncTrackedAccounts(await this.keyringController.getAccounts());
-    return accounts;
-  }
-
-  /**
-   * Check if the device is unlocked
-   *
-   * @param {string} deviceName - The device type: 'trezor' or 'ledger'.
-   * @param {string} [hdPath] - The HD path to derive accounts at.
-   * @returns {Promise<boolean>} Whether the device is unlocked.
-   */
-  async checkHardwareStatus(deviceName, hdPath) {
-    const keyring = await this.getKeyringForDevice(deviceName, hdPath);
-    return keyring.isUnlocked();
-  }
-
-  /**
-   * Forgets a hardware wallet device.
-   *
-   * @param {string} deviceName - The device type: 'trezor' or 'ledger'.
-   * @returns {Promise<boolean>} True once the device is forgotten.
-   */
-  async forgetDevice(deviceName) {
-    const keyring = await this.getKeyringForDevice(deviceName);
-    await keyring.forgetDevice();
-    this.hardwarePreviewAddresses.clear();
-    this._syncTrackedAccounts(await this.keyringController.getAccounts());
-    return true;
-  }
-
-  /**
-   * Imports an account from a hardware wallet.
-   *
-   * @param {number|string} index - The index of the account on the device.
-   * @param {string} deviceName - The device type: 'trezor' or 'ledger'.
-   * @param {string} [hdPath] - The HD path to derive accounts at.
-   * @returns {Promise<object>} keyState
-   */
-  async unlockHardwareWalletAccount(index, deviceName, hdPath) {
-    const keyring = await this.getKeyringForDevice(deviceName, hdPath);
-
-    keyring.setAccountToUnlock(index);
-    return this._addAccount(keyring, {
-      // Label the account Trezor 1 / Ledger 1, etc
-      label: `${deviceName[0].toUpperCase()}${deviceName.slice(1)} ${parseInt(index, 10) + 1}`,
-    });
-  }
-
-  //
   // Account Management
   //
 
@@ -1526,34 +1450,6 @@ export default class EcfWalletController extends EventEmitter {
   }
 
   /**
-   * Queues a message for the user's approval and opens the UI to show it.
-   *
-   * @param {object} messageManager - The manager for the message's type.
-   * @param {...any} args - The arguments for its addUnapprovedMessageAsync.
-   * @returns {Promise<string>} The result, once the user approves the message.
-   */
-  _addUnapprovedMessage(messageManager, ...args) {
-    const promise = messageManager.addUnapprovedMessageAsync(...args);
-    this.sendUpdate();
-    this.opts.showUnconfirmedMessage();
-    return promise;
-  }
-
-  /**
-   * Rejects a message the user cancelled.
-   *
-   * @param {object} messageManager - The manager for the message's type.
-   * @param {string} msgId - The ID of the message to cancel.
-   * @param {Function} [cb] - Called with a full state update.
-   */
-  _cancelMessage(messageManager, msgId, cb) {
-    messageManager.rejectMsg(msgId);
-    if (typeof cb === 'function') {
-      cb(null, this.getState());
-    }
-  }
-
-  /**
    * Refuses every request still waiting for the user, as upstream does when
    * the user closes the notification window, so that no site is left
    * waiting on a prompt that is gone. A site waiting only for the wallet to
@@ -1597,429 +1493,6 @@ export default class EcfWalletController extends EventEmitter {
       } catch (error) {
         log.error(error);
       }
-    }
-  }
-
-  // personal_sign methods:
-
-  /**
-   * Called when a dapp uses the personal_sign method.
-   *
-   * @param {object} msgParams - The params of the message to sign & return to the Dapp.
-   * @param {object} req - (optional) the original request, containing the origin
-   * @returns {Promise<string>} The signature, passed back to the requesting Dapp.
-   */
-  /**
-   * Whether the selected network is a post-quantum chain, where migrated
-   * accounts sign frame transactions. This does not depend on the setting.
-   *
-   * @returns {boolean} Whether it is.
-   */
-  isPostQuantumNetwork() {
-    return this._getPostQuantumNetwork() !== undefined;
-  }
-
-  // The selected network's post-quantum settings, once the wallet has
-  // confirmed that its RPC serves the chain they are for.
-  _getPostQuantumNetwork() {
-    const network = getPostQuantumNetwork(
-      this.networkController.getProviderConfig(),
-      this.preferencesController.getFrequentRpcListDetail(),
-    );
-    return network &&
-      network.chainId === normalizeChainId(this.networkController.getChainId())
-      ? network
-      : undefined;
-  }
-
-  /**
-   * The addresses and gas post-quantum accounts use on the selected network.
-   *
-   * @returns {object} Its PostQuantumConfig (see lib/pq/contracts.js).
-   */
-  getPostQuantumConfig() {
-    const network = this._getPostQuantumNetwork();
-    if (!network) {
-      throw new Error('The selected network has no quantum-resistant accounts');
-    }
-    return network.custom
-      ? createPostQuantumConfig(network.settings)
-      : DEFAULT_POST_QUANTUM_CONFIG;
-  }
-
-  // Whether a chain has post-quantum accounts on any of the wallet's networks.
-  _hasPostQuantumNetwork(chainId) {
-    return [
-      ...Object.keys(BUILT_IN_NETWORKS).map((type) => ({ type })),
-      ...this.preferencesController
-        .getFrequentRpcListDetail()
-        .map((network) => ({
-          type: 'rpc',
-          rpcTarget: network.rpcUrl,
-          chainId: network.chainId,
-        })),
-    ].some(
-      (provider) =>
-        getPostQuantumNetwork(
-          provider,
-          this.preferencesController.getFrequentRpcListDetail(),
-        )?.chainId === chainId,
-    );
-  }
-
-  /**
-   * Whether accounts can be migrated to post-quantum keys now: the user set
-   * the selected network up for them, or it is the Hegota devnet and the
-   * experimental setting is on.
-   *
-   * @returns {boolean} Whether they can.
-   */
-  isPostQuantumMigrationEnabled() {
-    const { useHegotaPostQuantum } =
-      this.preferencesController.store.getState();
-    const network = this._getPostQuantumNetwork();
-    return (
-      network !== undefined && (network.custom || useHegotaPostQuantum === true)
-    );
-  }
-
-  /**
-   * Checks the chain for wallet accounts already migrated to their
-   * post-quantum key that the wallet has no record of, such as a new or
-   * restored account, and records them. Run when the network changes, the
-   * wallet unlocks and accounts are added. Signing does not depend on it: each
-   * transaction checks the chain itself.
-   */
-  async syncPostQuantumAccounts() {
-    if (!this.isPostQuantumNetwork() || !this.isUnlocked()) {
-      return;
-    }
-    const chainId = normalizeChainId(this.networkController.getChainId());
-    const { networkGeneration } = this.txController;
-    const { vaultGeneration } = this.keyringController;
-    const assertCurrent = () => {
-      this.txController.assertNetworkGeneration(networkGeneration);
-      this.keyringController.assertVaultGeneration(vaultGeneration);
-    };
-    const addresses = await this.keyringController.getAccounts();
-    for (const address of addresses) {
-      // Stop if the network changed under the check.
-      if (normalizeChainId(this.networkController.getChainId()) !== chainId) {
-        return;
-      }
-      try {
-        if (
-          await this.postQuantumTransactions.recordIfMigrated(
-            address,
-            chainId,
-            assertCurrent,
-          )
-        ) {
-          this._rejectMigratedMessages(address, chainId);
-        }
-      } catch (error) {
-        log.warn('Could not check whether an account is post-quantum', error);
-      }
-    }
-  }
-
-  _syncPostQuantumAccountsInBackground() {
-    this.syncPostQuantumAccounts().catch((error) => {
-      log.warn('Could not check for post-quantum accounts', error);
-    });
-  }
-
-  _rejectMigratedMessages(address, chainId) {
-    for (const manager of [
-      this.personalMessageManager,
-      this.typedMessageManager,
-    ]) {
-      for (const msg of Object.values(manager.getUnapprovedMsgs())) {
-        if (
-          normalizeChainId(msg.chainId) === chainId &&
-          msg.msgParams.from?.toLowerCase() === address.toLowerCase()
-        ) {
-          manager.errorMessage(
-            msg.id,
-            rpcErrors.invalidRequest(POST_QUANTUM_MESSAGE_ERROR),
-          );
-        }
-      }
-    }
-  }
-
-  /**
-   * Refuses ECDSA message signatures from an account whose ECDSA key is
-   * disabled on the selected network: EIP-8151 stops ecrecover accepting
-   * them for the account, and its code has no ERC-1271, so a signature
-   * would be useless to the site and misleading to the user.
-   *
-   * @param {string} address - The signing account.
-   * @param {string} [queuedChainId] - Network when the wallet queued this request.
-   */
-  async _assertCanSignMessages(address, queuedChainId) {
-    if (!address) {
-      return;
-    }
-    const chainId = normalizeChainId(this.networkController.getChainId());
-    const queued = normalizeChainId(queuedChainId);
-    if (queued && queued !== chainId && this._hasPostQuantumNetwork(queued)) {
-      throw rpcErrors.invalidRequest('Network changed before message approval');
-    }
-    if (!this.isPostQuantumNetwork()) {
-      return;
-    }
-    const { networkGeneration } = this.txController;
-    const { status } = await this.postQuantumTransactions.getStatus(address);
-    this.txController.assertNetworkGeneration(networkGeneration);
-    if (chainId !== normalizeChainId(this.networkController.getChainId())) {
-      throw rpcErrors.invalidRequest('Network changed during message approval');
-    }
-    // Migration can finish after the node read starts, even after the
-    // manager has claimed this approval and removed it from the queue.
-    if (
-      status !== POST_QUANTUM_STATUS.NONE ||
-      this.preferencesController.getPostQuantumAccount(chainId, address)
-        ?.migratedAt
-    ) {
-      this._rejectMigratedMessages(address, chainId);
-      throw rpcErrors.invalidRequest(POST_QUANTUM_MESSAGE_ERROR);
-    }
-  }
-
-  async newUnsignedPersonalMessage(msgParams, req) {
-    // Only checked where post-quantum accounts exist, so elsewhere the
-    // message is queued at once, as before.
-    if (this.isPostQuantumNetwork()) {
-      await this._assertCanSignMessages(msgParams?.from);
-    }
-    return this._addUnapprovedMessage(
-      this.personalMessageManager,
-      msgParams,
-      req,
-    );
-  }
-
-  /**
-   * Signifies a user's approval to sign a personal_sign message in queue.
-   * Triggers signing, and the callback function from newUnsignedPersonalMessage.
-   *
-   * @param {object} msgParams - The params of the message to sign & return to the Dapp.
-   * @returns {Promise<object>} A full state update.
-   */
-  async signPersonalMessage(msgParams) {
-    log.info('EcfWalletController - signPersonalMessage');
-    const msgId = msgParams.ecfWalletId;
-    // Only the call that successfully claims approval owns the signing result.
-    // A duplicate/stale approval must not fail somebody else's pending request.
-    const cleanMsgParams =
-      await this.personalMessageManager.approveMessage(msgParams);
-    try {
-      await this._assertCanSignMessages(
-        cleanMsgParams.from,
-        this.personalMessageManager.getMsg(msgId).chainId,
-      );
-      const rawSig =
-        await this.keyringController.signPersonalMessage(cleanMsgParams);
-      // tells the listener that the message has been signed
-      // and can be returned to the dapp
-      this.personalMessageManager.setMsgStatusSigned(msgId, rawSig);
-      return this.getState();
-    } catch (error) {
-      log.info('EcfWalletController - personal_sign failed.', error);
-      // Settle the dapp's request, then tell the UI why signing failed.
-      this.personalMessageManager.errorMessage(msgId, error);
-      throw error;
-    }
-  }
-
-  // eth_decrypt methods
-
-  /**
-   * Called when a dapp uses the eth_decrypt method.
-   *
-   * @param {object} msgParams - The params of the message to sign & return to the Dapp.
-   * @param {object} req - (optional) the original request, containing the origin
-   * @returns {Promise<string>} The decrypted message, passed back to the requesting Dapp.
-   */
-  async newRequestDecryptMessage(msgParams, req) {
-    return this._addUnapprovedMessage(
-      this.decryptMessageManager,
-      msgParams,
-      req,
-    );
-  }
-
-  /**
-   * Only decrypt message and don't touch transaction state
-   *
-   * @param {object} msgParams - The params of the message to decrypt.
-   * @returns {Promise<object>} A full state update.
-   */
-  async decryptMessageInline(msgParams) {
-    log.info('EcfWalletController - decryptMessageInline');
-    // decrypt the message inline
-    const msgId = msgParams.ecfWalletId;
-    const msg = this.decryptMessageManager.getMsg(msgId);
-    try {
-      msg.rawData = await this.keyringController.decryptMessage(
-        parseEncryptedMessage(msgParams),
-      );
-    } catch (e) {
-      msg.error = e.message;
-    }
-    this.decryptMessageManager._updateMsg(msg);
-
-    return this.getState();
-  }
-
-  /**
-   * Signifies a user's approval to decrypt a message in queue.
-   * Triggers decrypt, and the callback function from newUnsignedDecryptMessage.
-   *
-   * @param {object} msgParams - The params of the message to decrypt & return to the Dapp.
-   * @returns {Promise<object>} A full state update.
-   */
-  async decryptMessage(msgParams) {
-    log.info('EcfWalletController - decryptMessage');
-    const msgId = msgParams.ecfWalletId;
-    // Only the call that successfully claims approval owns the result; a
-    // duplicate/stale approval must not mark the message as errored.
-    const cleanMsgParams =
-      await this.decryptMessageManager.approveMessage(msgParams);
-    try {
-      // decrypt the message
-      const rawMess = await this.keyringController.decryptMessage(
-        parseEncryptedMessage(cleanMsgParams),
-      );
-      // tells the listener that the message has been decrypted and can be returned to the dapp
-      this.decryptMessageManager.setMsgStatusDecrypted(msgId, rawMess);
-    } catch (error) {
-      log.info('EcfWalletController - eth_decrypt failed.', error);
-      this.decryptMessageManager.errorMessage(msgId, error);
-    }
-    return this.getState();
-  }
-
-  // eth_getEncryptionPublicKey methods
-
-  /**
-   * Called when a dapp uses the eth_getEncryptionPublicKey method.
-   *
-   * @param {object} msgParams - The params of the message to sign & return to the Dapp.
-   * @param {object} req - (optional) the original request, containing the origin
-   * @returns {Promise<string>} The public key, passed back to the requesting Dapp.
-   */
-  async newRequestEncryptionPublicKey(msgParams, req) {
-    return this._addUnapprovedMessage(
-      this.encryptionPublicKeyManager,
-      msgParams,
-      req,
-    );
-  }
-
-  /**
-   * Signifies a user's approval to receiving encryption public key in queue.
-   * Triggers receiving, and the callback function from newUnsignedEncryptionPublicKey.
-   *
-   * @param {object} msgParams - The params of the message to receive & return to the Dapp.
-   * @returns {Promise<object>} A full state update.
-   */
-  async encryptionPublicKey(msgParams) {
-    log.info('EcfWalletController - encryptionPublicKey');
-    const msgId = msgParams.ecfWalletId;
-    // Only the call that successfully claims approval owns the result; a
-    // duplicate/stale approval must not mark the message as errored.
-    const params =
-      await this.encryptionPublicKeyManager.approveMessage(msgParams);
-    try {
-      // EncryptionPublicKey message
-      const publicKey = await this.keyringController.getEncryptionPublicKey(
-        params.data,
-      );
-
-      // tells the listener that the message has been processed
-      // and can be returned to the dapp
-      this.encryptionPublicKeyManager.setMsgStatusReceived(msgId, publicKey);
-    } catch (error) {
-      log.info(
-        'EcfWalletController - eth_getEncryptionPublicKey failed.',
-        error,
-      );
-      this.encryptionPublicKeyManager.errorMessage(msgId, error);
-    }
-    return this.getState();
-  }
-
-  // eth_signTypedData methods
-
-  /**
-   * Called when a dapp uses the eth_signTypedData method, per EIP 712.
-   *
-   * @param {object} msgParams - The params passed to eth_signTypedData.
-   * @param {object} req - (optional) the original request, containing the origin
-   * @param {string} version - The typed data version: 'V1', 'V3' or 'V4'.
-   * @returns {Promise<string>} The signature, passed back to the requesting Dapp.
-   */
-  async newUnsignedTypedMessage(msgParams, req, version) {
-    if (this.isPostQuantumNetwork()) {
-      await this._assertCanSignMessages(msgParams?.from);
-    }
-    // Check the values that will be signed, such as a bool sent as "true".
-    const securityAlerts = ['V3', 'V4'].includes(version)
-      ? await this.getTypedDataAlerts({
-          ...msgParams,
-          data: canonicalizeTypedMessage(msgParams.data, version),
-        })
-      : [];
-    return this._addUnapprovedMessage(
-      this.typedMessageManager,
-      msgParams,
-      req,
-      version,
-      securityAlerts,
-    );
-  }
-
-  /**
-   * The method for a user approving a call to eth_signTypedData, per EIP 712.
-   * Triggers the callback in newUnsignedTypedMessage.
-   *
-   * @param {object} msgParams - The params passed to eth_signTypedData.
-   * @returns {Promise<object>} Full state update.
-   */
-  async signTypedMessage(msgParams) {
-    log.info('EcfWalletController - eth_signTypedData');
-    const msgId = msgParams.ecfWalletId;
-    const version = this.typedMessageManager.getMsg(msgId)?.msgParams.version;
-    // Only the call that successfully claims approval owns the signing result.
-    // A duplicate/stale approval must not fail somebody else's pending request.
-    const cleanMsgParams =
-      await this.typedMessageManager.approveMessage(msgParams);
-    try {
-      // For some reason every version after V1 used stringified params.
-      if (version !== 'V1') {
-        // But we don't have to require that. We can stop suggesting it now:
-        if (typeof cleanMsgParams.data === 'string') {
-          cleanMsgParams.data = JSON.parse(cleanMsgParams.data);
-        }
-      }
-
-      await this._assertCanSignMessages(
-        cleanMsgParams.from,
-        this.typedMessageManager.getMsg(msgId).chainId,
-      );
-      const signature = await this.keyringController.signTypedMessage(
-        cleanMsgParams,
-        { version },
-      );
-      this.typedMessageManager.setMsgStatusSigned(msgId, signature);
-      return this.getState();
-    } catch (error) {
-      log.info('EcfWalletController - eth_signTypedData failed.', error);
-      // Settle the dapp's request, then tell the UI why signing failed.
-      this.typedMessageManager.errorMessage(msgId, error);
-      throw error;
     }
   }
 
@@ -2083,7 +1556,7 @@ export default class EcfWalletController extends EventEmitter {
    * @param {MessageSender} sender - The sender of the messages on this stream
    */
   setupUntrustedCommunication(connectionStream, sender) {
-    if (this.checkForPhishing(sender)) {
+    if (this.phishingGuard.checkForPhishing(sender)) {
       return;
     }
 
@@ -2097,7 +1570,10 @@ export default class EcfWalletController extends EventEmitter {
     const mux = setupMultiplex(connectionStream);
 
     // messages between inpage and background
-    this.setupProviderConnection(mux.createStream('provider'), sender);
+    this.siteConnections.setupProviderConnection(
+      mux.createStream('provider'),
+      sender,
+    );
   }
 
   /**
@@ -2114,69 +1590,11 @@ export default class EcfWalletController extends EventEmitter {
     const mux = setupMultiplex(connectionStream);
     // connect features
     this.setupControllerConnection(mux.createStream('controller'));
-    this.setupProviderConnection(mux.createStream('provider'), sender, true);
-  }
-
-  /**
-   * Checks a page against the phishing list, if phishing detection is on, and
-   * sends a flagged page's tab to the warning.
-   *
-   * @param {MessageSender} sender - The page, as the browser reported it
-   * @returns {boolean} Whether the page was flagged
-   */
-  checkForPhishing(sender) {
-    const { usePhishDetect } = this.preferencesController.store.getState();
-    const { hostname } = new URL(sender.url);
-    if (!usePhishDetect || !this.phishingController.test(hostname)) {
-      return false;
-    }
-    log.debug('ecf-wallet - showing phishing warning for', hostname);
-    this.showPhishingWarning(sender, hostname).catch((error) =>
-      log.error('ecf-wallet - unable to show phishing warning', error),
+    this.siteConnections.setupProviderConnection(
+      mux.createStream('provider'),
+      sender,
+      true,
     );
-    return true;
-  }
-
-  /**
-   * Replaces a flagged site with the phishing warning. The background
-   * navigates the tab itself, so websites cannot load the warning page, and
-   * remembers the site, so the page holds nothing a website could set.
-   *
-   * @private
-   * @param {MessageSender} sender - The content script of the flagged site
-   * @param {string} hostname - The flagged hostname
-   */
-  async showPhishingWarning(sender, hostname) {
-    const tabId = sender.tab?.id;
-    if (tabId === undefined) {
-      // Another extension, not a tab: refusing the connection is enough.
-      return;
-    }
-    // A flagged site in a frame takes over the whole tab; continuing reloads
-    // the page around it.
-    const href =
-      sender.frameId === undefined || sender.frameId === 0
-        ? sender.url
-        : (sender.tab.url ?? sender.url);
-    await this.phishingWarnings.set(tabId, { hostname, href });
-    await extension.tabs.update(tabId, {
-      url: extension.runtime.getURL('phishing.html'),
-    });
-  }
-
-  /**
-   * Continues from the phishing warning in a tab to the site it was shown
-   * for, which stays allowed for the rest of the session.
-   *
-   * @param {number} tabId - The tab showing the warning
-   */
-  async continueFromPhishingWarning(tabId) {
-    const warning = await this.phishingWarnings.take(tabId);
-    if (!warning) {
-      return;
-    }
-    await this.phishingController.bypass(warning.hostname);
-    await extension.tabs.update(tabId, { url: warning.href });
   }
 
   /**
@@ -2217,303 +1635,11 @@ export default class EcfWalletController extends EventEmitter {
   }
 
   /**
-   * A method for serving our ethereum provider over a given stream.
-   *
-   * @param {*} outStream - The stream to provide over.
-   * @param {MessageSender} sender - The sender of the messages on this stream
-   * @param {boolean} isInternal - True if this is a connection with an internal process
-   */
-  setupProviderConnection(outStream, sender, isInternal) {
-    let extensionId;
-    if (sender.id && sender.id !== extension.runtime.id) {
-      extensionId = sender.id;
-    }
-    // Another extension is its own site, with its own permissions. Its
-    // sender.url is whatever page its script runs on, and using that would
-    // hand it the permissions the user gave that page.
-    let origin;
-    if (isInternal) {
-      origin = 'ecf-wallet';
-    } else if (extensionId) {
-      origin = externalExtensionOrigin(sender);
-    } else {
-      origin = pageOrigin(sender);
-      if (!origin) {
-        throw new Error('EcfWalletController - no origin for the connection');
-      }
-    }
-    let tabId;
-    if (sender.tab && sender.tab.id) {
-      tabId = sender.tab.id;
-    }
-
-    const engine = this.setupProviderEngine({
-      origin,
-      location: sender.url,
-      extensionId,
-      tabId,
-      isInternal,
-    });
-
-    // setup connection
-    const providerStream = createEngineStream({ engine });
-
-    const connectionId = this.addConnection(origin, { engine });
-
-    pump(
-      outStream,
-      createDupeReqFilterStream(),
-      providerStream,
-      outStream,
-      (err) => {
-        // handle any middleware cleanup
-        engine.destroy();
-        connectionId && this.removeConnection(origin, connectionId);
-        if (err && !isPrematureClose(err)) {
-          log.error(err);
-        }
-      },
-    );
-
-    if (!isInternal) {
-      // A page reconnecting after the background restarted may have missed
-      // changes; the provider ignores notifications that change nothing.
-      this._sendProviderState(origin, engine);
-    }
-  }
-
-  /**
-   * Sends the current chain and accounts to one provider connection.
-   *
-   * @param {string} origin - The connection's origin
-   * @param {object} engine - The connection's RPC engine
-   */
-  async _sendProviderState(origin, engine) {
-    try {
-      const accounts = await this._getExposedAccounts(origin);
-      const networkState = this.getProviderNetworkState();
-      // Without a chain ID the provider would reject the update; one follows
-      // from _onStateUpdate when the network reports it.
-      if (networkState.chainId) {
-        this._notify(engine, NOTIFICATION_NAMES.chainChanged, networkState);
-      }
-      this._notify(engine, NOTIFICATION_NAMES.accountsChanged, accounts);
-    } catch (error) {
-      log.warn('ecf-wallet - could not send provider state', error);
-    }
-  }
-
-  /**
-   * A method for creating a provider that is safely restricted for the requesting domain.
-   *
-   * @param {object} options - Provider engine options
-   * @param {string} options.origin - The origin of the sender
-   * @param {string} options.location - The full URL of the sender
-   * @param {string} [options.extensionId] - The extension ID of the sender, if the sender is an external extension
-   * @param {number} [options.tabId] - The tab ID of the sender - if the sender is within a tab
-   * @param {boolean} [options.isInternal] - True if called for a connection to an internal process
-   * @returns {JsonRpcEngine} The provider engine.
-   */
-  setupProviderEngine({
-    origin,
-    location,
-    extensionId,
-    tabId,
-    isInternal = false,
-  }) {
-    // setup json rpc engine stack
-    const engine = new JsonRpcEngine();
-    const { provider, blockTracker } = this;
-
-    // create filter polyfill middleware
-    const filterMiddleware = createEthFilterMiddleware({
-      provider,
-      blockTracker,
-    });
-
-    // create subscription polyfill middleware
-    const subscriptionManager = createSubscriptionMiddleware({
-      provider,
-      blockTracker,
-    });
-    subscriptionManager.events.on('notification', (message) =>
-      engine.emit('notification', message),
-    );
-
-    // append origin to each request
-    engine.push(createOriginMiddleware({ origin }));
-    // refuse unsafe methods before any permission or approval prompt
-    engine.push(createMethodBlockMiddleware());
-    if (!isInternal) {
-      // The provider requests its initial state; later changes are notifications.
-      engine.push(
-        createAsyncMiddleware(async (req, res, next) => {
-          if (req.method !== 'metamask_getProviderState') {
-            await next();
-            return;
-          }
-          res.result = await this.getProviderState(origin);
-        }),
-      );
-    }
-    if (!isInternal) {
-      // refuse prompts from a site whose requests were just rejected repeatedly
-      engine.push(this.originThrottler.createMiddleware({ origin }));
-    }
-    // network add and switch requests, each approved by the user
-    engine.push(this.networkRequestController.createMiddleware({ origin }));
-    // Set tabId on every request, to undefined when the sender has no tab: the
-    // engine copies the caller's fields, so a sender could otherwise supply one.
-    engine.push(createTabIdMiddleware({ tabId }));
-    // logging
-    engine.push(createLoggerMiddleware({ origin }));
-    engine.push(
-      createOnboardingMiddleware({
-        location,
-        registerOnboarding: this.onboardingController.registerOnboarding,
-      }),
-    );
-    // filter and subscription polyfills; filters get random IDs, so a page's
-    // filter lost to a background restart is "not found", not someone else's
-    engine.push(createFilterIdMiddleware());
-    engine.push(filterMiddleware);
-    engine.push(subscriptionManager.middleware);
-    if (!isInternal) {
-      // permissions
-      engine.push(
-        this.permissionsController.createMiddleware({ origin, extensionId }),
-      );
-    }
-    // watch asset
-    engine.push(
-      this.preferencesController.requestWatchAsset.bind(
-        this.preferencesController,
-      ),
-    );
-    // forward to ecf-wallet primary provider
-    engine.push(providerAsMiddleware(provider));
-    return engine;
-  }
-
-  /**
-   * Adds a reference to a connection by origin. Ignores the 'ecf-wallet' origin.
-   * Caller must ensure that the returned id is stored such that the reference
-   * can be deleted later.
-   *
-   * @param {string} origin - The connection's origin string.
-   * @param {object} options - Data associated with the connection
-   * @param {object} options.engine - The connection's JSON Rpc Engine
-   * @returns {string} The connection's id (so that it can be deleted later)
-   */
-  addConnection(origin, { engine }) {
-    if (origin === 'ecf-wallet') {
-      return null;
-    }
-
-    if (!this.connections[origin]) {
-      this.connections[origin] = {};
-    }
-
-    const id = nanoid();
-    this.connections[origin][id] = {
-      engine,
-    };
-
-    return id;
-  }
-
-  /**
-   * Deletes a reference to a connection, by origin and id.
-   * Ignores unknown origins.
-   *
-   * @param {string} origin - The connection's origin string.
-   * @param {string} id - The connection's id, as returned from addConnection.
-   */
-  removeConnection(origin, id) {
-    const connections = this.connections[origin];
-    if (!connections) {
-      return;
-    }
-
-    delete connections[id];
-
-    if (Object.keys(connections).length === 0) {
-      delete this.connections[origin];
-    }
-  }
-
-  /**
-   * Causes the RPC engines associated with the connections to the given origin
-   * to emit a notification event with the given payload.
-   * Does nothing if the extension is locked or the origin is unknown.
-   *
-   * @param {string} origin - The connection's origin string.
-   * @param {any} payload - The event payload.
-   */
-  notifyConnections(origin, payload) {
-    if (!this.isUnlocked()) {
-      return;
-    }
-    // The origin's pages may be open without a connection.
-    this.emit('siteStateChanged');
-    const connections = this.connections[origin];
-    if (!connections) {
-      return;
-    }
-
-    Object.values(connections).forEach(
-      ({ engine }) => engine && engine.emit('notification', payload),
-    );
-  }
-
-  /**
-   * Causes the RPC engines associated with all connections to emit a
-   * notification event with the given payload.
-   * Does nothing if the extension is locked.
-   *
-   * @param {any} payload - The event payload.
-   */
-  notifyAllConnections(payload) {
-    if (!this.isUnlocked()) {
-      return;
-    }
-
-    this._forEachEngine((engine) => engine.emit('notification', payload));
-    this.emit('siteStateChanged');
-  }
-
-  /**
-   * Calls a function with the RPC engine of each provider connection.
-   *
-   * @param {Function} callback - Called with each engine and its origin.
-   */
-  _forEachEngine(callback) {
-    Object.entries(this.connections).forEach(([origin, connections]) => {
-      Object.values(connections).forEach(
-        ({ engine }) => engine && callback(engine, origin),
-      );
-    });
-  }
-
-  /**
-   * Sends a provider notification over one connection.
-   *
-   * @param {object} engine - The connection's RPC engine.
-   * @param {string} method - The notification method.
-   * @param {any} params - The notification params.
-   */
-  _notify(engine, method, params) {
-    engine.emit('notification', { jsonrpc: '2.0', method, params });
-  }
-
-  /**
    * Unlocking shares each origin's permitted accounts with its providers again.
    */
   _onUnlock() {
-    this._forEachEngine((engine, origin) =>
-      this._sendProviderState(origin, engine),
-    );
-    this._syncPostQuantumAccountsInBackground();
+    this.siteConnections.sendProviderStateToAll();
+    this.postQuantumAccounts.syncInBackground();
     this.emit('unlock');
     this.emit('siteStateChanged');
   }
@@ -2524,9 +1650,7 @@ export default class EcfWalletController extends EventEmitter {
    */
   _onLock() {
     this.txController.checkWalletRequests();
-    this._forEachEngine((engine) =>
-      this._notify(engine, NOTIFICATION_NAMES.accountsChanged, []),
-    );
+    this.siteConnections.notifyAll(NOTIFICATION_NAMES.accountsChanged, []);
     this.emit('siteStateChanged');
   }
 
@@ -2551,8 +1675,9 @@ export default class EcfWalletController extends EventEmitter {
       return;
     }
     this.lastProviderNetworkState = networkState;
-    this._forEachEngine((engine) =>
-      this._notify(engine, NOTIFICATION_NAMES.chainChanged, networkState),
+    this.siteConnections.notifyAll(
+      NOTIFICATION_NAMES.chainChanged,
+      networkState,
     );
     // Not for the first state after the background starts, which is no change,
     // nor for the network going down and up.
@@ -2589,7 +1714,7 @@ export default class EcfWalletController extends EventEmitter {
     const key = addresses.join();
     if (key !== this._postQuantumSyncedAddresses) {
       this._postQuantumSyncedAddresses = key;
-      this._syncPostQuantumAccountsInBackground();
+      this.postQuantumAccounts.syncInBackground();
     }
   }
 
@@ -2602,7 +1727,7 @@ export default class EcfWalletController extends EventEmitter {
    */
   _syncTrackedAccounts(addresses) {
     this.accountTracker.syncWithAddresses([
-      ...new Set([...addresses, ...this.hardwarePreviewAddresses]),
+      ...new Set([...addresses, ...this.hardwareAccounts.previewAddresses]),
     ]);
   }
 
@@ -2647,205 +1772,13 @@ export default class EcfWalletController extends EventEmitter {
     return `0x${nextNonce.toString(16)}`;
   }
 
-  //=============================================================================
-  // CONFIG
-  //=============================================================================
-
-  // network
-  /**
-   * Selects a built-in network, unless the user has turned them off.
-   *
-   * @param {string} type - The network's type.
-   */
-  async setBuiltInNetwork(type) {
-    if (
-      this.preferencesController.store.getState().useBuiltInNetworks !== true
-    ) {
-      throw new Error('The built-in networks are turned off');
-    }
-    await this.networkController.setProviderType(type);
-  }
-
-  /**
-   * Turns the built-in networks on or off after setup. Turning them off while
-   * one is selected switches to the custom network added last.
-   *
-   * @param {boolean} enabled - Whether they may be used.
-   */
-  async setUseBuiltInNetworks(enabled) {
-    if (!enabled && this.networkController.getProviderConfig().type !== 'rpc') {
-      const network = this.preferencesController
-        .getFrequentRpcListDetail()
-        .at(-1);
-      if (!network) {
-        throw new Error(
-          'Add a network of your own before turning off the built-in networks',
-        );
-      }
-      const { rpcUrl, chainId, ticker, nickname, rpcPrefs } = network;
-      this.networkController.setRpcTarget(
-        rpcUrl,
-        chainId,
-        ticker,
-        nickname,
-        rpcPrefs,
-      );
-    }
-    this.preferencesController.setUseBuiltInNetworks(enabled);
-  }
-
-  _assertInSetup() {
-    if (
-      this.preferencesController.store.getState().completedOnboarding === true
-    ) {
-      throw new Error('The wallet is already set up');
-    }
-  }
-
-  /**
-   * Starts a new wallet on the built-in networks.
-   */
-  async chooseBuiltInNetworks() {
-    this._assertInSetup();
-    this.preferencesController.chooseNetworks(true);
-    await this.networkController.useDefaultNetwork();
-  }
-
-  /**
-   * Starts a new wallet in fortress mode, on the user's own node.
-   *
-   * @param {object} network - The network.
-   * @param {string} network.rpcUrl - The node's RPC URL.
-   * @param {string} network.chainId - The chain ID the node reported.
-   * @param {string} [network.ticker] - The currency symbol.
-   * @param {string} [network.nickname] - The network's name.
-   * @param {object} [network.postQuantum] - Its quantum settings, if any.
-   */
-  async chooseFortressNetwork({
-    rpcUrl,
-    chainId,
-    ticker = 'ETH',
-    nickname = '',
-    postQuantum,
-  }) {
-    this._assertInSetup();
-    // Validates the network, so it goes before the choice is saved.
-    await this.preferencesController.addToFrequentRpcList(
-      rpcUrl,
-      chainId,
-      ticker,
-      nickname,
-      {},
-      postQuantum,
-    );
-    this.preferencesController.chooseNetworks(false);
-    this.networkController.setRpcTarget(rpcUrl, chainId, ticker, nickname, {});
-  }
-
-  /**
-   * A method for selecting a custom URL for an ethereum RPC provider and updating it
-   *
-   * @param {string} rpcUrl - A URL for a valid Ethereum RPC API.
-   * @param {string} chainId - The chainId of the selected network.
-   * @param {string} ticker - The ticker symbol of the selected network.
-   * @param {string} nickname - Optional nickname of the selected network.
-   * @param {object} [rpcPrefs] - Network preferences, such as a block explorer URL.
-   * @param {object | null} [postQuantum] - Its quantum settings, or null for
-   * none; undefined leaves saved ones as they are.
-   * @returns {Promise<string>} The RPC Target URL confirmed.
-   */
-  async updateAndSetCustomRpc(
-    rpcUrl,
-    chainId,
-    ticker = 'ETH',
-    nickname,
-    rpcPrefs,
-    postQuantum,
-  ) {
-    await this.preferencesController.updateRpc({
-      rpcUrl,
-      chainId,
-      ticker,
-      nickname,
-      rpcPrefs,
-      postQuantum,
-    });
-    this.networkController.setRpcTarget(
-      rpcUrl,
-      chainId,
-      ticker,
-      nickname,
-      rpcPrefs,
-    );
-    return rpcUrl;
-  }
-
-  /**
-   * A method for selecting a custom URL for an ethereum RPC provider.
-   *
-   * @param {string} rpcTarget - A URL for a valid Ethereum RPC API.
-   * @param {string} chainId - The chainId of the selected network.
-   * @param {string} ticker - The ticker symbol of the selected network.
-   * @param {string} nickname - Optional nickname of the selected network.
-   * @param {object} [rpcPrefs] - Network preferences, such as a block explorer URL.
-   * @returns {Promise<string>} The RPC Target URL confirmed.
-   */
-  async setCustomRpc(
-    rpcTarget,
-    chainId,
-    ticker = 'ETH',
-    nickname = '',
-    rpcPrefs = {},
-  ) {
-    const frequentRpcListDetail =
-      this.preferencesController.getFrequentRpcListDetail();
-    const rpcSettings = frequentRpcListDetail.find(
-      (rpc) => rpcTarget === rpc.rpcUrl,
-    );
-
-    if (rpcSettings) {
-      this.networkController.setRpcTarget(
-        rpcSettings.rpcUrl,
-        rpcSettings.chainId,
-        rpcSettings.ticker,
-        rpcSettings.nickname,
-        rpcPrefs,
-      );
-    } else {
-      this.networkController.setRpcTarget(
-        rpcTarget,
-        chainId,
-        ticker,
-        nickname,
-        rpcPrefs,
-      );
-      await this.preferencesController.addToFrequentRpcList(
-        rpcTarget,
-        chainId,
-        ticker,
-        nickname,
-        rpcPrefs,
-      );
-    }
-    return rpcTarget;
-  }
-
-  /**
-   * A method for deleting a selected custom URL.
-   *
-   * @param {string} rpcTarget - A RPC URL to delete.
-   */
-  async delCustomRpc(rpcTarget) {
-    await this.preferencesController.removeFromFrequentRpcList(rpcTarget);
-  }
-
   /**
    * Locks ecf-wallet
    *
    * @returns {Promise<object>} The keyring controller's memory state.
    */
   setLocked() {
-    this.hardwarePreviewAddresses.clear();
+    this.hardwareAccounts.previewAddresses.clear();
     return this.keyringController.setLocked();
   }
 }

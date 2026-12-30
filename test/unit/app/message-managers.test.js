@@ -63,6 +63,20 @@ describe('Message managers', function () {
       await assert.rejects(response, /This message cannot be decrypted/u);
     });
 
+    it('answers the site with the decrypted text without keeping it', async function () {
+      const manager = new DecryptMessageManager();
+      const response = manager.addUnapprovedMessageAsync({
+        from,
+        data: '0x1234',
+      });
+      const [{ id }] = manager.messages;
+      await manager.approveMessage({ ecfWalletId: id });
+      manager.setMsgStatusDecrypted(id, 'the secret');
+      assert.equal(await response, 'the secret');
+      assert.equal(manager.getMsg(id).status, 'decrypted');
+      assert.ok(!JSON.stringify(manager.messages).includes('the secret'));
+    });
+
     it('reads odd-length hex as text', function () {
       const manager = new DecryptMessageManager();
       manager.addUnapprovedMessage({ from, data: '0xabc' });

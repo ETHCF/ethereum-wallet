@@ -438,6 +438,84 @@ describe('TransactionStateManager', function () {
     });
   });
 
+  describe('stored transactions', function () {
+    const stored = () => txStateManager.store.getState().transactions;
+
+    beforeEach(function () {
+      txStateManager.addTx({
+        id: 1,
+        status: 'unapproved',
+        ecfWalletNetworkId: currentNetworkId,
+        txParams: { gasPrice: '0x1' },
+      });
+    });
+
+    it('do not change with the copies given out or taken in', function () {
+      const added = {
+        id: 2,
+        status: 'unapproved',
+        ecfWalletNetworkId: currentNetworkId,
+        txParams: { gasPrice: '0x1' },
+      };
+      const copies = [added, txStateManager.addTx(added)];
+      copies.push(
+        txStateManager.getTx(2),
+        txStateManager.getTxList()[1],
+        txStateManager.getFullTxList()[1],
+        txStateManager.getUnapprovedTxList()[2],
+        txStateManager.getFilteredTxList({ id: 2 })[0],
+        txStateManager.getTxsByMetaData('id', 2)[0],
+      );
+      const before = JSON.stringify(stored());
+      for (const copy of copies) {
+        copy.status = 'changed';
+        copy.txParams.gasPrice = '0x9';
+        copy.history?.push([]);
+      }
+      assert.equal(JSON.stringify(stored()), before);
+    });
+
+    it('are replaced, not changed, by an update', function () {
+      const [previous] = stored();
+      const list = stored();
+      const before = JSON.stringify(previous);
+      txStateManager.updateTx({ ...txStateManager.getTx(1), hash: '0x1' });
+      txStateManager.setTxStatusFailed(1, new Error('failed'));
+      txStateManager.addTx({
+        id: 2,
+        time: 0,
+        ecfWalletNetworkId: currentNetworkId,
+        txParams: {},
+      });
+      assert.equal(JSON.stringify(previous), before);
+      assert.equal(list.length, 1);
+      assert.equal(txStateManager.getTx(1).status, 'failed');
+      assert.equal(txStateManager.getTx(1).hash, '0x1');
+    });
+
+    it('are not added again by an update after they are gone', function () {
+      const txMeta = txStateManager.getTx(1);
+      txStateManager.setTxStatusRejected(1);
+      txStateManager.updateTx(txMeta);
+      assert.deepEqual(Object.keys(stored()), []);
+    });
+
+    it('keep what changed meanwhile when modified', function () {
+      txStateManager.setTxStatusSubmitted(1);
+      const updated = txStateManager.modifyTx(1, 'note', (txMeta) => {
+        assert.equal(txMeta.status, 'submitted');
+        txMeta.warning = { message: 'warning' };
+      });
+      assert.equal(updated.status, 'submitted');
+      assert.deepEqual(updated, txStateManager.getTx(1));
+      assert.equal(updated.history.at(-1)[0].note, 'note');
+      assert.equal(
+        txStateManager.modifyTx(7, 'note', () => assert.fail()),
+        undefined,
+      );
+    });
+  });
+
   describe('#updateTx', function () {
     it('replaces the tx with the same id', function () {
       txStateManager.addTx(

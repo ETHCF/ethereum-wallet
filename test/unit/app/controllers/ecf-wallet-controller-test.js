@@ -56,11 +56,18 @@ const createLoggerMiddlewareMock = () => (req, res, next) => {
   next();
 };
 
+const siteConnections = proxyquire(
+  '../../../../app/scripts/controllers/site-connections',
+  {
+    '../lib/createLoggerMiddleware': { default: createLoggerMiddlewareMock },
+  },
+);
+
 const { default: EcfWalletController, MAX_RESTORED_ACCOUNTS } = proxyquire(
   '../../../../app/scripts/ecf-wallet-controller',
   {
     './lib/extension-api': { default: ExtensionApiMock },
-    './lib/createLoggerMiddleware': { default: createLoggerMiddlewareMock },
+    './controllers/site-connections': siteConnections,
   },
 );
 
@@ -514,10 +521,16 @@ describe('EcfWalletController', function () {
     it('is reported for accounts of an origin with no connection', function () {
       const isUnlocked = sandbox.stub(ecfWalletController, 'isUnlocked');
       isUnlocked.returns(false);
-      ecfWalletController.notifyConnections('https://idle.test', {});
+      ecfWalletController.siteConnections.notifyConnections(
+        'https://idle.test',
+        {},
+      );
       assert.equal(changed.callCount, 0);
       isUnlocked.returns(true);
-      ecfWalletController.notifyConnections('https://idle.test', {});
+      ecfWalletController.siteConnections.notifyConnections(
+        'https://idle.test',
+        {},
+      );
       assert.equal(changed.callCount, 1);
     });
 
@@ -598,7 +611,7 @@ describe('EcfWalletController', function () {
   describe('connectHardware', function () {
     it('should throw if it receives an unknown device name', async function () {
       await assert.rejects(
-        ecfWalletController.connectHardware(
+        ecfWalletController.hardwareAccounts.connectHardware(
           'Some random device name',
           0,
           `m/44/0'/0'`,
@@ -609,7 +622,9 @@ describe('EcfWalletController', function () {
 
     it('should add the Trezor Hardware keyring', async function () {
       sinon.spy(ecfWalletController.keyringController, 'addNewKeyring');
-      await ecfWalletController.connectHardware('trezor', 0).catch(() => null);
+      await ecfWalletController.hardwareAccounts
+        .connectHardware('trezor', 0)
+        .catch(() => null);
       const keyrings =
         await ecfWalletController.keyringController.getKeyringsByType(
           'Trezor Hardware',
@@ -623,7 +638,9 @@ describe('EcfWalletController', function () {
 
     it('should add the Ledger Hardware keyring', async function () {
       sinon.spy(ecfWalletController.keyringController, 'addNewKeyring');
-      await ecfWalletController.connectHardware('ledger', 0).catch(() => null);
+      await ecfWalletController.hardwareAccounts
+        .connectHardware('ledger', 0)
+        .catch(() => null);
       const keyrings =
         await ecfWalletController.keyringController.getKeyringsByType(
           'Ledger Hardware',
@@ -662,7 +679,7 @@ describe('EcfWalletController', function () {
           forgetDevice: async () => undefined,
         };
         sandbox
-          .stub(ecfWalletController, 'getKeyringForDevice')
+          .stub(ecfWalletController.hardwareAccounts, 'getKeyringForDevice')
           .resolves(keyring);
       });
 
@@ -670,8 +687,8 @@ describe('EcfWalletController', function () {
       const lower = (accounts) => accounts.map((a) => a.address.toLowerCase());
 
       it('keeps tracking earlier pages as more load', async function () {
-        await ecfWalletController.connectHardware('trezor', 0);
-        await ecfWalletController.connectHardware('trezor', 1);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 0);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 1);
         assert.deepEqual(tracked(), [
           ownAccount,
           ...lower(pageOf(0)),
@@ -680,7 +697,7 @@ describe('EcfWalletController', function () {
       });
 
       it('keeps tracking listed accounts when the keyrings change', async function () {
-        await ecfWalletController.connectHardware('trezor', 0);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 0);
         await ecfWalletController._onKeyringControllerUpdate({
           keyrings: [{ accounts: [ownAccount] }],
         });
@@ -688,11 +705,11 @@ describe('EcfWalletController', function () {
       });
 
       it('stops tracking listed accounts when the list starts over or the device is forgotten', async function () {
-        await ecfWalletController.connectHardware('trezor', 0);
-        await ecfWalletController.connectHardware('trezor', 1);
-        await ecfWalletController.connectHardware('trezor', 0);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 0);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 1);
+        await ecfWalletController.hardwareAccounts.connectHardware('trezor', 0);
         assert.deepEqual(tracked(), [ownAccount, ...lower(pageOf(0))]);
-        await ecfWalletController.forgetDevice('trezor');
+        await ecfWalletController.hardwareAccounts.forgetDevice('trezor');
         assert.deepEqual(tracked(), [ownAccount]);
       });
     });
@@ -701,7 +718,7 @@ describe('EcfWalletController', function () {
   describe('checkHardwareStatus', function () {
     it('should throw if it receives an unknown device name', async function () {
       await assert.rejects(
-        ecfWalletController.checkHardwareStatus(
+        ecfWalletController.hardwareAccounts.checkHardwareStatus(
           'Some random device name',
           `m/44/0'/0'`,
         ),
@@ -710,8 +727,13 @@ describe('EcfWalletController', function () {
     });
 
     it('should be locked by default', async function () {
-      await ecfWalletController.connectHardware('trezor', 0).catch(() => null);
-      const status = await ecfWalletController.checkHardwareStatus('trezor');
+      await ecfWalletController.hardwareAccounts
+        .connectHardware('trezor', 0)
+        .catch(() => null);
+      const status =
+        await ecfWalletController.hardwareAccounts.checkHardwareStatus(
+          'trezor',
+        );
       assert.equal(status, false);
     });
   });
@@ -719,16 +741,23 @@ describe('EcfWalletController', function () {
   describe('forgetDevice', function () {
     it('should throw if it receives an unknown device name', async function () {
       await assert.rejects(
-        ecfWalletController.forgetDevice('Some random device name'),
+        ecfWalletController.hardwareAccounts.forgetDevice(
+          'Some random device name',
+        ),
         { message: 'EcfWalletController:getKeyringForDevice - Unknown device' },
       );
     });
 
     it('should wipe all the keyring info', async function () {
-      await ecfWalletController.connectHardware('trezor', 0).catch(() => null);
-      const keyring = await ecfWalletController.getKeyringForDevice('trezor');
+      await ecfWalletController.hardwareAccounts
+        .connectHardware('trezor', 0)
+        .catch(() => null);
+      const keyring =
+        await ecfWalletController.hardwareAccounts.getKeyringForDevice(
+          'trezor',
+        );
       const call = sinon.stub(keyring, 'call').resolves();
-      await ecfWalletController.forgetDevice('trezor');
+      await ecfWalletController.hardwareAccounts.forgetDevice('trezor');
       assert.equal(call.calledWithExactly('forgetDevice', []), true);
       const keyrings =
         await ecfWalletController.keyringController.getKeyringsByType(
@@ -774,10 +803,10 @@ describe('EcfWalletController', function () {
         'setSelectedAddress',
       );
       sinon.spy(ecfWalletController.preferencesController, 'setAccountLabel');
-      await ecfWalletController
+      await ecfWalletController.hardwareAccounts
         .connectHardware('trezor', 0, `m/44/0'/0'`)
         .catch(() => null);
-      await ecfWalletController.unlockHardwareWalletAccount(
+      await ecfWalletController.hardwareAccounts.unlockHardwareWalletAccount(
         accountToUnlock,
         'trezor',
         `m/44/0'/0'`,
@@ -827,7 +856,7 @@ describe('EcfWalletController', function () {
 
   describe('#setCustomRpc', function () {
     it('changes the network controller rpc', async function () {
-      const rpcTarget = ecfWalletController.setCustomRpc(
+      const rpcTarget = ecfWalletController.networkSettings.setCustomRpc(
         CUSTOM_RPC_URL,
         '0x539',
       );
@@ -944,10 +973,47 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('#decryptMessageInline', function () {
+    const data = `0x${Buffer.from('{"version":"v1"}').toString('hex')}`;
+
+    it('gives the text only to the page that asked, not to the state', async function () {
+      const { decryptMessageManager, keyringController } = ecfWalletController;
+      decryptMessageManager.addUnapprovedMessage({ from: TEST_ADDRESS, data });
+      const [{ id }] = decryptMessageManager.messages;
+      sandbox.stub(keyringController, 'decryptMessage').resolves('the secret');
+      const decrypt = promisify(
+        ecfWalletController.getApi().decryptMessageInline,
+      );
+      assert.deepEqual(
+        await decrypt({ ecfWalletId: id, from: TEST_ADDRESS, data }),
+        { rawData: 'the secret' },
+      );
+      assert.ok(
+        !JSON.stringify([
+          ecfWalletController.getState(),
+          decryptMessageManager.messages,
+        ]).includes('the secret'),
+      );
+      assert.equal(decryptMessageManager.getMsg(id).status, 'unapproved');
+    });
+
+    it('says why the text cannot be decrypted', async function () {
+      sandbox
+        .stub(ecfWalletController.keyringController, 'decryptMessage')
+        .rejects(new Error('wrong key'));
+      assert.deepEqual(
+        await ecfWalletController.messageRequests.decryptMessageInline({
+          data,
+        }),
+        { error: 'wrong key' },
+      );
+    });
+  });
+
   describe('eth_sign', function () {
     it('is refused before any approval is created, for sites and internal callers alike', async function () {
       for (const isInternal of [false, true]) {
-        const engine = ecfWalletController.setupProviderEngine({
+        const engine = ecfWalletController.siteConnections.setupProviderEngine({
           origin: 'https://dapp.test',
           location: 'https://dapp.test/',
           isInternal,
@@ -979,7 +1045,7 @@ describe('EcfWalletController', function () {
       const request = sinon.spy(async () => null);
       sandbox.stub(ecfWalletController, 'provider').value({ request });
       for (const isInternal of [false, true]) {
-        const engine = ecfWalletController.setupProviderEngine({
+        const engine = ecfWalletController.siteConnections.setupProviderEngine({
           origin: 'https://dapp.test',
           location: 'https://dapp.test/',
           isInternal,
@@ -1005,7 +1071,7 @@ describe('EcfWalletController', function () {
       const registerOnboarding = sandbox
         .stub(ecfWalletController.onboardingController, 'registerOnboarding')
         .resolves();
-      const engine = ecfWalletController.setupProviderEngine({
+      const engine = ecfWalletController.siteConnections.setupProviderEngine({
         origin: 'chrome-extension://other-extension-id',
         location: 'chrome-extension://other-extension-id/page.html',
         extensionId: 'other-extension-id',
@@ -1043,7 +1109,10 @@ describe('EcfWalletController', function () {
         data,
       };
 
-      const promise = ecfWalletController.newUnsignedPersonalMessage(msgParams);
+      const promise =
+        ecfWalletController.messageRequests.newUnsignedPersonalMessage(
+          msgParams,
+        );
       // handle the promise so it doesn't throw an unhandledRejection
       promise.then(noop).catch(noop);
 
@@ -1056,7 +1125,7 @@ describe('EcfWalletController', function () {
 
     it('errors with no from in msgParams', async function () {
       try {
-        await ecfWalletController.newUnsignedPersonalMessage({
+        await ecfWalletController.messageRequests.newUnsignedPersonalMessage({
           data,
         });
         assert.fail('should have thrown');
@@ -1085,7 +1154,7 @@ describe('EcfWalletController', function () {
     });
 
     it('errors when signing a message', async function () {
-      await ecfWalletController.signPersonalMessage(
+      await ecfWalletController.messageRequests.signPersonalMessage(
         personalMessages[0].msgParams,
       );
       assert.equal(ecfWalletPersonalMsgs[msgId].status, 'signed');
@@ -1190,7 +1259,7 @@ describe('EcfWalletController', function () {
           true,
         );
 
-        await ecfWalletController.continueFromPhishingWarning(7);
+        await ecfWalletController.phishingGuard.continueFromPhishingWarning(7);
         assert.deepStrictEqual(tabsUpdate.lastCall.args, [
           7,
           { url: 'https://myethereumwalletntw.com/login?next=1' },
@@ -1204,8 +1273,8 @@ describe('EcfWalletController', function () {
 
         // Nothing is left for a second request, or for another tab.
         tabsUpdate.resetHistory();
-        await ecfWalletController.continueFromPhishingWarning(7);
-        await ecfWalletController.continueFromPhishingWarning(8);
+        await ecfWalletController.phishingGuard.continueFromPhishingWarning(7);
+        await ecfWalletController.phishingGuard.continueFromPhishingWarning(8);
         assert.equal(tabsUpdate.callCount, 0);
       });
 
@@ -1219,7 +1288,7 @@ describe('EcfWalletController', function () {
           9,
           { url: warningUrl },
         ]);
-        await ecfWalletController.continueFromPhishingWarning(9);
+        await ecfWalletController.phishingGuard.continueFromPhishingWarning(9);
         assert.deepStrictEqual(tabsUpdate.lastCall.args, [
           9,
           { url: 'https://news.example/article' },
@@ -1229,7 +1298,7 @@ describe('EcfWalletController', function () {
       it('checks a page that did not get the provider', async function () {
         // A content script sends this when its page skipped the provider,
         // here through a fragment naming a domain the provider avoids.
-        const flagged = ecfWalletController.checkForPhishing({
+        const flagged = ecfWalletController.phishingGuard.checkForPhishing({
           url: 'https://myethereumwalletntw.com/#dropbox.com',
           tab: { id: 11 },
           frameId: 0,
@@ -1243,7 +1312,7 @@ describe('EcfWalletController', function () {
 
         tabsUpdate.resetHistory();
         assert.equal(
-          ecfWalletController.checkForPhishing({
+          ecfWalletController.phishingGuard.checkForPhishing({
             url: 'https://ethcf.org/#dropbox.com',
             tab: { id: 12 },
           }),
@@ -1251,7 +1320,7 @@ describe('EcfWalletController', function () {
         );
         ecfWalletController.preferencesController.setUsePhishDetect(false);
         assert.equal(
-          ecfWalletController.checkForPhishing({
+          ecfWalletController.phishingGuard.checkForPhishing({
             url: 'https://myethereumwalletntw.com/',
             tab: { id: 13 },
           }),
@@ -1269,7 +1338,7 @@ describe('EcfWalletController', function () {
 
     it('gives another extension its own origin, not the page it runs on', function () {
       const setupProviderEngine = sandbox
-        .stub(ecfWalletController, 'setupProviderEngine')
+        .stub(ecfWalletController.siteConnections, 'setupProviderEngine')
         .returns({
           handle: () => undefined,
           on: () => undefined,
@@ -1277,7 +1346,10 @@ describe('EcfWalletController', function () {
         });
       const originFor = (sender) => {
         const stream = createThoughStream((_chunk, _, cb) => cb());
-        ecfWalletController.setupProviderConnection(stream, sender);
+        ecfWalletController.siteConnections.setupProviderConnection(
+          stream,
+          sender,
+        );
         stream.end();
         return setupProviderEngine.lastCall.args[0].origin;
       };
@@ -1308,7 +1380,7 @@ describe('EcfWalletController', function () {
 
     it("uses a page's security origin and refuses an opaque one", function () {
       const setupProviderEngine = sandbox
-        .stub(ecfWalletController, 'setupProviderEngine')
+        .stub(ecfWalletController.siteConnections, 'setupProviderEngine')
         .returns({
           handle: () => undefined,
           on: () => undefined,
@@ -1341,7 +1413,7 @@ describe('EcfWalletController', function () {
       assert.equal(setupProviderEngine.callCount, 0);
       assert.throws(
         () =>
-          ecfWalletController.setupProviderConnection(
+          ecfWalletController.siteConnections.setupProviderConnection(
             createThoughStream((_chunk, _, cb) => cb()),
             { url: 'https://site.test/upload', origin: 'null' },
           ),
@@ -1648,7 +1720,10 @@ describe('EcfWalletController', function () {
     it('signs migrated accounts post-quantum on a post-quantum chain whatever the setting', function () {
       selectChain(HEGOTA);
       ecfWalletController.preferencesController.setUseHegotaPostQuantum(false);
-      assert.equal(ecfWalletController.isPostQuantumNetwork(), true);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumNetwork(),
+        true,
+      );
       assert.equal(
         ecfWalletController.postQuantumTransactions.isEnabled(),
         true,
@@ -1658,13 +1733,19 @@ describe('EcfWalletController', function () {
     it('migrates accounts only with the setting on', function () {
       selectChain(HEGOTA);
       ecfWalletController.preferencesController.setUseHegotaPostQuantum(false);
-      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), false);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumMigrationEnabled(),
+        false,
+      );
       assert.equal(
         ecfWalletController.postQuantumMigrationController.isEnabled(),
         false,
       );
       ecfWalletController.preferencesController.setUseHegotaPostQuantum(true);
-      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), true);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumMigrationEnabled(),
+        true,
+      );
     });
 
     it('uses the settings of a network the user set up, with the canary', function () {
@@ -1672,7 +1753,10 @@ describe('EcfWalletController', function () {
         ecfWalletController;
       selectChain('0x539');
       preferencesController.setUseHegotaPostQuantum(false);
-      assert.equal(ecfWalletController.isPostQuantumNetwork(), false);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumNetwork(),
+        false,
+      );
       preferencesController.addToFrequentRpcList(
         'http://node.test',
         '0x539',
@@ -1681,16 +1765,28 @@ describe('EcfWalletController', function () {
         {},
         { proofGas: 30000 },
       );
-      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), true);
-      assert.equal(ecfWalletController.getPostQuantumConfig().proofGas, 30000);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumMigrationEnabled(),
+        true,
+      );
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.getPostQuantumConfig().proofGas,
+        30000,
+      );
       assert.equal(postQuantumMigrationController.shouldRunCanary(), true);
     });
 
     it('does not apply on other chains', function () {
       selectChain('0xaa36a7');
       ecfWalletController.preferencesController.setUseHegotaPostQuantum(true);
-      assert.equal(ecfWalletController.isPostQuantumNetwork(), false);
-      assert.equal(ecfWalletController.isPostQuantumMigrationEnabled(), false);
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumNetwork(),
+        false,
+      );
+      assert.equal(
+        ecfWalletController.postQuantumNetwork.isPostQuantumMigrationEnabled(),
+        false,
+      );
     });
 
     it('refuses message signatures from a migrated account with the setting off', async function () {
@@ -1700,7 +1796,7 @@ describe('EcfWalletController', function () {
         .stub(ecfWalletController.postQuantumTransactions, 'getStatus')
         .resolves({ status: 'migrated' });
       await assert.rejects(
-        ecfWalletController.newUnsignedPersonalMessage(
+        ecfWalletController.messageRequests.newUnsignedPersonalMessage(
           { from: '0x1111111111111111111111111111111111111111', data: '0x00' },
           { origin: 'https://example.com' },
         ),
@@ -1742,7 +1838,10 @@ describe('EcfWalletController', function () {
           method,
         );
         await assert.rejects(
-          ecfWalletController[method]({ ecfWalletId: message.id, from: other }),
+          ecfWalletController.messageRequests[method]({
+            ecfWalletId: message.id,
+            from: other,
+          }),
           /cannot produce ECDSA signatures/u,
         );
         assert.equal(status.firstCall.args[0], signer);
@@ -1799,7 +1898,9 @@ describe('EcfWalletController', function () {
         'signPersonalMessage',
       );
       await assert.rejects(
-        ecfWalletController.signPersonalMessage({ ecfWalletId: message.id }),
+        ecfWalletController.messageRequests.signPersonalMessage({
+          ecfWalletId: message.id,
+        }),
         /cannot produce ECDSA signatures/u,
       );
       assert.equal(sign.callCount, 0);
@@ -1816,7 +1917,9 @@ describe('EcfWalletController', function () {
       );
       chainId.returns('0x1');
       await assert.rejects(
-        ecfWalletController.signPersonalMessage({ ecfWalletId: message.id }),
+        ecfWalletController.messageRequests.signPersonalMessage({
+          ecfWalletId: message.id,
+        }),
         /Network changed/u,
       );
       assert.equal(sign.callCount, 0);
@@ -1835,7 +1938,7 @@ describe('EcfWalletController', function () {
       // One failing lookup does not stop the others.
       recordIfMigrated.withArgs('0xb').rejects(new Error('rpc down'));
       recordIfMigrated.resolves(true);
-      await ecfWalletController.syncPostQuantumAccounts();
+      await ecfWalletController.postQuantumAccounts.syncPostQuantumAccounts();
       assert.deepEqual(
         recordIfMigrated.args.map(([address, chain]) => [address, chain]),
         [
@@ -1860,16 +1963,19 @@ describe('EcfWalletController', function () {
       const getChainId = sandbox
         .stub(ecfWalletController.networkController, 'getChainId')
         .returns('0x1');
-      await ecfWalletController.syncPostQuantumAccounts();
+      await ecfWalletController.postQuantumAccounts.syncPostQuantumAccounts();
       getChainId.returns(HEGOTA);
       isUnlocked.returns(false);
-      await ecfWalletController.syncPostQuantumAccounts();
+      await ecfWalletController.postQuantumAccounts.syncPostQuantumAccounts();
       assert.equal(recordIfMigrated.called, false);
     });
 
     it('checks again when accounts are added', async function () {
       const sync = sandbox
-        .stub(ecfWalletController, 'syncPostQuantumAccounts')
+        .stub(
+          ecfWalletController.postQuantumAccounts,
+          'syncPostQuantumAccounts',
+        )
         .resolves();
       const state = (accounts) => ({ keyrings: [{ accounts }] });
       await ecfWalletController._onKeyringControllerUpdate(state(['0x1']));

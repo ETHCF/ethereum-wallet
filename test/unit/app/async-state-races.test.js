@@ -5,7 +5,7 @@ import BN from 'bn.js';
 import { EventEmitter } from 'events';
 
 import CachedBalancesController from '../../../app/scripts/controllers/cached-balances';
-import WalletController from '../../../app/scripts/ecf-wallet-controller';
+import MessageRequests from '../../../app/scripts/controllers/message-requests';
 import AccountTracker from '../../../app/scripts/lib/account-tracker';
 import { createRemoteKeyring } from '../../../app/scripts/lib/hardware-keyrings';
 import NotificationManager from '../../../app/scripts/lib/notification-manager';
@@ -73,7 +73,7 @@ describe('Asynchronous state races', function () {
       getState: () => ({}),
     };
     const approve = () =>
-      WalletController.prototype.signTypedMessage.call(controller, {
+      MessageRequests.prototype.signTypedMessage.call(controller, {
         ecfWalletId: id,
       });
     const first = approve();
@@ -145,7 +145,7 @@ describe('Asynchronous state races', function () {
         getState: () => ({}),
       };
       await assert.rejects(
-        WalletController.prototype[method].call(controller, {
+        MessageRequests.prototype[method].call(controller, {
           ecfWalletId: id,
         }),
         /Rejected on device/u,

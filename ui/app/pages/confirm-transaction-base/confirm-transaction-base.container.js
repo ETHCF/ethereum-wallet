@@ -101,10 +101,6 @@ const mapStateToProps = (state, ownProps) => {
   const { hexTransactionAmount, hexTransactionFee, hexTransactionTotal } =
     transactionFeeSelector(state, transaction);
 
-  if (transaction && transaction.simulationFails) {
-    txData.simulationFails = transaction.simulationFails;
-  }
-
   const currentNetworkUnapprovedTxs = Object.keys(unapprovedTxs)
     .filter((key) => unapprovedTxs[key].ecfWalletNetworkId === network)
     .reduce((acc, key) => ({ ...acc, [key]: unapprovedTxs[key] }), {});

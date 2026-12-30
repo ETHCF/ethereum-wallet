@@ -6,6 +6,7 @@ import { omit } from 'lodash';
 import sinon from 'sinon';
 
 import TransactionController from '../../../../../app/scripts/controllers/transactions';
+import { assertOnlyApprovalAmountChanged } from '../../../../../app/scripts/controllers/transactions/edit-checks';
 import {
   TRANSACTION_TYPE_CANCEL,
   TRANSACTION_TYPE_RETRY,
@@ -141,6 +142,81 @@ describe('Transaction Controller', function () {
       txController.networkStore.putState('5');
       txController.networkStore.putState(currentNetworkId);
       assert.equal(txController.txStateManager.getTx(txId).status, 'approved');
+    });
+  });
+
+  describe('changes while a transaction waits for the network', function () {
+    const submittedTx = (id, overrides) => ({
+      id,
+      status: 'submitted',
+      ecfWalletNetworkId: currentNetworkId,
+      hash: `0x${id}`,
+      rawTx: '0x00',
+      txParams: { from: fromAccount.address, nonce: `0x${id}` },
+      ...overrides,
+    });
+
+    it('does not undo a confirmation with a late warning', async function () {
+      const { txStateManager, pendingTxTracker } = txController;
+      txStateManager.addTx(submittedTx(1));
+      let failLookup;
+      pendingTxTracker.query = {
+        getTransactionReceipt: () =>
+          new Promise((_resolve, reject) => {
+            failLookup = reject;
+          }),
+      };
+      const [pending] = txStateManager.getPendingTransactions();
+      const check = pendingTxTracker._checkPendingTx(pending);
+      await new Promise((resolve) => setImmediate(resolve));
+      txStateManager.setTxStatusConfirmed(1);
+      failLookup(new Error('timed out'));
+      await check;
+      const stored = txStateManager.getTx(1);
+      assert.equal(stored.status, 'confirmed');
+      assert.equal(stored.warning.error, 'timed out');
+    });
+
+    it('does not approve again a transaction submitted since the resubmission began', async function () {
+      const { txStateManager, pendingTxTracker } = txController;
+      txStateManager.addTx(submittedTx(1, { firstRetryBlockNumber: '0x1' }));
+      const { rawTx: _rawTx, ...approved } = submittedTx(2, {
+        status: 'approved',
+        firstRetryBlockNumber: '0x1',
+      });
+      txStateManager.addTx(approved);
+      const published = [];
+      pendingTxTracker.approveTransaction = sinon.spy();
+      pendingTxTracker.publishTransaction = async (rawTx) => {
+        published.push(rawTx);
+        if (published.length === 1) {
+          // The second one is signed and sent while the first is.
+          txStateManager.modifyTx(2, 'signed', (txMeta) => {
+            txMeta.rawTx = '0x02';
+          });
+          txStateManager.setTxStatusSubmitted(2);
+        }
+      };
+      await pendingTxTracker.resubmitPendingTxs('0x9');
+      assert.equal(pendingTxTracker.approveTransaction.callCount, 0);
+      assert.equal(txStateManager.getTx(2).status, 'submitted');
+    });
+
+    it('records a transaction as sent when the user switches networks meanwhile', async function () {
+      const { txStateManager } = txController;
+      txStateManager.addTx(
+        submittedTx(1, { status: 'signed', hash: undefined }),
+      );
+      txController.query = {
+        sendRawTransaction: async () => {
+          txController.networkStore.putState('5');
+          return '0xhash';
+        },
+      };
+      await txController.publishTransaction(1, '0x00');
+      const [stored] = txStateManager.getFullTxList();
+      assert.equal(stored.status, 'submitted');
+      assert.equal(stored.hash, '0xhash');
     });
   });
 
@@ -414,7 +490,7 @@ describe('Transaction Controller', function () {
 
       it('stores nothing when fee lookup fails', async function () {
         sinon
-          .stub(txController, '_getDefaultFees')
+          .stub(txController.transactionDefaults, 'getDefaultFees')
           .rejects(new Error('no fees'));
 
         await assert.rejects(
@@ -546,11 +622,11 @@ describe('Transaction Controller', function () {
       const unlimited = approve('f'.repeat(64));
 
       it('allows changing only the amount', function () {
-        txController._assertOnlyApprovalAmountChanged(
+        assertOnlyApprovalAmountChanged(
           tx(unlimited.toUpperCase().replace('0X', '0x')),
           tx(approve('8ac7230489e80000')),
         );
-        txController._assertOnlyApprovalAmountChanged(
+        assertOnlyApprovalAmountChanged(
           tx(approve('f'.repeat(64), 'abcd')),
           tx(approve('1', 'abcd')),
         );
@@ -570,22 +646,15 @@ describe('Transaction Controller', function () {
         ];
         edits.forEach((data) => {
           assert.throws(
-            () =>
-              txController._assertOnlyApprovalAmountChanged(
-                tx(unlimited),
-                tx(data),
-              ),
+            () => assertOnlyApprovalAmountChanged(tx(unlimited), tx(data)),
             /Only the spending limit/u,
           );
         });
       });
 
       it('leaves other transactions alone', function () {
-        txController._assertOnlyApprovalAmountChanged(
-          tx('0x1234'),
-          tx('0x5678'),
-        );
-        txController._assertOnlyApprovalAmountChanged(tx(undefined), tx('0x'));
+        assertOnlyApprovalAmountChanged(tx('0x1234'), tx('0x5678'));
+        assertOnlyApprovalAmountChanged(tx(undefined), tx('0x'));
       });
     });
 
@@ -660,7 +729,7 @@ describe('Transaction Controller', function () {
     });
   });
 
-  describe('#_getDefaultGasLimit for a plain ETH send', function () {
+  describe('default gas limit for a plain ETH send', function () {
     const plainSend = () => ({
       transactionCategory: SEND_ETHER_ACTION_KEY,
       txParams: {
@@ -680,15 +749,19 @@ describe('Transaction Controller', function () {
 
     it('keeps exactly 21000 when that is all the node needs', async function () {
       analyze({ estimatedGasHex: '5208' });
-      assert.deepEqual(await txController._getDefaultGasLimit(plainSend()), {
-        gasLimit: '0x5208',
-      });
+      assert.deepEqual(
+        await txController.transactionDefaults.getDefaultGasLimit(plainSend()),
+        {
+          gasLimit: '0x5208',
+        },
+      );
     });
 
     it('uses the node’s larger estimate, buffered, when creating the recipient costs state gas', async function () {
       // hegota-devnet-0 (EIP-8037): 21000 + 183600 to create the recipient.
       const stub = analyze({ estimatedGasHex: '0x31f38' });
-      const { gasLimit } = await txController._getDefaultGasLimit(plainSend());
+      const { gasLimit } =
+        await txController.transactionDefaults.getDefaultGasLimit(plainSend());
       assert.equal(parseInt(gasLimit, 16), 306900);
       assert.equal(stub.callCount, 1);
     });
@@ -698,9 +771,12 @@ describe('Transaction Controller', function () {
         estimatedGasHex: '0x1b4f6b8',
         simulationFails: { reason: 'insufficient funds' },
       });
-      assert.deepEqual(await txController._getDefaultGasLimit(plainSend()), {
-        gasLimit: '0x5208',
-      });
+      assert.deepEqual(
+        await txController.transactionDefaults.getDefaultGasLimit(plainSend()),
+        {
+          gasLimit: '0x5208',
+        },
+      );
     });
 
     it('still refuses data sent to an account without code', async function () {
@@ -708,7 +784,7 @@ describe('Transaction Controller', function () {
       const txMeta = plainSend();
       txMeta.txParams.data = '0x1234';
       await assert.rejects(
-        txController._getDefaultGasLimit(txMeta, '0x'),
+        txController.transactionDefaults.getDefaultGasLimit(txMeta, '0x'),
         /non-contract address/u,
       );
       assert.equal(stub.called, false);
@@ -739,8 +815,8 @@ describe('Transaction Controller', function () {
       const returnValues = await Promise.all(listeners);
       assert.deepEqual(
         returnValues.pop(),
-        txMeta,
-        'last event 1:unapproved should return txMeta',
+        txController.txStateManager.getTx('1'),
+        'last event 1:unapproved should return the stored txMeta',
       );
     });
   });

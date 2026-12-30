@@ -2,6 +2,7 @@ import { strict as assert } from 'assert';
 import { EventEmitter } from 'events';
 import sinon from 'sinon';
 
+import SiteConnections from '../../../app/scripts/controllers/site-connections';
 import WalletController from '../../../app/scripts/ecf-wallet-controller';
 
 const account = '0x0dcd5d886577d5081b0c52e242ef29e70be3e7bc';
@@ -19,7 +20,13 @@ function createController({
   controller.networkController = { getChainId: () => chainId };
   controller.txController = { checkWalletRequests: sinon.spy() };
   controller.permissionsController = { getAccounts: async () => [account] };
-  controller.connections = {};
+  controller.postQuantumAccounts = { syncInBackground: sinon.spy() };
+  controller.siteConnections = new SiteConnections({
+    isUnlocked: () => controller.isUnlocked(),
+    getAccounts: (origin) => controller._getExposedAccounts(origin),
+    getNetworkState: () => controller.getProviderNetworkState(),
+    onSiteStateChanged: () => controller.emit('siteStateChanged'),
+  });
   return controller;
 }
 
@@ -27,9 +34,10 @@ function connect(controller, origin) {
   const engine = new EventEmitter();
   const notifications = [];
   engine.on('notification', (payload) => notifications.push(payload));
-  controller.connections[origin] = {
-    ...controller.connections[origin],
-    [Object.keys(controller.connections[origin] || {}).length]: { engine },
+  controller.siteConnections.connections[origin] = {
+    ...controller.siteConnections.connections[origin],
+    [Object.keys(controller.siteConnections.connections[origin] || {}).length]:
+      { engine },
   };
   return notifications;
 }
@@ -117,9 +125,9 @@ describe('Provider state', function () {
         network: 'loading',
         provider: { type: 'rpc' },
       });
-      await controller._sendProviderState(
+      await controller.siteConnections._sendProviderState(
         'https://a.test',
-        controller.connections['https://a.test'][0].engine,
+        controller.siteConnections.connections['https://a.test'][0].engine,
       );
       assert.deepEqual(
         notifications.map(({ method }) => method),

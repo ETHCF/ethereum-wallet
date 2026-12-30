@@ -80,7 +80,13 @@ export default class PendingTransactionTracker extends EventEmitter {
    * @returns {Promise<void>}
    */
   async resubmitPendingTxs(blockNumber) {
-    for (const txMeta of this.getPendingTransactions()) {
+    for (const { id } of this.getPendingTransactions()) {
+      // Sending the ones before it takes a while, in which this one may have
+      // been signed, confirmed or dropped.
+      const txMeta = this.getPendingTransactions().find((tx) => tx.id === id);
+      if (!txMeta) {
+        continue;
+      }
       try {
         await this._resubmitTx(txMeta, blockNumber);
       } catch (err) {

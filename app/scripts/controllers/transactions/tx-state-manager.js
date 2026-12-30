@@ -1,5 +1,6 @@
 import { ObservableStore } from '@metamask/obs-store';
 import EventEmitter from '@metamask/safe-event-emitter';
+import { cloneDeep } from 'lodash';
 import log from 'loglevel';
 
 import createId from '../../lib/random-id';
@@ -14,6 +15,11 @@ import { getFinalStates, normalizeTxParams } from './lib/util';
  * TransactionStateManager is responsible for the state of a transaction and
  * storing the transaction
  * it also has some convenience methods for finding subsets of transactions
+ *
+ * The stored transactions are never changed in place. Every method returns
+ * copies, so a change to one counts only once it is passed to updateTx. A copy
+ * goes stale while its holder waits for something, and saving it then would
+ * undo what happened meanwhile: use modifyTx after an await.
  *
  * STATUS METHODS
  * <br>statuses:
@@ -72,8 +78,19 @@ export default class TransactionStateManager extends EventEmitter {
    * @returns {object[]} The `txMeta`s, filtered to the current network
    */
   getTxList(limit) {
+    return cloneDeep(this._getNetworkTxs(limit));
+  }
+
+  /**
+   * The stored transactions on the current network, not copied.
+   *
+   * @private
+   * @param {number} [limit] - a limit for the number of transactions to return
+   * @returns {object[]} The stored `txMeta`s, which must not be changed
+   */
+  _getNetworkTxs(limit) {
     const network = this.getNetwork();
-    const fullTxList = this.getFullTxList();
+    const fullTxList = this._getStoredTxs();
 
     const nonces = new Set();
     const txs = [];
@@ -105,7 +122,29 @@ export default class TransactionStateManager extends EventEmitter {
    * @returns {Array} of all the txMetas in store
    */
   getFullTxList() {
+    return cloneDeep(this._getStoredTxs());
+  }
+
+  /**
+   * Every stored transaction, not copied.
+   *
+   * @private
+   * @returns {object[]} The stored `txMeta`s, which must not be changed
+   */
+  _getStoredTxs() {
     return this.store.getState().transactions;
+  }
+
+  /**
+   * Finds a stored transaction on any network. A request in progress has to
+   * finish even if its network is no longer selected.
+   *
+   * @private
+   * @param {number} txId - the txMeta id
+   * @returns {object|undefined} The stored `txMeta`, which must not be changed
+   */
+  _getStoredTx(txId) {
+    return this._getStoredTxs().find(({ id }) => id === txId);
   }
 
   /**
@@ -177,22 +216,15 @@ export default class TransactionStateManager extends EventEmitter {
    * it will also add the key `history` to the txMeta with the snap shot of the original
    * object
    *
-   * @param {object} txMeta - the txMeta to add
-   * @returns {object} the txMeta
+   * @param {object} newTxMeta - the txMeta to add, which is copied
+   * @returns {object} a copy of the stored txMeta
    */
-  addTx(txMeta) {
-    // normalize and validate txParams if present
-    if (txMeta.txParams) {
-      txMeta.txParams = this.normalizeAndValidateTxParams(txMeta.txParams);
-    }
+  addTx(newTxMeta) {
+    const txMeta = this._prepareTx(newTxMeta);
+    // the history starts with a snapshot of the original txMeta
+    txMeta.history = [snapshotFromTxMeta(txMeta)];
 
-    // initialize history
-    txMeta.history = [];
-    // capture initial snapshot of txMeta for history
-    const snapshot = snapshotFromTxMeta(txMeta);
-    txMeta.history.push(snapshot);
-
-    const transactions = this.getFullTxList();
+    const transactions = [...this._getStoredTxs()];
     const txCount = transactions.length;
     const { txHistoryLimit } = this;
 
@@ -217,7 +249,7 @@ export default class TransactionStateManager extends EventEmitter {
       ? transactions.push(txMeta)
       : transactions.splice(newTxIndex, 0, txMeta);
     this._saveTxList(transactions);
-    return txMeta;
+    return cloneDeep(txMeta);
   }
 
   /**
@@ -233,33 +265,81 @@ export default class TransactionStateManager extends EventEmitter {
   }
 
   /**
-   * updates the txMeta in the list and adds a history entry
+   * Replaces the stored txMeta with the same id and adds a history entry. The
+   * history itself belongs to the store, so the one on the given txMeta is
+   * ignored. Does nothing if the transaction is gone, such as once rejected.
    *
-   * @param {object} txMeta - the txMeta to update
+   * @param {object} txMeta - the updated txMeta, which is copied
    * @param {string} [note] - a note about the update for history
    */
   updateTx(txMeta, note) {
-    // normalize and validate txParams if present
-    if (txMeta.txParams) {
-      txMeta.txParams = this.normalizeAndValidateTxParams(txMeta.txParams);
-    }
+    this._commitTx(this._prepareTx(txMeta), note);
+  }
 
-    // create txMeta snapshot for history
-    const currentState = snapshotFromTxMeta(txMeta);
-    // recover previous tx state obj
-    const previousState = replayHistory(txMeta.history);
-    // generate history entry and add to history
-    const entry = generateHistoryEntry(previousState, currentState, note);
+  /**
+   * Changes a transaction as it is stored now, on any network. Nothing can
+   * happen between reading and saving it, so unlike updateTx with a copy read
+   * before an await, this never undoes another change.
+   *
+   * @param {number} txId - the txMeta id
+   * @param {string} note - a note about the update for history
+   * @param {Function} change - Synchronously changes the txMeta it is given.
+   * @returns {object|undefined} a copy of the updated txMeta, or undefined if
+   * there is no such transaction
+   */
+  modifyTx(txId, note, change) {
+    const txMeta = cloneDeep(this._getStoredTx(txId));
+    if (!txMeta) {
+      return undefined;
+    }
+    change(txMeta);
+    this.updateTx(txMeta, note);
+    return cloneDeep(this._getStoredTx(txId));
+  }
+
+  /**
+   * Copies a txMeta, with its txParams normalized and validated if present.
+   *
+   * @private
+   * @param {object} txMeta - the txMeta
+   * @returns {object} The copy.
+   */
+  _prepareTx(txMeta) {
+    const copy = cloneDeep(txMeta);
+    if (copy.txParams) {
+      copy.txParams = this.normalizeAndValidateTxParams(copy.txParams);
+    }
+    return copy;
+  }
+
+  /**
+   * Saves a new version of a stored transaction, with a history entry.
+   *
+   * @private
+   * @param {object} txMeta - the new version, which must not be changed later
+   * @param {string} [note] - a note about the update for history
+   */
+  _commitTx(txMeta, note) {
+    const stored = this._getStoredTx(txMeta.id);
+    if (!stored) {
+      return;
+    }
+    const history = stored.history?.length
+      ? [...stored.history]
+      : [snapshotFromTxMeta(stored)];
+    const entry = generateHistoryEntry(
+      replayHistory(history),
+      snapshotFromTxMeta(txMeta),
+      note,
+    );
     if (entry.length) {
-      txMeta.history.push(entry);
+      history.push(entry);
     }
-
-    // commit txMeta to state
-    const txId = txMeta.id;
-    const txList = this.getFullTxList();
-    const index = txList.findIndex((txData) => txData.id === txId);
-    txList[index] = txMeta;
-    this._saveTxList(txList);
+    this._saveTxList(
+      this._getStoredTxs().map((tx) =>
+        tx === stored ? { ...txMeta, history } : tx,
+      ),
+    );
   }
 
   /**
@@ -340,11 +420,11 @@ export default class TransactionStateManager extends EventEmitter {
   and that have been 'confirmed'
   */
   getFilteredTxList(opts, initialList) {
-    let filteredTxList = initialList;
+    let filteredTxList = initialList ?? this._getNetworkTxs();
     Object.keys(opts).forEach((key) => {
-      filteredTxList = this.getTxsByMetaData(key, opts[key], filteredTxList);
+      filteredTxList = this._filterTxs(key, opts[key], filteredTxList);
     });
-    return filteredTxList;
+    return cloneDeep(filteredTxList);
   }
 
   /**
@@ -356,7 +436,11 @@ export default class TransactionStateManager extends EventEmitter {
    * from txStateManager#getTxList
    * @returns {Array} a list of txMetas who matches the search params
    */
-  getTxsByMetaData(key, value, txList = this.getTxList()) {
+  getTxsByMetaData(key, value, txList = this._getNetworkTxs()) {
+    return cloneDeep(this._filterTxs(key, value, txList));
+  }
+
+  _filterTxs(key, value, txList) {
     const filter = typeof value === 'function' ? value : (v) => v === value;
 
     return txList.filter((txMeta) => {
@@ -404,9 +488,14 @@ export default class TransactionStateManager extends EventEmitter {
    * @param {number} txId - the txMeta Id
    */
   setTxStatusSubmitted(txId) {
-    const txMeta = this.getTx(txId);
-    txMeta.submittedTime = new Date().getTime();
-    this.updateTx(txMeta, 'txStateManager - add submitted time stamp');
+    const stored = this._getStoredTx(txId);
+    if (!stored) {
+      return;
+    }
+    this._commitTx(
+      { ...stored, submittedTime: new Date().getTime() },
+      'txStateManager - add submitted time stamp',
+    );
     this._setTxStatus(txId, 'submitted');
   }
 
@@ -438,13 +527,21 @@ export default class TransactionStateManager extends EventEmitter {
   setTxStatusFailed(txId, err) {
     const error = err || new Error('Internal ecf-wallet failure');
 
-    const txMeta = this.getFullTxList().find((tx) => tx.id === txId);
-    txMeta.err = {
-      message: error.toString(),
-      rpc: error.value,
-      stack: error.stack,
-    };
-    this.updateTx(txMeta, 'transactions:tx-state-manager#fail - add error');
+    const stored = this._getStoredTx(txId);
+    if (!stored) {
+      return;
+    }
+    this._commitTx(
+      {
+        ...stored,
+        err: {
+          message: error.toString(),
+          rpc: cloneDeep(error.value),
+          stack: error.stack,
+        },
+      },
+      'transactions:tx-state-manager#fail - add error',
+    );
     this._setTxStatus(txId, 'failed');
   }
 
@@ -461,20 +558,20 @@ export default class TransactionStateManager extends EventEmitter {
    * @fires TransactionStateManager#event:"${txMeta.id}:finished" - if it is a finished state. Passes the txMeta
    */
   _setTxStatus(txId, status) {
-    // An in-flight request must finish even if its network is no longer selected.
-    const txMeta = this.getFullTxList().find((tx) => tx.id === txId);
-
-    if (!txMeta) {
+    const stored = this._getStoredTx(txId);
+    if (!stored) {
       return;
     }
 
-    txMeta.status = status;
     try {
-      this.updateTx(txMeta, `txStateManager: setting status to ${status}`);
-      this.emit(`${txMeta.id}:${status}`, txId);
+      this._commitTx(
+        { ...stored, status },
+        `txStateManager: setting status to ${status}`,
+      );
+      this.emit(`${txId}:${status}`, txId);
       this.emit(`tx:status-update`, txId, status);
       if (['submitted', 'rejected', 'failed'].includes(status)) {
-        this.emit(`${txMeta.id}:finished`, txMeta);
+        this.emit(`${txId}:finished`, cloneDeep(this._getStoredTx(txId)));
       }
     } catch (error) {
       log.error(error);
@@ -492,8 +589,7 @@ export default class TransactionStateManager extends EventEmitter {
   }
 
   _removeTx(txId) {
-    const transactionList = this.getFullTxList();
-    this._saveTxList(transactionList.filter((txMeta) => txMeta.id !== txId));
+    this._saveTxList(this._getStoredTxs().filter(({ id }) => id !== txId));
   }
 
   /**
@@ -503,7 +599,7 @@ export default class TransactionStateManager extends EventEmitter {
    */
 
   clearUnapprovedTxs() {
-    this.getFullTxList()
+    this._getStoredTxs()
       .filter((tx) => tx.status === 'unapproved')
       .forEach((tx) => this.setTxStatusRejected(tx.id));
   }

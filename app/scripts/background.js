@@ -6,14 +6,11 @@
 import './lib/freezeGlobals';
 import setupFetchDebugging from './lib/setupFetchDebugging';
 
-import { storeAsStream, storeTransformStream } from '@metamask/obs-store';
 import endOfStream from 'end-of-stream';
 import { ExtensionPortStream } from 'extension-port-stream';
 import log from 'loglevel';
-import pump from 'pump';
 
 import ReadOnlyNetworkStore from './lib/network-store';
-import createStreamSink from './lib/createStreamSink';
 import NotificationManager, { POPUP_CLOSED } from './lib/notification-manager';
 import {
   PHISHING_CHECK,
@@ -39,6 +36,7 @@ import restoreSession from './lib/restore-session';
 import SessionEncryptor from './lib/session-encryptor';
 import createSiteWaker from './lib/wake-sites';
 import connectLiveReload from './lib/worker-live-reload';
+import persistStore from './lib/persist-store';
 import migrations from './migrations';
 import ExtensionPlatform from './platforms/extension';
 /* eslint-enable import-x/order */
@@ -103,7 +101,7 @@ extension.runtime.onMessage.addListener((message, sender, respond) => {
     initialized
       .then(async ({ controller }) => {
         await controller.phishingController.loaded;
-        return controller.checkForPhishing(sender);
+        return controller.phishingGuard.checkForPhishing(sender);
       })
       .catch(log.error);
   }
@@ -409,40 +407,10 @@ async function setupController(initState, initLangCode) {
   });
 
   // setup state persistence
-  pump(
-    storeAsStream(controller.store),
-    storeTransformStream(versionifyData),
-    createStreamSink(persistData),
-    (error) => {
-      log.error('ecf-wallet - Persistence pipeline failed', error);
-    },
-  );
-
-  /**
-   * Assigns the given state to the versioned object (with metadata), and returns that.
-   *
-   * @param {object} state - The state object as emitted by the EcfWalletController.
-   * @returns {VersionedData} The state object wrapped in an object that includes a metadata key.
-   */
-  function versionifyData(state) {
-    return { ...versionedData, data: state };
-  }
-
-  async function persistData(state) {
-    if (!state) {
-      throw new Error('ecf-wallet - updated state is missing');
-    }
-    if (!state.data) {
-      throw new Error('ecf-wallet - updated state does not have data');
-    }
-    if (localStore.isSupported) {
-      try {
-        await localStore.set(state);
-      } catch (err) {
-        // log error so we dont break the pipeline
-        log.error('error setting state in local store:', err);
-      }
-    }
+  if (localStore.isSupported) {
+    persistStore(controller.store, (data) =>
+      localStore.set({ ...versionedData, data }),
+    );
   }
 
   //
@@ -484,7 +452,7 @@ async function setupController(initState, initLangCode) {
         sender.tab &&
         new URL(sender.url).pathname === '/phishing.html';
       if (isWarningPage) {
-        controller
+        controller.phishingGuard
           .continueFromPhishingWarning(sender.tab.id)
           .catch((error) => log.error('ecf-wallet - unable to continue', error))
           .finally(() => remotePort.disconnect());
