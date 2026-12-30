@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react';
+import { act, fireEvent, waitFor } from '@testing-library/react';
 import assert from 'assert';
 import React from 'react';
 import configureMockStore from 'redux-mock-store';
@@ -110,6 +110,62 @@ describe('Add Token', function () {
       assert(props.setPendingTokens.calledOnce);
       assert(props.navigate.calledOnce);
       assert.equal(props.navigate.getCall(0).args[0], '/confirm-add-token');
+    });
+
+    describe('while token details load', function () {
+      const FIRST = '0x617b3f8050a0BD94b6b1da02B4384eE5B4DF13F4';
+      const SECOND = '0x6B175474E89094C44Da98b954EedeAC495271d0F';
+      const DETAILS = {
+        [FIRST]: { symbol: 'ONE', decimals: '6' },
+        [SECOND]: { symbol: 'TWO', decimals: '18' },
+      };
+      let answers;
+
+      const renderWithLookups = () => {
+        answers = {};
+        const ref = React.createRef();
+        const result = renderWithProvider(
+          <AddToken.WrappedComponent {...props} ref={ref} />,
+          store,
+          { t: (str) => str, pathname: '/' },
+        );
+        ref.current.tokenInfoGetter = (address) =>
+          new Promise((resolve) => {
+            answers[address] = () => resolve(DETAILS[address]);
+          });
+        fireEvent.click(result.getByText('customToken'));
+        return result.container;
+      };
+      const nextButton = (container) =>
+        container.querySelector(
+          '.button.btn-secondary.page-container__footer-button',
+        );
+
+      it('ignores an answer for an address that was replaced', async function () {
+        const container = renderWithLookups();
+        change(container, 'custom-address', FIRST);
+        change(container, 'custom-address', SECOND);
+        await act(async () => answers[SECOND]());
+        await act(async () => answers[FIRST]());
+
+        assert.equal(input(container, 'custom-symbol').value, 'TWO');
+        assert.equal(input(container, 'custom-decimals').value, '18');
+      });
+
+      it('does not offer Next with the previous token’s details', async function () {
+        const container = renderWithLookups();
+        change(container, 'custom-address', FIRST);
+        assert.equal(nextButton(container).disabled, true);
+        await act(async () => answers[FIRST]());
+        assert.equal(nextButton(container).disabled, false);
+
+        change(container, 'custom-address', SECOND);
+        assert.equal(nextButton(container).disabled, true);
+        assert.equal(input(container, 'custom-symbol').value, '');
+        await act(async () => answers[SECOND]());
+        assert.equal(nextButton(container).disabled, false);
+        assert.equal(input(container, 'custom-decimals').value, '18');
+      });
     });
 
     it('cancels', function () {

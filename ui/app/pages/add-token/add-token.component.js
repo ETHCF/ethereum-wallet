@@ -39,7 +39,11 @@ class AddToken extends Component {
     customDecimalsError: null,
     autoFilled: false,
     forceEditSymbol: false,
+    lookingUpToken: false,
   };
+
+  // The address whose details are wanted. An answer for any other is stale.
+  lookupAddress = null;
 
   componentDidMount() {
     this.tokenInfoGetter = tokenInfoGetter();
@@ -115,7 +119,7 @@ class AddToken extends Component {
   }
 
   handleNext() {
-    if (this.hasError()) {
+    if (this.hasError() || this.state.lookingUpToken) {
       return;
     }
 
@@ -143,18 +147,33 @@ class AddToken extends Component {
   }
 
   async attemptToAutoFillTokenParams(address) {
+    this.lookupAddress = address;
+    // Until the answer arrives, the fields may hold another token's details.
+    this.setState({
+      lookingUpToken: true,
+      customSymbol: '',
+      customDecimals: 0,
+      customSymbolError: null,
+      customDecimalsError: null,
+    });
     const { symbol = '', decimals = 0 } = await this.tokenInfoGetter(address);
+    if (this.lookupAddress !== address) {
+      return;
+    }
 
     const autoFilled = Boolean(symbol && decimals);
-    this.setState({ autoFilled });
+    this.setState({ autoFilled, lookingUpToken: false });
     this.handleCustomSymbolChange(symbol || '');
-    this.handleCustomDecimalsChange(decimals);
+    // The bundled token list has decimals as numbers.
+    this.handleCustomDecimalsChange(String(decimals));
   }
 
   handleCustomAddressChange(value) {
     const customAddress = value.trim();
+    this.lookupAddress = null;
     this.setState({
       customAddress,
+      lookingUpToken: false,
       customAddressError: null,
       tokenSelectorError: null,
       autoFilled: false,
@@ -326,7 +345,11 @@ class AddToken extends Component {
         title={this.context('addTokens')}
         tabsComponent={this.renderTabs()}
         onSubmit={() => this.handleNext()}
-        disabled={Boolean(this.hasError()) || !this.hasSelected()}
+        disabled={
+          Boolean(this.hasError()) ||
+          !this.hasSelected() ||
+          this.state.lookingUpToken
+        }
         onCancel={() => {
           clearPendingTokens();
           navigate(mostRecentOverviewPage);

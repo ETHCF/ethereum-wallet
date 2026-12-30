@@ -1,6 +1,7 @@
 import { connect } from 'react-redux';
 
 import { unconfirmedTransactionsListSelector } from '../../selectors';
+import { findUnconfirmed } from '../../selectors/confirm-transaction';
 import ConfirmTransactionSwitch from './confirm-transaction-switch.component';
 
 const mapStateToProps = (state, ownProps) => {
@@ -15,7 +16,9 @@ const mapStateToProps = (state, ownProps) => {
   const unconfirmedTransactions = unconfirmedTransactionsListSelector(state);
   const totalUnconfirmed = unconfirmedTransactions.length;
   const transaction = totalUnconfirmed
-    ? unapprovedTxs[transactionId] || unconfirmedTransactions[0]
+    ? unapprovedTxs[transactionId] ||
+      findUnconfirmed(unconfirmedTransactions, transactionId) ||
+      unconfirmedTransactions[0]
     : {};
 
   return {

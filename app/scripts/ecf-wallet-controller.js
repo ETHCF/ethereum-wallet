@@ -2618,18 +2618,20 @@ export default class EcfWalletController extends EventEmitter {
   //=============================================================================
 
   /**
-   * Returns the nonce that will be associated with a transaction once approved
+   * Returns the nonce the account's next transaction will use, counting the
+   * ones waiting to be mined.
    *
    * @param {string} address - The hex string address for the transaction
-   * @returns {Promise<number>} The pending nonce.
+   * @returns {Promise<string>} The pending nonce, as hex.
    */
   async getPendingNonce(address) {
-    const { nonceDetails, releaseLock } =
-      await this.txController.nonceTracker.getNonceLock(address);
-    const pendingNonce = nonceDetails.params.highestSuggested;
+    // Transactions are stored with lowercase addresses; a site may pass a
+    // checksummed one.
+    const { nextNonce, releaseLock } =
+      await this.txController.nonceTracker.getNonceLock(address.toLowerCase());
 
     releaseLock();
-    return pendingNonce;
+    return `0x${nextNonce.toString(16)}`;
   }
 
   //=============================================================================

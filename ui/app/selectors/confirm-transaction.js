@@ -21,6 +21,18 @@ import {
   unapprovedTypedMessagesSelector,
 } from './transactions';
 
+/**
+ * Finds a pending request of any kind by its id. Signature, decryption and
+ * encryption-key requests are not in `unapprovedTxs`.
+ *
+ * @param {object[]} unconfirmedTransactions - The pending requests.
+ * @param {string} [id] - The id, from the URL.
+ * @returns {object|undefined} The request, if it is still pending.
+ */
+export function findUnconfirmed(unconfirmedTransactions, id) {
+  return unconfirmedTransactions.find((request) => String(request.id) === id);
+}
+
 export const unconfirmedTransactionsListSelector = createSelector(
   unapprovedTxsSelector,
   unapprovedPersonalMsgsSelector,

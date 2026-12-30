@@ -537,6 +537,7 @@ export default class PostQuantumMigrationController {
       PURPOSES[detail],
     );
     await this._waitForState(
+      context,
       async () =>
         sameHex(
           await context.query('eth_getCode', [address, 'latest']),
@@ -622,12 +623,16 @@ export default class PostQuantumMigrationController {
         },
         PURPOSES.fundingCanary,
       );
-      await this._waitForState(async () => {
-        balance = BigInt(
-          await context.query('eth_getBalance', [canary, 'latest']),
-        );
-        return balance > maxFee;
-      }, 'The canary account was not funded');
+      await this._waitForState(
+        context,
+        async () => {
+          balance = BigInt(
+            await context.query('eth_getBalance', [canary, 'latest']),
+          );
+          return balance > maxFee;
+        },
+        'The canary account was not funded',
+      );
     }
 
     const nonce = await context.query('eth_getTransactionCount', [
@@ -798,16 +803,20 @@ export default class PostQuantumMigrationController {
         step: 'postflight',
         detail: 'checkingMigration',
       });
-      await this._waitForState(async () => {
-        const [code, stored] = await Promise.all([
-          context.query('eth_getCode', [address, 'latest']),
-          context.query('eth_getStorageAt', [address, '0x0', 'latest']),
-        ]);
-        return (
-          sameHex(code, ecdsaDisabledDelegation(config.template.address)) &&
-          BigInt(stored) === BigInt(pq.keyHash)
-        );
-      }, 'The account did not migrate as expected. Check it on the explorer before sending anything.');
+      await this._waitForState(
+        context,
+        async () => {
+          const [code, stored] = await Promise.all([
+            context.query('eth_getCode', [address, 'latest']),
+            context.query('eth_getStorageAt', [address, '0x0', 'latest']),
+          ]);
+          return (
+            sameHex(code, ecdsaDisabledDelegation(config.template.address)) &&
+            BigInt(stored) === BigInt(pq.keyHash)
+          );
+        },
+        'The account did not migrate as expected. Check it on the explorer before sending anything.',
+      );
 
       context.assertCurrent();
       const prior = this.preferencesController.getPostQuantumAccount(
@@ -933,22 +942,42 @@ export default class PostQuantumMigrationController {
   async _waitForReceipt(hash, context) {
     const deadline = Date.now() + RECEIPT_TIMEOUT_MS;
     while (Date.now() < deadline) {
-      const receipt = await context.query('eth_getTransactionReceipt', [hash]);
-      if (receipt) {
-        return receipt;
+      try {
+        const receipt = await context.query('eth_getTransactionReceipt', [
+          hash,
+        ]);
+        if (receipt) {
+          return receipt;
+        }
+      } catch (error) {
+        // The transaction is already sent, so a failed request only means
+        // asking again, unless the network or wallet changed.
+        context.assertCurrent();
+        log.warn(`Unable to get the receipt of ${hash}, retrying`, error);
       }
       await this.sleep(RECEIPT_POLL_MS);
     }
     throw new Error(`Transaction ${hash} was not confirmed in time`);
   }
 
-  async _waitForState(check, message) {
+  async _waitForState(context, check, message) {
+    let lastError;
     for (let attempt = 0; attempt < STATE_ATTEMPTS; attempt++) {
-      if (await check()) {
-        return;
+      try {
+        if (await check()) {
+          return;
+        }
+        lastError = undefined;
+      } catch (error) {
+        // As for receipts: only a changed network or wallet ends the wait.
+        context.assertCurrent();
+        log.warn('Unable to check the chain, retrying', error);
+        lastError = error;
       }
       await this.sleep(STATE_POLL_MS);
     }
-    throw new Error(message);
+    throw new Error(
+      lastError ? `${message} (last error: ${lastError.message})` : message,
+    );
   }
 }

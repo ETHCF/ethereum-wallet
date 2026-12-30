@@ -686,6 +686,57 @@ describe('PostQuantumMigrationController', function () {
       assert.equal((await controller.getInfo(ACCOUNT)).progress.ready, false);
     });
 
+    it('keeps polling when a request fails after a transaction is sent', async function () {
+      const { controller, chain } = createHarness();
+      const original = controller.query;
+      const failed = new Set();
+      controller.query = async (method, params) => {
+        if (method === 'eth_getTransactionReceipt' && !failed.has(params[0])) {
+          failed.add(params[0]);
+          throw new Error("Non-200 status code: '429'");
+        }
+        return original(method, params);
+      };
+      await controller.prepare(ACCOUNT);
+      assert.ok(failed.size > 0);
+
+      let stateFailures = 0;
+      controller.query = async (method, params) => {
+        const { detail } = controller._getProgress(ACCOUNT);
+        if (detail === 'checkingMigration' && stateFailures < 2) {
+          stateFailures += 1;
+          throw new Error("Non-200 status code: '429'");
+        }
+        return original(method, params);
+      };
+      await controller.complete(ACCOUNT);
+      assert.equal(stateFailures, 2);
+      assert.equal(chain.getCode(ACCOUNT), chain.migratedCode);
+    });
+
+    it('stops polling when the wallet changes', async function () {
+      const { controller } = createHarness();
+      let polls = 0;
+      const context = {
+        query: async () => {
+          polls += 1;
+          throw new Error('offline');
+        },
+        assertCurrent: () => {
+          throw new Error('Network or wallet changed');
+        },
+      };
+      await assert.rejects(
+        controller._waitForReceipt('0x1', context),
+        /wallet changed/u,
+      );
+      await assert.rejects(
+        controller._waitForState(context, context.query, 'Not there'),
+        /wallet changed/u,
+      );
+      assert.equal(polls, 2);
+    });
+
     it('reports each step, and what it is doing within it, as it goes', async function () {
       const { controller } = createHarness();
       const seen = [];

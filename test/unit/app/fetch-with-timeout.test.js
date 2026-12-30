@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { createServer } from 'http';
 import nock from 'nock';
 
 import fetchWithTimeout from '../../../app/scripts/lib/fetch-with-timeout';
@@ -31,6 +32,26 @@ describe('fetchWithTimeout', function () {
     await assert.rejects(async () => {
       await fetch('https://api.infura.io/moon').then((r) => r.json());
     });
+  });
+
+  it('stops waiting for a body that stalls after the headers', async function () {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'image/png' });
+      res.write('start');
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    nock.enableNetConnect('127.0.0.1');
+    try {
+      const fetch = fetchWithTimeout({ timeout: 200 });
+      const response = await fetch(
+        `http://127.0.0.1:${server.address().port}/`,
+      );
+      assert.equal(response.status, 200);
+      await assert.rejects(response.text(), { name: 'AbortError' });
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
   });
 
   it('should abort the request when the custom timeout is hit', async function () {

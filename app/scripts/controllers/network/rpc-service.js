@@ -4,13 +4,17 @@ const MAX_ATTEMPTS = 5;
 const RETRY_INTERVAL_MS = 1000;
 const TIMEOUT_MS = 10000;
 
-// Transient failures worth retrying: overloaded servers, HTML error pages or
-// truncated bodies, and connections that never opened.
+// Transient failures worth retrying: overloaded or rate-limiting servers, HTML
+// error pages or truncated bodies, and connections that never opened, which
+// Chrome and Firefox each word their own way.
 const RETRIABLE_ERRORS = [
   'Gateway timeout',
   'ETIMEDOUT',
   'failed to parse response body',
   'Failed to fetch',
+  'NetworkError when attempting to fetch resource',
+  "Non-200 status code: '429'",
+  "Non-200 status code: '502'",
 ];
 
 function isRetriable(error) {

@@ -10,6 +10,7 @@ import { getMostRecentOverviewPage } from '../../ducks/history/history';
 import withRouter from '../../helpers/higher-order-components/with-router';
 import { isTokenMethodAction } from '../../helpers/utils/transactions.util';
 import { unconfirmedTransactionsListSelector } from '../../selectors';
+import { findUnconfirmed } from '../../selectors/confirm-transaction';
 import { getContractMethodData, getTokenParams } from '../../store/actions';
 import ConfirmTransaction from './confirm-transaction.component';
 
@@ -23,7 +24,9 @@ const mapStateToProps = (state, ownProps) => {
   const unconfirmedTransactions = unconfirmedTransactionsListSelector(state);
   const totalUnconfirmed = unconfirmedTransactions.length;
   const transaction = totalUnconfirmed
-    ? unapprovedTxs[id] || unconfirmedTransactions[0]
+    ? unapprovedTxs[id] ||
+      findUnconfirmed(unconfirmedTransactions, id) ||
+      unconfirmedTransactions[0]
     : {};
   const { id: transactionId, transactionCategory } = transaction;
 

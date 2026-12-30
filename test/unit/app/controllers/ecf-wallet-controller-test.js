@@ -484,6 +484,25 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('#getPendingNonce', function () {
+    it('counts pending transactions and answers in hex', async function () {
+      const address = '0xF231D46dD78806E1DD93442cf33C7671f8538748';
+      const { txController } = ecfWalletController;
+      txController.txStateManager.getPendingTransactions = (from) =>
+        from === address.toLowerCase()
+          ? [{ txParams: { nonce: '0x9' } }, { txParams: { nonce: '0xa' } }]
+          : [];
+      txController.nonceTracker = txController._createNonceTracker();
+      sinon
+        .stub(txController.nonceTracker, '_getNetworkNextNonce')
+        .resolves({ name: 'network', nonce: 9, details: {} });
+
+      assert.equal(await ecfWalletController.getPendingNonce(address), '0xb');
+      // The lock was released.
+      assert.equal(await ecfWalletController.getPendingNonce(address), '0xb');
+    });
+  });
+
   describe('#getApi', function () {
     it('getState', function (done) {
       let state;

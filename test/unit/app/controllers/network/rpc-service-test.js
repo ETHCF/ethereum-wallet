@@ -102,6 +102,38 @@ describe('createRpcService', function () {
     ]);
   });
 
+  it('moves on when Firefox cannot reach the first endpoint', async function () {
+    const fetch = stubFetch([
+      new TypeError('NetworkError when attempting to fetch resource.'),
+      ok,
+    ]);
+    const service = createRpcService({
+      rpcUrls: ['https://first.example/', 'https://second.example/'],
+      fetch,
+      retryIntervalMs: 0,
+    });
+
+    assert.equal((await service.request(REQUEST)).result, '0x1234');
+    assert.equal(fetch.calls.length, 2);
+  });
+
+  [429, 502].forEach((status) => {
+    it(`moves on when an endpoint answers ${status} with JSON`, async function () {
+      const fetch = stubFetch([{ status, body: { error: 'busy' } }, ok]);
+      const service = createRpcService({
+        rpcUrls: ['https://first.example/', 'https://second.example/'],
+        fetch,
+        retryIntervalMs: 0,
+      });
+
+      assert.equal((await service.request(REQUEST)).result, '0x1234');
+      assert.deepEqual(fetch.calls, [
+        'https://first.example/',
+        'https://second.example/',
+      ]);
+    });
+  });
+
   it('throws the last error once every endpoint and attempt is exhausted', async function () {
     const fetch = stubFetch([new TypeError('Failed to fetch')]);
     const service = createRpcService({
