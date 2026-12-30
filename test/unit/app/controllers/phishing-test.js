@@ -3,6 +3,7 @@ import { strict as assert } from 'assert';
 import PhishingController, {
   LIST_KEY,
   META_KEY,
+  SAFELIST_KEY,
 } from '../../../../app/scripts/controllers/phishing';
 
 const HOUR = 60 * 60 * 1000;
@@ -41,7 +42,12 @@ function fakeStorage(initial = {}) {
   };
 }
 
-function createController({ replies = [], storage, start = 1000 } = {}) {
+function createController({
+  replies = [],
+  storage,
+  sessionStorage,
+  start = 1000,
+} = {}) {
   const clock = { now: start };
   const requests = [];
   const controller = new PhishingController({
@@ -50,6 +56,7 @@ function createController({ replies = [], storage, start = 1000 } = {}) {
       return replies.shift() ?? reply({}, 500);
     },
     storage,
+    sessionStorage,
     now: () => clock.now,
   });
   return { controller, requests, clock };
@@ -255,6 +262,41 @@ describe('PhishingController', function () {
     const { controller } = createController({ replies: [reply(list)] });
     await controller.ready;
     controller.bypass('evil.test');
+    assert.equal(controller.test('evil.test'), false);
+  });
+
+  it('remembers bypassed hostnames when the background restarts', async function () {
+    const sessionStorage = fakeStorage();
+    const start = async () => {
+      const { controller } = createController({
+        replies: [reply({ ...list, blacklist: ['evil.test', 'bad.test'] })],
+        sessionStorage,
+      });
+      await controller.ready;
+      return controller;
+    };
+    await (await start()).bypass('evil.test');
+    const second = await start();
+    assert.equal(second.test('evil.test'), false);
+    assert.equal(second.test('bad.test'), true);
+    await second.bypass('bad.test');
+    assert.deepEqual(sessionStorage.items[SAFELIST_KEY], [
+      'evil.test',
+      'bad.test',
+    ]);
+  });
+
+  it('still allows the site when the choice cannot be saved', async function () {
+    const fail = async () => {
+      throw new Error('no storage');
+    };
+    const { controller } = createController({
+      replies: [reply(list)],
+      sessionStorage: { get: fail, set: fail },
+    });
+    await controller.ready;
+    assert.equal(controller.test('evil.test'), true);
+    await controller.bypass('evil.test');
     assert.equal(controller.test('evil.test'), false);
   });
 });

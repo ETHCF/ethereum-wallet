@@ -344,6 +344,29 @@ describe('preferences controller', function () {
     });
   });
 
+  describe('hidden tokens', function () {
+    it('are kept per account and network, and forgotten with the account', async function () {
+      preferencesController.setAddresses(['0x7e57e2', '0x7e57e3']);
+      await preferencesController.setSelectedAddress('0x7e57e2');
+      network.providerStore.updateState({ type: 'mainnet' });
+      await preferencesController.addToken('0xAb', 'A', 4);
+      await preferencesController.removeToken('0xab');
+      assert.equal(preferencesController.isTokenHidden('0xAb'), true);
+
+      network.providerStore.updateState({ type: 'sepolia' });
+      assert.equal(preferencesController.isTokenHidden('0xab'), false);
+      network.providerStore.updateState({ type: 'mainnet' });
+      await preferencesController.setSelectedAddress('0x7e57e3');
+      assert.equal(preferencesController.isTokenHidden('0xab'), false);
+
+      preferencesController.removeAddress('0x7e57e2');
+      assert.equal(
+        preferencesController.store.getState().hiddenTokens['0x7e57e2'],
+        undefined,
+      );
+    });
+  });
+
   describe('on setSelectedAddress', function () {
     it('should update tokens from its state on corresponding address', async function () {
       preferencesController.setAddresses(['0x7e57e2', '0x7e57e3']);

@@ -56,6 +56,18 @@ describe('ConfirmTransactionBase container', function () {
     assert.equal(transactionMissing, false);
   });
 
+  it('names a recipient saved as a contact on this network', function () {
+    const nameOn = (network) => {
+      const state = stateWith({ 7: { id: 7, txParams } });
+      state.ecfWallet.addressBook = {
+        [network]: { [to]: { address: to, name: 'Alice' } },
+      };
+      return mapStateToProps(state, { params: { id: '7' } }).toNickname;
+    };
+    assert.equal(nameOn('1'), 'Alice');
+    assert.equal(nameOn('5'), '');
+  });
+
   it('rejects only the transactions it counts, not other networks’', function () {
     const pending = (id, ecfWalletNetworkId) => ({
       id,

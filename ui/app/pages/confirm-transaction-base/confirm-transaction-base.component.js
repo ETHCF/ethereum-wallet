@@ -24,6 +24,8 @@ import { CONFIRM_TRANSACTION_ROUTE } from '../../helpers/constants/routes';
 import {
   CONFIRMED_STATUS,
   DROPPED_STATUS,
+  TOKEN_METHOD_TRANSFER_FROM,
+  TRANSFER_FROM_ACTION_KEY,
 } from '../../helpers/constants/transactions';
 import { hexToDecimal } from '../../helpers/utils/conversions.util';
 import { isBalanceSufficient } from '../send/send.utils';
@@ -709,7 +711,12 @@ export default class ConfirmTransactionBase extends Component {
     let functionType = getMethodName(name);
     if (!functionType) {
       if (transactionCategory) {
-        functionType = t(transactionCategory) || transactionCategory;
+        functionType =
+          t(
+            transactionCategory === TOKEN_METHOD_TRANSFER_FROM
+              ? TRANSFER_FROM_ACTION_KEY
+              : transactionCategory,
+          ) || transactionCategory;
       } else {
         functionType = t('contractInteraction');
       }

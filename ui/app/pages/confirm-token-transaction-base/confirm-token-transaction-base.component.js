@@ -15,6 +15,8 @@ export default class ConfirmTokenTransactionBase extends Component {
     tokenSymbol: PropTypes.string,
     ethTransactionTotal: PropTypes.string,
     nativeCurrencyImage: PropTypes.string,
+    // Shows the call as any other contract call, without a token amount
+    asContractCall: PropTypes.bool,
   };
 
   static defaultProps = {
@@ -40,8 +42,18 @@ export default class ConfirmTokenTransactionBase extends Component {
   }
 
   render() {
-    const { toAddress, tokenAddress, tokenSymbol, tokenAmount, ...restProps } =
-      this.props;
+    const {
+      toAddress,
+      tokenAddress,
+      tokenSymbol,
+      tokenAmount,
+      asContractCall,
+      ...restProps
+    } = this.props;
+
+    if (asContractCall) {
+      return <ConfirmTransactionBase {...restProps} />;
+    }
 
     const tokensText = `${tokenAmount} ${tokenSymbol}`;
 

@@ -231,6 +231,36 @@ describe('TransactionActivityLog utils', function () {
       assert.deepEqual(getActivities(transaction), []);
     });
 
+    it('says that a transaction failed on chain, once it was confirmed', function () {
+      const [, failed] = getActivities({
+        history: [
+          { id: 1, time: 1, txParams: {} },
+          [
+            {
+              op: 'replace',
+              path: '/status',
+              value: 'confirmed',
+              timestamp: 5,
+            },
+          ],
+        ],
+        id: 1,
+        hash: '0xabc',
+        status: 'confirmed',
+        time: 1,
+        txParams: { gas: '0x5208', gasPrice: '0x3b9aca00' },
+        txReceipt: { status: '0x0' },
+      });
+      // The log formats every entry's time and value.
+      assert.deepEqual(failed, {
+        id: 1,
+        hash: '0xabc',
+        eventKey: 'transactionErrored',
+        timestamp: 5,
+        value: '0x0',
+      });
+    });
+
     it("should return activities for a transaction's history", function () {
       const transaction = {
         history: [

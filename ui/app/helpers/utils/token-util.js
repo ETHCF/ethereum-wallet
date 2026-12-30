@@ -172,6 +172,27 @@ export function getTokenValue(tokenParams = []) {
   return valueData && valueData.value;
 }
 
+/**
+ * Whether a transferFrom call can be shown as the signer sending tokens. The
+ * method can also move tokens out of another account, and NFTs use it with a
+ * token ID in place of the amount. NFT contracts have no decimals, so a token
+ * without any is not taken for one with amounts.
+ *
+ * @param {object} options - Options.
+ * @param {Array} options.tokenParams - The decoded call's params.
+ * @param {string} options.signer - The transaction's sender.
+ * @param {number|string} [options.decimals] - The token's decimals, if known.
+ * @returns {boolean} Whether it is a send from the signer's own account.
+ */
+export function isOwnTokenTransferFrom({ tokenParams, signer, decimals }) {
+  const from = tokenParams?.find((param) => param.name === '_from')?.value;
+  return (
+    Boolean(from) &&
+    from.toLowerCase() === signer?.toLowerCase() &&
+    Number(decimals) > 0
+  );
+}
+
 export function getTokenToAddress(tokenParams = []) {
   const toAddressData = tokenParams.find((param) => param.name === '_to');
   return toAddressData ? toAddressData.value : tokenParams[0].value;

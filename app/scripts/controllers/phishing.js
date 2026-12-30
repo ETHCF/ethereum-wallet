@@ -15,6 +15,8 @@ const DEFAULT_RETRY_DELAY = 5 * 60 * 1000;
 // list rewrites only the small metadata record unless the list has changed.
 export const LIST_KEY = 'phishingList';
 export const META_KEY = 'phishingListMeta';
+// In session storage: the hostnames the user continued to.
+export const SAFELIST_KEY = 'phishingSafelist';
 
 const isList = (value) =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -54,6 +56,7 @@ export default class PhishingController {
    * @param {number} [opts.retryDelay] - How long to wait after a failed download, in milliseconds
    * @param {Function} [opts.fetch] - The fetch implementation
    * @param {object} [opts.storage] - The storage area the list is saved in; without one, nothing is saved
+   * @param {object} [opts.sessionStorage] - The storage area for the sites the user continued to, cleared when the browser closes
    * @param {Function} [opts.now] - Returns the current time in milliseconds
    * @param {Function} [opts.canUpdate] - Returns whether a newer list may be downloaded
    */
@@ -62,6 +65,7 @@ export default class PhishingController {
     retryDelay = DEFAULT_RETRY_DELAY,
     fetch = globalThis.fetch.bind(globalThis),
     storage = extension.storage?.local,
+    sessionStorage = extension.storage?.session,
     now = Date.now,
     canUpdate = () => true,
   } = {}) {
@@ -69,6 +73,7 @@ export default class PhishingController {
     this.retryDelay = retryDelay;
     this._fetch = fetch;
     this._storage = storage;
+    this._sessionStorage = sessionStorage;
     this._now = now;
     this._canUpdate = canUpdate;
     this._etag = '';
@@ -76,12 +81,13 @@ export default class PhishingController {
     this._updating = null;
     this._loaded = false;
     this._detector = new PhishingDetector(DEFAULT_CONFIG);
-    // Hostnames the user chose to visit despite the warning, for this session.
+    // Hostnames the user chose to visit despite the warning, for this browser
+    // session. Saved, as the background restarts many times in one.
     this._safelist = new Set();
     // Settles once the saved list is in use. Until then only the bundled one
     // is, so wait for this before deciding whether a site may connect. Unlike
     // `ready`, it does not wait for a download.
-    this.loaded = this._load().then(() => {
+    this.loaded = Promise.all([this._load(), this._loadSafelist()]).then(() => {
       this._loaded = true;
       return undefined;
     });
@@ -104,12 +110,37 @@ export default class PhishingController {
   }
 
   /**
-   * Stops warning about a hostname for the rest of this session.
+   * Stops warning about a hostname until the browser closes.
    *
    * @param {string} hostname - The hostname to stop warning about
+   * @returns {Promise<void>} Settles once the choice is saved. Failing to save
+   * it only means that a background restart forgets it.
    */
-  bypass(hostname) {
+  async bypass(hostname) {
     this._safelist.add(hostname);
+    // Saving before the earlier choices are loaded would drop them.
+    await this.loaded;
+    try {
+      await this._sessionStorage?.set({ [SAFELIST_KEY]: [...this._safelist] });
+    } catch (error) {
+      log.warn('ecf-wallet - could not save the allowed site', error);
+    }
+  }
+
+  /**
+   * Restores the hostnames the user continued to earlier in this session.
+   *
+   * @returns {Promise<void>}
+   */
+  async _loadSafelist() {
+    try {
+      const saved = await this._sessionStorage?.get([SAFELIST_KEY]);
+      if (isList(saved?.[SAFELIST_KEY])) {
+        saved[SAFELIST_KEY].forEach((hostname) => this._safelist.add(hostname));
+      }
+    } catch (error) {
+      log.warn('ecf-wallet - could not load the allowed sites', error);
+    }
   }
 
   /**

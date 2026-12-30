@@ -137,6 +137,8 @@ export default class PreferencesController {
    * @property {Array} store.frequentRpcListDetail A list of custom rpcs to provide the user
    * @property {Array} store.tokens The tokens the user wants display in their token lists
    * @property {object} store.accountTokens The tokens stored per account and then per chain ID
+   * @property {object} store.hiddenTokens Addresses of the tokens the user hid, stored per account and then per
+   * chain ID, so that token detection does not add them again
    * @property {object} store.accountAssetImages Token images stored per account and chain ID
    * @property {object} store.assetImages Token images for the active account and chain
    * @property {object} store.featureFlags A key-boolean map, where keys refer to features and booleans to whether the
@@ -151,6 +153,7 @@ export default class PreferencesController {
     const initState = {
       frequentRpcListDetail: [],
       accountTokens: {},
+      hiddenTokens: {},
       accountAssetImages: {},
       assetImages: {},
       tokens: [],
@@ -483,6 +486,7 @@ export default class PreferencesController {
     const oldIdentities = this.store.getState().identities;
     const oldAccountTokens = this.store.getState().accountTokens;
     const oldAccountImages = this.store.getState().accountAssetImages;
+    const oldHiddenTokens = this.store.getState().hiddenTokens;
 
     const identities = addresses.reduce((ids, address, index) => {
       const oldId = oldIdentities[address] || {};
@@ -497,13 +501,21 @@ export default class PreferencesController {
     const accountAssetImages = Object.fromEntries(
       addresses.map((address) => [address, oldAccountImages[address] || {}]),
     );
+    const hiddenTokens = Object.fromEntries(
+      addresses.map((address) => [address, oldHiddenTokens[address] || {}]),
+    );
     if (
       this.getSelectedAddress() &&
       !addresses.includes(this.getSelectedAddress())
     ) {
       this._invalidateTokenContext();
     }
-    this.store.updateState({ identities, accountTokens, accountAssetImages });
+    this.store.updateState({
+      identities,
+      accountTokens,
+      accountAssetImages,
+      hiddenTokens,
+    });
     this._updateTokens();
   }
 
@@ -515,14 +527,21 @@ export default class PreferencesController {
    */
   removeAddress(address) {
     const { identities } = this.store.getState();
-    const { accountTokens, accountAssetImages } = this.store.getState();
+    const { accountTokens, accountAssetImages, hiddenTokens } =
+      this.store.getState();
     if (!identities[address]) {
       throw new Error(`${address} can't be deleted cause it was not found`);
     }
     delete identities[address];
     delete accountTokens[address];
     delete accountAssetImages[address];
-    this.store.updateState({ identities, accountTokens, accountAssetImages });
+    delete hiddenTokens[address];
+    this.store.updateState({
+      identities,
+      accountTokens,
+      accountAssetImages,
+      hiddenTokens,
+    });
 
     // If the selected account is no longer valid,
     // select an arbitrary other account:
@@ -722,6 +741,7 @@ export default class PreferencesController {
     }
     assetImages[address] = isImageDataUrl(image) ? image : undefined;
     this._updateAccountTokens(tokens, assetImages);
+    this._setTokenHidden(address, false);
     return Promise.resolve(tokens);
   }
 
@@ -739,7 +759,51 @@ export default class PreferencesController {
     );
     delete assetImages[rawAddress];
     this._updateAccountTokens(updatedTokens, assetImages);
+    this._setTokenHidden(rawAddress, true);
     return Promise.resolve(updatedTokens);
+  }
+
+  /**
+   * Whether the user hid a token from the active account on the active chain.
+   *
+   * @param {string} rawAddress - The token contract.
+   * @returns {boolean} Whether it is hidden.
+   */
+  isTokenHidden(rawAddress) {
+    const { chainId, selectedAddress } = this.getTokenContext();
+    const { hiddenTokens } = this.store.getState();
+    return Boolean(
+      hiddenTokens[selectedAddress]?.[chainId]?.includes(
+        normalizeAddress(rawAddress),
+      ),
+    );
+  }
+
+  /**
+   * Records whether the user hid a token, for the active account and chain.
+   *
+   * @param {string} rawAddress - The token contract.
+   * @param {boolean} hidden - Whether it is hidden.
+   */
+  _setTokenHidden(rawAddress, hidden) {
+    if (this.isTokenHidden(rawAddress) === hidden) {
+      return;
+    }
+    const address = normalizeAddress(rawAddress);
+    const { chainId, selectedAddress } = this.getTokenContext();
+    const { hiddenTokens } = this.store.getState();
+    const current = hiddenTokens[selectedAddress]?.[chainId] ?? [];
+    this.store.updateState({
+      hiddenTokens: {
+        ...hiddenTokens,
+        [selectedAddress]: {
+          ...hiddenTokens[selectedAddress],
+          [chainId]: hidden
+            ? [...current, address]
+            : current.filter((token) => token !== address),
+        },
+      },
+    });
   }
 
   /**

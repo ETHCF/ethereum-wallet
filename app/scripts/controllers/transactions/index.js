@@ -2031,7 +2031,7 @@ export default class TransactionController extends EventEmitter {
       TOKEN_METHOD_APPROVE,
       TOKEN_METHOD_TRANSFER,
       TOKEN_METHOD_TRANSFER_FROM,
-    ].find((methodName) => methodName === name && name.toLowerCase());
+    ].find((methodName) => methodName === name?.toLowerCase());
 
     let result;
     if (txParams.data && tokenMethodName) {

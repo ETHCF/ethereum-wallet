@@ -13,7 +13,8 @@ const SINGLE_CALL_BALANCES_ADDRESS =
 
 /**
  * A controller that polls, on mainnet, for the selected account's balances of
- * the known ERC20 tokens, and adds any token with a balance to its token list
+ * the known ERC20 tokens, and adds any token with a balance to its token list,
+ * unless the user hid it
  */
 export default class DetectTokensController {
   /**
@@ -94,7 +95,12 @@ export default class DetectTokensController {
       }
       for (const [index, tokenAddress] of tokensToDetect.entries()) {
         const balance = result[index];
-        if (balance && !balance.isZero()) {
+        // Checked now, as a token can be hidden during the lookup.
+        if (
+          balance &&
+          !balance.isZero() &&
+          !this._preferences.isTokenHidden(tokenAddress)
+        ) {
           await this._preferences.addToken(
             tokenAddress,
             contracts[tokenAddress].symbol,

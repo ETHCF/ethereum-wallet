@@ -59,7 +59,7 @@ export function getActivities(transaction, isFirstTransaction = false) {
     hash,
     history = [],
     txParams: { gas: paramsGasLimit },
-    xReceipt: { status } = {},
+    txReceipt: { status } = {},
     type,
   } = transaction;
 
@@ -204,6 +204,9 @@ export function getActivities(transaction, isFirstTransaction = false) {
         id,
         hash,
         eventKey: TRANSACTION_ERRORED_EVENT,
+        // The error is known once the transaction is confirmed.
+        timestamp: historyActivities.at(-1)?.timestamp ?? transaction.time,
+        value: '0x0',
       })
     : historyActivities;
 }

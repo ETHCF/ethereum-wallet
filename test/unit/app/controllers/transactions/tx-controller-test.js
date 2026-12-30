@@ -14,6 +14,7 @@ import { decodeTransaction } from '../../../../../app/scripts/lib/transaction-co
 import {
   TOKEN_METHOD_APPROVE,
   TOKEN_METHOD_TRANSFER,
+  TOKEN_METHOD_TRANSFER_FROM,
   SEND_ETHER_ACTION_KEY,
   DEPLOY_CONTRACT_ACTION_KEY,
   CONTRACT_INTERACTION_KEY,
@@ -1430,6 +1431,18 @@ describe('Transaction Controller', function () {
       });
       assert.deepEqual(result, {
         transactionCategory: TOKEN_METHOD_TRANSFER,
+        getCodeResponse: undefined,
+      });
+    });
+
+    it('recognizes transferFrom', async function () {
+      const word = (digits) => digits.padStart(64, '0');
+      const result = await txController._determineTransactionCategory({
+        to: '0xabc',
+        data: `0x23b872dd${word('1'.repeat(40))}${word('2'.repeat(40))}${word('a')}`,
+      });
+      assert.deepEqual(result, {
+        transactionCategory: TOKEN_METHOD_TRANSFER_FROM,
         getCodeResponse: undefined,
       });
     });

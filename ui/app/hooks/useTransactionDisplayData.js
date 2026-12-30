@@ -16,7 +16,10 @@ import {
   TOKEN_CATEGORY_HASH,
 } from '../helpers/constants/transactions';
 import { camelCaseToCapitalize } from '../helpers/utils/common.util';
-import { getTokenToAddress } from '../helpers/utils/token-util';
+import {
+  getTokenToAddress,
+  isOwnTokenTransferFrom,
+} from '../helpers/utils/token-util';
 import {
   getTransactionActionKey,
   getStatusKey,
@@ -83,7 +86,7 @@ export function useTransactionDisplayData(transactionGroup) {
 
   // This value is used to determine whether we should look inside txParams.data
   // to pull out and render token related information
-  const isTokenCategory = TOKEN_CATEGORY_HASH[transactionCategory];
+  const isTokenMethod = TOKEN_CATEGORY_HASH[transactionCategory];
 
   // these values are always instantiated because they are either
   // used by or returned from hooks. Hooks must be called at the top level,
@@ -92,12 +95,21 @@ export function useTransactionDisplayData(transactionGroup) {
   // false for non-token transactions. This additional argument forces the
   // hook to return null
   const token =
-    isTokenCategory &&
+    isTokenMethod &&
     knownTokens.find(({ address }) => address === recipientAddress);
   const tokenData = useTokenData(
     initialTransaction?.txParams?.data,
-    isTokenCategory,
+    isTokenMethod,
   );
+  // Other transferFrom calls, such as for an NFT, are contract interactions.
+  const isTokenCategory =
+    isTokenMethod &&
+    (transactionCategory !== TOKEN_METHOD_TRANSFER_FROM ||
+      isOwnTokenTransferFrom({
+        tokenParams: tokenData?.params,
+        signer: senderAddress,
+        decimals: token?.decimals,
+      }));
   const tokenDisplayValue = useTokenDisplayValue(
     initialTransaction?.txParams?.data,
     token,
@@ -127,7 +139,8 @@ export function useTransactionDisplayData(transactionGroup) {
     subtitleContainsOrigin = true;
   } else if (
     transactionCategory === DEPLOY_CONTRACT_ACTION_KEY ||
-    transactionCategory === CONTRACT_INTERACTION_KEY
+    transactionCategory === CONTRACT_INTERACTION_KEY ||
+    (transactionCategory === TOKEN_METHOD_TRANSFER_FROM && !isTokenCategory)
   ) {
     category = TRANSACTION_CATEGORY_INTERACTION;
     title =

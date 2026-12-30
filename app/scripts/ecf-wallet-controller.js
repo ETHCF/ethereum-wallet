@@ -2175,7 +2175,7 @@ export default class EcfWalletController extends EventEmitter {
     if (!warning) {
       return;
     }
-    this.phishingController.bypass(warning.hostname);
+    await this.phishingController.bypass(warning.hostname);
     await extension.tabs.update(tabId, { url: warning.href });
   }
 

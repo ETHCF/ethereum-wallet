@@ -142,6 +142,48 @@ describe('DetectTokensController', function () {
     ]);
   });
 
+  it('does not add back a token the user hid, until the user adds it', async function () {
+    sandbox.useFakeTimers();
+    network.setProviderType(MAINNET);
+    const controller = new DetectTokensController({
+      preferences,
+      network,
+      keyringMemStore,
+    });
+    controller.isOpen = true;
+    controller.isUnlocked = true;
+    const [hidden, other] = Object.keys(contracts).filter(
+      (address) => contracts[address].erc20,
+    );
+    let duringLookup = () => undefined;
+    sandbox
+      .stub(controller, '_getTokenBalances')
+      .callsFake(async (addresses) => {
+        await duringLookup();
+        return addresses.map(
+          (address) =>
+            new BigNumber([hidden, other].includes(address) ? 10 : 0),
+        );
+      });
+    const added = () => preferences.getTokens().map(({ address }) => address);
+    const lower = [hidden.toLowerCase(), other.toLowerCase()];
+
+    await controller.detectNewTokens();
+    assert.deepEqual(added(), lower);
+    await preferences.removeToken(lower[0]);
+    await controller.detectNewTokens();
+    assert.deepEqual(added(), [lower[1]]);
+
+    // Hidden while the balances are being looked up.
+    await preferences.addToken(hidden, 'HID', 18);
+    assert.equal(preferences.isTokenHidden(hidden), false);
+    await preferences.removeToken(lower[1]);
+    preferences._setTokenHidden(other, false);
+    duringLookup = () => preferences._setTokenHidden(other, true);
+    await controller.detectNewTokens();
+    assert.deepEqual(added(), [lower[0]]);
+  });
+
   ['network', 'account'].forEach((changed) => {
     it(`discards discovered tokens after a ${changed} change during the balance lookup`, async function () {
       sandbox.useFakeTimers();

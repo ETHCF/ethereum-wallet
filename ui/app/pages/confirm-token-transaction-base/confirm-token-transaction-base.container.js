@@ -8,6 +8,7 @@ import {
   calcTokenAmount,
   getTokenToAddress,
   getTokenValue,
+  isOwnTokenTransferFrom,
 } from '../../helpers/utils/token-util';
 import { getTokenData } from '../../helpers/utils/transactions.util';
 import { useTokenDetails } from '../../hooks/useTokenDetails';
@@ -26,7 +27,7 @@ const mapStateToProps = (state, ownProps) => {
   const {
     txData: {
       id: transactionId,
-      txParams: { to: tokenAddress, data } = {},
+      txParams: { from: signer, to: tokenAddress, data } = {},
     } = {},
   } = confirmTransaction;
 
@@ -46,6 +47,9 @@ const mapStateToProps = (state, ownProps) => {
   return {
     toAddress,
     tokenAddress,
+    signer,
+    transferFromParams:
+      tokenData?.name === 'transferFrom' ? tokenData.params : undefined,
     tokenValue: tokenValue === undefined ? undefined : String(tokenValue),
     ethTransactionTotal,
     nativeCurrencyImage: getNativeCurrencyImage(state),
@@ -60,6 +64,10 @@ const mapStateToProps = (state, ownProps) => {
  * @param {object} props - The component props.
  * @param {string} [props.tokenAddress] - The token contract.
  * @param {string} [props.tokenValue] - The amount in base units.
+ * @param {string} [props.signer] - The transaction's sender.
+ * @param {Array} [props.transferFromParams] - The call's params, if it is a
+ * transferFrom. Unless it sends the signer's own tokens, it is shown as a
+ * contract call.
  * @param {Function} [props.onEdit] - Opens the send form, given the
  * transaction and its token. Not offered until the token's decimals are known:
  * without them the form would read a typed amount as base units.
@@ -68,6 +76,8 @@ const mapStateToProps = (state, ownProps) => {
 function ConfirmTokenTransactionWithDetails({
   tokenAddress,
   tokenValue,
+  signer,
+  transferFromParams,
   onEdit,
   ...props
 }) {
@@ -76,9 +86,18 @@ function ConfirmTokenTransactionWithDetails({
     tokenValue === undefined || loading
       ? ''
       : calcTokenAmount(tokenValue, decimals).toFixed();
+  const asContractCall =
+    Boolean(transferFromParams) &&
+    !loading &&
+    !isOwnTokenTransferFrom({
+      tokenParams: transferFromParams,
+      signer,
+      decimals,
+    });
   return (
     <ConfirmTokenTransactionBase
       {...props}
+      asContractCall={asContractCall}
       onEdit={
         onEdit && known
           ? (transaction) =>
@@ -98,8 +117,12 @@ function ConfirmTokenTransactionWithDetails({
 ConfirmTokenTransactionWithDetails.propTypes = {
   tokenAddress: PropTypes.string,
   tokenValue: PropTypes.string,
+  signer: PropTypes.string,
+  transferFromParams: PropTypes.array,
   onEdit: PropTypes.func,
 };
+
+export { ConfirmTokenTransactionWithDetails };
 
 export default compose(
   withRouter,

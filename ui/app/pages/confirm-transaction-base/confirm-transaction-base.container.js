@@ -18,6 +18,7 @@ import { getHexGasTotal } from '../../helpers/utils/confirm-tx.util';
 import { conversionGreaterThan } from '../../helpers/utils/conversion-util';
 import { checksumAddress, valuesFor } from '../../helpers/utils/util';
 import {
+  getAddressBookEntry,
   getIsMainnet,
   getKnownMethodData,
   getEcfWalletAccounts,
@@ -56,7 +57,6 @@ const mapStateToProps = (state, ownProps) => {
   const {
     ensResolutionsByAddress,
     identities,
-    addressBook,
     assetImages,
     network,
     unapprovedTxs,
@@ -93,9 +93,8 @@ const mapStateToProps = (state, ownProps) => {
     checksumAddress(toAddress);
 
   const checksummedAddress = checksumAddress(toAddress);
-  const addressBookObject = addressBook[checksummedAddress];
   const toEns = ensResolutionsByAddress[checksummedAddress] || '';
-  const toNickname = addressBookObject ? addressBookObject.name : '';
+  const toNickname = getAddressBookEntry(state, toAddress)?.name || '';
   const isTxReprice = Boolean(lastGasPrice);
   const transactionStatus = transaction ? transaction.status : '';
 
