@@ -1,33 +1,80 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><title>Hardware wallet connection</title>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hardware wallet connection</title>
+    <link rel="icon" type="image/png" href="./images/icon-32.png">
+    <link rel="stylesheet" type="text/css" href="./index.css">
     <style>
-      body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 40px auto; max-width: 560px; padding: 0 20px; }
+      /* Colors, header and buttons come from the wallet's own stylesheet. */
       [hidden] { display: none !important; }
-      #keystone-request { text-align: center; }
-      #keystone-code { background: #fff; display: block; image-rendering: pixelated; margin: 24px auto; max-width: 100%; width: 320px; }
-      #keystone-video { background: #222; border-radius: 8px; display: block; height: 360px; margin: 24px auto; max-width: 100%; object-fit: cover; transform: scaleX(-1); width: 360px; }
-      #keystone-status { min-height: 3em; }
-      button { cursor: pointer; font: inherit; margin: 4px; padding: 8px 20px; }
-      button:disabled { cursor: default; }
+      body { background: var(--color-background-alternative); }
+      .hardware-page { background: var(--color-background-default); box-sizing: border-box; margin: 0 auto; max-width: 100%; padding: 30px; position: relative; width: 420px; z-index: 25; }
+      .hardware-page h1 { font-size: 22px; line-height: 1.3; margin-bottom: 15px; }
+      .hardware-page p { color: var(--color-text-alternative); font-size: 14px; line-height: 1.5; margin-bottom: 15px; }
+      .hardware-page__device { border-bottom: 1px solid var(--color-border-muted); margin-bottom: 25px; padding-bottom: 25px; text-align: center; }
+      .hardware-page__buttons { display: flex; gap: 10px; margin-top: 10px; }
+      /* The code keeps its white background in both themes so that it scans. */
+      #keystone-code { background: #fff; border: 1px solid var(--color-border-muted); box-sizing: border-box; display: block; image-rendering: pixelated; margin: 20px auto; max-width: 100%; width: 320px; }
+      #keystone-video { aspect-ratio: 1; background: #222; display: block; margin: 20px auto; object-fit: cover; transform: scaleX(-1); width: 100%; }
+      #keystone-status { color: var(--color-text-default); min-height: 3em; }
     </style>
   </head>
   <body>
-    <main id="connection">
-    <h1>Hardware wallet connection</h1>
-    <p>Keep this tab open while using your Trezor, Ledger or Keystone. Return to your wallet to select accounts or approve signing requests.</p>
-    <p>This tab closes automatically after signing or importing an account. Locking your wallet also closes this connection.</p>
-    <p>If you close this tab during a request, retry the request from your wallet.</p>
+    <header class="app-header app-header--back-drop">
+      <div class="app-header__contents">
+        <!-- The logo of ui/app/components/ui/logo/ecf-wallet-logo.js, inline so that its text follows the theme. -->
+        <svg height="30" viewBox="0 0 226 42" role="img" aria-label="ECF Wallet" xmlns="http://www.w3.org/2000/svg">
+          <svg width="42" height="42" viewBox="0 0 256 256">
+            <rect width="256" height="256" rx="48" fill="#151a21"/>
+            <g transform="translate(58 31.2) scale(0.8)" fill="white">
+              <rect x="83.2327" y="0.0" width="8.9424" height="13.8286"/>
+              <rect x="66.4116" y="20.7429" width="42.1211" height="13.8286"/>
+              <rect x="49.7229" y="41.4857" width="75.3481" height="13.8286"/>
+              <rect x="33.4675" y="62.2286" width="108.494" height="13.8286"/>
+              <rect x="16.7078" y="82.9714" width="141.613" height="13.8286"/>
+              <rect x="0.0" y="103.7143" width="174.956" height="13.8286"/>
+              <rect x="33.4675" y="124.4571" width="108.494" height="13.8286"/>
+              <rect x="16.5779" y="145.2" width="17.3018" height="13.8286"/>
+              <rect x="58.551" y="145.2" width="58.5542" height="13.8286"/>
+              <rect x="141.019" y="145.2" width="17.3018" height="13.8286"/>
+              <rect x="33.4675" y="165.9429" width="25.0835" height="13.8286"/>
+              <rect x="115.936" y="165.9429" width="26.0264" height="13.8286"/>
+              <rect x="49.9871" y="186.6857" width="75.0845" height="13.8286"/>
+              <rect x="66.2793" y="207.4286" width="42.1423" height="13.8286"/>
+              <rect x="83.0715" y="228.1714" width="9.0833" height="13.8286"/>
+            </g>
+          </svg>
+          <text x="54" y="30" font-family="'Courier New', Courier, monospace" font-size="28" font-weight="600" fill="var(--color-text-default)">ECF Wallet</text>
+        </svg>
+      </div>
+    </header>
+    <main id="connection" class="hardware-page">
+      <h1>Hardware wallet connection</h1>
+      <p>Keep this tab open while using your Trezor, Ledger or Keystone. Return to your wallet to select accounts or approve signing requests.</p>
+      <p>This tab closes automatically after signing or importing an account. Locking your wallet also closes this connection.</p>
+      <p>If you close this tab during a request, retry the request from your wallet.</p>
     </main>
-    <main id="keystone-request" hidden>
+    <main id="keystone-request" class="hardware-page" hidden>
+      <div class="hardware-page__device">
+        <!-- The logo of ui/app/components/ui/logo/logo-keystone.js. -->
+        <svg width="200" viewBox="0 0 700 130" fill="var(--color-text-default)" role="img" aria-label="Keystone" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 10h60L20 95H-10z" transform="translate(10)"/>
+          <path d="M100 120H40L80 35h30z" transform="translate(10)" fill="#1f5aff"/>
+          <text x="150" y="103" font-size="116" font-weight="600" textLength="540">Keystone</text>
+        </svg>
+      </div>
       <h1 id="keystone-title"></h1>
       <p id="keystone-instructions"></p>
       <canvas id="keystone-code" role="img" aria-label="QR code for your Keystone"></canvas>
       <video id="keystone-video" muted playsinline aria-label="Camera"></video>
       <p id="keystone-status" role="status"></p>
-      <button id="keystone-scan" type="button"></button>
-      <button id="keystone-usb" type="button">Use USB</button>
-      <button id="keystone-cancel" type="button">Cancel</button>
+      <button id="keystone-scan" class="button btn-primary btn--large" type="button"></button>
+      <div class="hardware-page__buttons">
+        <button id="keystone-usb" class="button btn-secondary btn--large" type="button">Use USB</button>
+        <button id="keystone-cancel" class="button btn-secondary btn--large" type="button">Cancel</button>
+      </div>
     </main>
     <script src="lockdown-install.js"></script>
     <script src="hardware.js"></script>

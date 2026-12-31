@@ -2,6 +2,7 @@ import log from 'loglevel';
 
 import extension from './lib/extension-api';
 import { createHardwareRequestHandler } from './lib/hardware-transport';
+import { followWalletTheme } from './lib/page-theme';
 
 // Trezor Connect opens its popup from this tab, so the browser shows this tab
 // when the popup closes, just before or after the response is sent. When that
@@ -21,6 +22,10 @@ let pendingRequests = 0;
 let heartbeat;
 let returnTabId;
 let returnUntil = 0;
+
+followWalletTheme().catch((error) =>
+  log.warn('Unable to read the wallet theme', error),
+);
 
 async function showPage() {
   const { id, windowId } = await thisTab;

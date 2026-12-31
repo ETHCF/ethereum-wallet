@@ -84,6 +84,10 @@ function loadHardwareTab(performRequest, browser = createBrowser()) {
       },
       '@noCallThru': true,
     },
+    './lib/page-theme': {
+      followWalletTheme: async () => undefined,
+      '@noCallThru': true,
+    },
   });
   return async (message, respond) => {
     const async = listener(
