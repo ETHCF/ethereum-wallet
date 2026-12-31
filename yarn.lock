@@ -97,10 +97,10 @@
     eslint-visitor-keys "^5.0.0"
     verkit "^0.5.0"
 
-"@babel/eslint-plugin@^8.1.0":
-  version "8.1.0"
-  resolved "https://registry.yarnpkg.com/@babel/eslint-plugin/-/eslint-plugin-8.1.0.tgz#afad1e4014da63b5fda65837702ef53a121072d8"
-  integrity sha512-LLDd+wOHbRT4ghljq9VWBpARTdOXZ3MLAtKQjXQiPgeOPKzGFjK9jhgCIR2BfaqztPay+9Ry3jcRR7jjjj0DDQ==
+"@babel/eslint-plugin@^8.1.5":
+  version "8.1.5"
+  resolved "https://registry.yarnpkg.com/@babel/eslint-plugin/-/eslint-plugin-8.1.5.tgz#63b31b2aeb1fb7b5fca9133e302f0c67a9b36fcb"
+  integrity sha512-MSfdrJnW/MpWOPF9cwjQs7vdsiEt7p5NiIotZcO8Ts0HFh0kPyuPJCH/D1mKpHh1hbKOVPxFCP7MsYcTYzybbQ==
 
 "@babel/generator@^7.29.7", "@babel/generator@^7.29.8":
   version "7.29.8"
