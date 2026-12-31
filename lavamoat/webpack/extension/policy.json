@@ -32,6 +32,11 @@
         "TextEncoder": true
       }
     },
+    "@keystonehq/bc-ur-registry-eth>@ethereumjs/util>@ethereumjs/rlp": {
+      "globals": {
+        "TextEncoder": true
+      }
+    },
     "@metamask/eth-hd-keyring>@ethereumjs/util>@ethereumjs/rlp": {
       "globals": {
         "TextEncoder": true
@@ -48,6 +53,11 @@
       }
     },
     "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": {
+      "globals": {
+        "TextEncoder": true
+      }
+    },
+    "@metamask/eth-qr-keyring>@ethereumjs/rlp": {
       "globals": {
         "TextEncoder": true
       }
@@ -81,6 +91,17 @@
         "@noble/hashes": true
       }
     },
+    "@keystonehq/bc-ur-registry-eth>@ethereumjs/util": {
+      "globals": {
+        "console.warn": true,
+        "fetch": true
+      },
+      "packages": {
+        "@keystonehq/bc-ur-registry-eth>@ethereumjs/util>@ethereumjs/rlp": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
+        "events": true
+      }
+    },
     "@metamask/eth-hd-keyring>@ethereumjs/util": {
       "meta": {
         "webpack-optimization": [
@@ -105,6 +126,21 @@
       },
       "packages": {
         "@metamask/eth-ledger-bridge-keyring>@ethereumjs/rlp": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
+        "@metamask/eth-hd-keyring>ethereum-cryptography": true,
+        "events": true
+      }
+    },
+    "@metamask/eth-qr-keyring>@ethereumjs/util": {
+      "meta": {
+        "webpack-optimization": [
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-hd-keyring>ethereum-cryptography' reexports from '@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes' and webpack collapsed that to a direct import."
+        ]
+      },
+      "packages": {
+        "@metamask/eth-qr-keyring>@ethereumjs/rlp": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography": true,
@@ -399,6 +435,57 @@
         "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module>reflect-metadata": true
       }
     },
+    "@keystonehq/bc-ur-registry": {
+      "globals": {
+        "Buffer": true,
+        "define": true
+      },
+      "packages": {
+        "@ngraveio/bc-ur": true,
+        "@keystonehq/bc-ur-registry>bs58check": true,
+        "buffer": true,
+        "@keystonehq/bc-ur-registry>tslib": true
+      }
+    },
+    "@keystonehq/bc-ur-registry-eth": {
+      "globals": {
+        "Buffer.from": true,
+        "process.env.NODE_ENV": true
+      },
+      "packages": {
+        "@keystonehq/bc-ur-registry-eth>@ethereumjs/util": true,
+        "@keystonehq/bc-ur-registry": true,
+        "buffer": true,
+        "@metamask/eth-qr-keyring>hdkey": true,
+        "@ethereumjs/wallet>uuid": true
+      }
+    },
+    "@keystonehq/hw-transport-usb": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true,
+        "console.error": true,
+        "console.log": true,
+        "process.env.KEYSTONE_USB_ENV": true
+      },
+      "packages": {
+        "@keystonehq/hw-transport-usb>@keystonehq/hw-transport-error": true,
+        "process": true
+      }
+    },
+    "@keystonehq/hw-transport-webusb": {
+      "globals": {
+        "clearTimeout": true,
+        "console.warn": true,
+        "navigator": true,
+        "setTimeout": true
+      },
+      "packages": {
+        "@keystonehq/hw-transport-usb>@keystonehq/hw-transport-error": true,
+        "@keystonehq/hw-transport-usb": true,
+        "@keystonehq/hw-transport-webusb>buffer": true
+      }
+    },
     "@metamask/eth-ledger-bridge-keyring>@ledgerhq/context-module": {
       "meta": {
         "webpack-optimization": [
@@ -563,8 +650,8 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/assets-controllers>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/type-utils' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
@@ -572,11 +659,11 @@
         "@metamask/eth-token-tracker>@ethersproject/contracts": true,
         "@metamask/nonce-tracker>@ethersproject/providers": true,
         "@metamask/assets-controllers>@metamask/base-controller": true,
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/assets-controllers>@metamask/controller-utils": true,
         "@metamask/assets-controllers>@metamask/phishing-controller": true,
         "@metamask/rpc-errors": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/assets-controllers>@metamask/utils": true,
         "@metamask/nonce-tracker>async-mutex": true,
         "bn.js": true,
@@ -610,14 +697,14 @@
         "buffer": true
       }
     },
-    "@metamask/eth-json-rpc-filters>@metamask/byte-utils": {
+    "@metamask/eth-qr-keyring>@metamask/byte-utils": {
       "globals": {
         "Buffer": true,
         "TextDecoder": true,
         "TextEncoder": true
       },
       "packages": {
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@ethereumjs/wallet>@scure/base": true,
         "buffer": true
       }
@@ -710,17 +797,17 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/type-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/byte-utils' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util": true,
         "@metamask/json-rpc-engine": true,
         "@metamask/rpc-errors": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/utils": true,
         "@metamask/json-rpc-engine>klona": true,
         "@metamask/eth-json-rpc-middleware>safe-stable-stringify": true
@@ -748,8 +835,26 @@
         "@metamask/eth-trezor-keyring>@metamask/hw-wallet-sdk": true,
         "@metamask/abi-utils>@metamask/utils": true,
         "buffer": true,
-        "@metamask/eth-trezor-keyring>hdkey": true,
+        "@metamask/eth-qr-keyring>hdkey": true,
         "concurrently>rxjs": true
+      }
+    },
+    "@metamask/eth-qr-keyring": {
+      "globals": {
+        "Buffer.concat": true,
+        "Buffer.from": true
+      },
+      "packages": {
+        "@metamask/eth-qr-keyring>@ethereumjs/rlp": true,
+        "@ethereumjs/tx": true,
+        "@metamask/eth-qr-keyring>@ethereumjs/util": true,
+        "@keystonehq/bc-ur-registry-eth": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/utils": true,
+        "buffer": true,
+        "@metamask/eth-qr-keyring>hdkey": true,
+        "@ethereumjs/wallet>uuid": true
       }
     },
     "@metamask/eth-query": {
@@ -765,8 +870,8 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/type-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-sig-util>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/byte-utils' and webpack collapsed that to a direct import.",
           "Dependency '@metamask/eth-sig-util>ethereum-cryptography' reexports from '@metamask/eth-sig-util>ethereum-cryptography>@noble/curves' and webpack collapsed that to a direct import."
         ]
       },
@@ -774,9 +879,9 @@
         "@ethereumjs/rlp": true,
         "@ethereumjs/util": true,
         "@metamask/abi-utils": true,
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/eth-sig-util>@metamask/cryptography": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/eth-sig-util>@metamask/utils": true,
         "@metamask/eth-sig-util>@noble/ciphers": true,
         "@metamask/eth-sig-util>ethereum-cryptography>@noble/curves": true,
@@ -787,15 +892,15 @@
     "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util": {
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-json-rpc-filters>@metamask/byte-utils' and webpack collapsed that to a direct import.",
-          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/byte-utils' and webpack collapsed that to a direct import.",
+          "Dependency '@metamask/eth-json-rpc-middleware>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/type-utils' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
         "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>@ethereumjs/util": true,
         "@metamask/abi-utils": true,
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/eth-sig-util>ethereum-cryptography": true
       }
@@ -843,7 +948,7 @@
         "@metamask/abi-utils>@metamask/utils": true,
         "@metamask/eth-trezor-keyring>@trezor/connect-web": true,
         "buffer": true,
-        "@metamask/eth-trezor-keyring>hdkey": true
+        "@metamask/eth-qr-keyring>hdkey": true
       }
     },
     "eth-method-registry>@metamask/ethjs-contract": {
@@ -919,10 +1024,10 @@
     },
     "@metamask/eth-hd-keyring>@metamask/key-tree": {
       "packages": {
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/eth-sig-util>@metamask/cryptography": true,
         "@metamask/scure-bip39": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true
       }
     },
     "@metamask/messenger": {
@@ -964,14 +1069,14 @@
       },
       "meta": {
         "webpack-optimization": [
-          "Dependency '@metamask/permission-controller>@metamask/utils' reexports from '@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils' and webpack collapsed that to a direct import."
+          "Dependency '@metamask/permission-controller>@metamask/utils' reexports from '@metamask/eth-qr-keyring>@metamask/type-utils' and webpack collapsed that to a direct import."
         ]
       },
       "packages": {
         "@metamask/assets-controllers>@metamask/base-controller": true,
         "@metamask/assets-controllers>@metamask/controller-utils": true,
         "@metamask/rpc-errors": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/permission-controller>@metamask/utils": true,
         "deep-freeze-strict": true,
         "@metamask/permission-controller>immer": true,
@@ -1025,21 +1130,49 @@
         "TextEncoder": true
       },
       "packages": {
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/eth-json-rpc-middleware>@metamask/utils>@noble/hashes": true,
         "debug": true,
         "lodash": true
       }
     },
+    "@metamask/eth-qr-keyring>@metamask/utils": {
+      "packages": {
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
+        "@metamask/abi-utils>@metamask/superstruct": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/utils>@noble/hashes": true,
+        "lodash": true
+      }
+    },
     "@metamask/eth-sig-util>@metamask/utils": {
       "packages": {
-        "@metamask/eth-json-rpc-filters>@metamask/byte-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/byte-utils": true,
         "@metamask/abi-utils>@metamask/superstruct": true,
-        "@metamask/eth-sig-util>@metamask/utils>@metamask/type-utils": true,
+        "@metamask/eth-qr-keyring>@metamask/type-utils": true,
         "@metamask/eth-sig-util>@metamask/utils>@noble/hashes": true,
         "lodash": true
+      }
+    },
+    "@ngraveio/bc-ur": {
+      "globals": {
+        "Buffer.alloc": true,
+        "Buffer.allocUnsafe": true,
+        "Buffer.concat": true,
+        "Buffer.from": true,
+        "Buffer.isBuffer": true
+      },
+      "packages": {
+        "@ngraveio/bc-ur>@keystonehq/alias-sampling": true,
+        "assert": true,
+        "@ngraveio/bc-ur>bignumber.js": true,
+        "buffer": true,
+        "@ngraveio/bc-ur>cbor-sync": true,
+        "@ngraveio/bc-ur>crc": true,
+        "@ngraveio/bc-ur>jsbi": true,
+        "@ngraveio/bc-ur>sha.js": true
       }
     },
     "@metamask/eth-sig-util>@noble/ciphers": {
@@ -1110,6 +1243,12 @@
       }
     },
     "@metamask/eth-json-rpc-middleware>@metamask/utils>@noble/hashes": {
+      "globals": {
+        "TextDecoder": true,
+        "TextEncoder": true
+      }
+    },
+    "@metamask/eth-qr-keyring>@metamask/utils>@noble/hashes": {
       "globals": {
         "TextDecoder": true,
         "TextEncoder": true
@@ -1452,7 +1591,7 @@
         "process": true
       }
     },
-    "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58>base-x": {
+    "@keystonehq/bc-ur-registry>bs58check>bs58>base-x": {
       "packages": {
         "string_decoder>safe-buffer": true
       }
@@ -1460,6 +1599,12 @@
     "bignumber.js": {
       "globals": {
         "crypto": true
+      }
+    },
+    "@ngraveio/bc-ur>bignumber.js": {
+      "globals": {
+        "crypto": true,
+        "define": true
       }
     },
     "@trezor/connect-web>@trezor/utils>bignumber.js": {
@@ -1572,14 +1717,14 @@
         "@trezor/connect-web>@trezor/connect>bs58>base-x": true
       }
     },
-    "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58": {
+    "@keystonehq/bc-ur-registry>bs58check>bs58": {
       "packages": {
-        "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58>base-x": true
+        "@keystonehq/bc-ur-registry>bs58check>bs58>base-x": true
       }
     },
-    "@metamask/eth-trezor-keyring>hdkey>bs58check": {
+    "@keystonehq/bc-ur-registry>bs58check": {
       "packages": {
-        "@metamask/eth-trezor-keyring>hdkey>bs58check>bs58": true,
+        "@keystonehq/bc-ur-registry>bs58check>bs58": true,
         "crypto-browserify>create-hash": true,
         "string_decoder>safe-buffer": true
       }
@@ -1599,6 +1744,15 @@
       },
       "packages": {
         "buffer": true
+      }
+    },
+    "@keystonehq/hw-transport-webusb>buffer": {
+      "globals": {
+        "console": true
+      },
+      "packages": {
+        "buffer>base64-js": true,
+        "buffer>ieee754": true
       }
     },
     "readable-stream>buffer": {
@@ -1630,13 +1784,22 @@
         "assert>call-bind>get-intrinsic": true
       }
     },
+    "@ngraveio/bc-ur>cbor-sync": {
+      "globals": {
+        "Buffer": true,
+        "define": true
+      },
+      "packages": {
+        "buffer": true
+      }
+    },
     "crypto-browserify>create-hash>cipher-base": {
       "packages": {
         "util>inherits": true,
         "string_decoder>safe-buffer": true,
         "stream-browserify": true,
         "string_decoder": true,
-        "crypto-browserify>pbkdf2>to-buffer": true
+        "@ngraveio/bc-ur>sha.js>to-buffer": true
       }
     },
     "classnames": {
@@ -1670,6 +1833,11 @@
         "buffer": true
       }
     },
+    "@ngraveio/bc-ur>crc": {
+      "packages": {
+        "buffer": true
+      }
+    },
     "crypto-browserify>create-ecdh": {
       "globals": {
         "Buffer": true
@@ -1686,7 +1854,7 @@
         "util>inherits": true,
         "crypto-browserify>create-hash>md5.js": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
-        "crypto-browserify>pbkdf2>sha.js": true
+        "@ngraveio/bc-ur>sha.js": true
       }
     },
     "crypto-browserify>create-hmac": {
@@ -1696,7 +1864,7 @@
         "util>inherits": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
         "string_decoder>safe-buffer": true,
-        "crypto-browserify>pbkdf2>sha.js": true
+        "@ngraveio/bc-ur>sha.js": true
       }
     },
     "crypto-browserify": {
@@ -1880,6 +2048,7 @@
         "module": true
       },
       "packages": {
+        "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/curves": true,
         "@metamask/eth-hd-keyring>ethereum-cryptography>@noble/hashes": true
       }
     },
@@ -2016,7 +2185,7 @@
         "util>inherits": true,
         "crypto-browserify>pbkdf2>ripemd160>hash-base>readable-stream": true,
         "string_decoder>safe-buffer": true,
-        "crypto-browserify>pbkdf2>to-buffer": true
+        "@ngraveio/bc-ur>sha.js>to-buffer": true
       }
     },
     "crypto-browserify>create-ecdh>elliptic>hash.js": {
@@ -2030,14 +2199,14 @@
         "eslint-plugin-react>hasown>function-bind": true
       }
     },
-    "@metamask/eth-trezor-keyring>hdkey": {
+    "@metamask/eth-qr-keyring>hdkey": {
       "packages": {
         "assert": true,
-        "@metamask/eth-trezor-keyring>hdkey>bs58check": true,
+        "@keystonehq/bc-ur-registry>bs58check": true,
         "crypto-browserify": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
         "string_decoder>safe-buffer": true,
-        "@metamask/eth-trezor-keyring>hdkey>secp256k1": true
+        "@metamask/eth-qr-keyring>hdkey>secp256k1": true
       }
     },
     "crypto-browserify>create-ecdh>elliptic>hmac-drbg": {
@@ -2222,9 +2391,20 @@
         "process": true
       }
     },
+    "@ngraveio/bc-ur>jsbi": {
+      "globals": {
+        "Float64Array": true,
+        "define": true
+      }
+    },
     "jsonschema": {
       "globals": {
         "URL": true
+      }
+    },
+    "jsqr": {
+      "globals": {
+        "define": true
       }
     },
     "lodash": {
@@ -2352,8 +2532,8 @@
         "process": true,
         "crypto-browserify>pbkdf2>ripemd160": true,
         "string_decoder>safe-buffer": true,
-        "crypto-browserify>pbkdf2>sha.js": true,
-        "crypto-browserify>pbkdf2>to-buffer": true
+        "@ngraveio/bc-ur>sha.js": true,
+        "@ngraveio/bc-ur>sha.js>to-buffer": true
       }
     },
     "process": {
@@ -2818,7 +2998,7 @@
         "setTimeout": true
       }
     },
-    "@metamask/eth-trezor-keyring>hdkey>secp256k1": {
+    "@metamask/eth-qr-keyring>hdkey>secp256k1": {
       "packages": {
         "crypto-browserify>create-ecdh>elliptic": true
       }
@@ -2855,11 +3035,11 @@
         "setTimeout.apply": true
       }
     },
-    "crypto-browserify>pbkdf2>sha.js": {
+    "@ngraveio/bc-ur>sha.js": {
       "packages": {
         "util>inherits": true,
         "string_decoder>safe-buffer": true,
-        "crypto-browserify>pbkdf2>to-buffer": true
+        "@ngraveio/bc-ur>sha.js>to-buffer": true
       }
     },
     "url>qs>side-channel>side-channel-list": {
@@ -2955,11 +3135,18 @@
         "eth-method-registry>@metamask/ethjs-query>@metamask/ethjs-format>is-hex-prefixed": true
       }
     },
-    "crypto-browserify>pbkdf2>to-buffer": {
+    "@ngraveio/bc-ur>sha.js>to-buffer": {
       "packages": {
         "@lavamoat/webpack>json-stable-stringify>isarray": true,
         "string_decoder>safe-buffer": true,
-        "crypto-browserify>pbkdf2>to-buffer>typed-array-buffer": true
+        "@ngraveio/bc-ur>sha.js>to-buffer>typed-array-buffer": true
+      }
+    },
+    "@keystonehq/bc-ur-registry>tslib": {
+      "globals": {
+        "AsyncIterator": true,
+        "Iterator": true,
+        "SuppressedError": true
       }
     },
     "@trezor/connect-web>tslib": {
@@ -2969,7 +3156,7 @@
         "SuppressedError": true
       }
     },
-    "crypto-browserify>pbkdf2>to-buffer>typed-array-buffer": {
+    "@ngraveio/bc-ur>sha.js>to-buffer>typed-array-buffer": {
       "packages": {
         "util>is-arguments>call-bound": true,
         "proxyquire>resolve>es-errors": true,

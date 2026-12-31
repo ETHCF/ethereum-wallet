@@ -586,7 +586,7 @@
     "message": "de"
   },
   "orderOneHere": {
-    "message": "Demana un $1 o un $2 i congela les teves inversions"
+    "message": "Demana un $1, un $2 o un $3 i congela les teves inversions"
   },
   "origin": {
     "message": "Origen"

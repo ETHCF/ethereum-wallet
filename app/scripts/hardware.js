@@ -7,16 +7,35 @@ import { createHardwareRequestHandler } from './lib/hardware-transport';
 // when the popup closes, just before or after the response is sent. When that
 // happens, go back to the tab the user was on when the request arrived.
 const RETURN_AFTER_RESPONSE_MS = 5000;
+// Reviewing a request on a device can outlast the background worker, which the
+// browser stops after 30 seconds without events.
+const HEARTBEAT_MS = 20000;
 
-const performRequest = createHardwareRequestHandler();
+const performRequest = createHardwareRequestHandler({ showPage });
 const backgroundUrls = new Set([
   extension.runtime.getURL('service-worker.js'),
   extension.runtime.getURL('_generated_background_page.html'),
 ]);
 const thisTab = extension.tabs.getCurrent();
 let pendingRequests = 0;
+let heartbeat;
 let returnTabId;
 let returnUntil = 0;
+
+async function showPage() {
+  const { id, windowId } = await thisTab;
+  await extension.tabs.update(id, { active: true });
+  // The request may come from the wallet's own window, in front of this one.
+  await extension.windows?.update(windowId, { focused: true });
+}
+
+function keepBackgroundAlive() {
+  heartbeat ??= setInterval(() => {
+    extension.runtime
+      .sendMessage({ type: 'ecf-wallet-ui-active' })
+      .catch(() => undefined);
+  }, HEARTBEAT_MS);
+}
 
 // Only the tab's ID is read: without the tabs permission it carries no URL.
 async function rememberActiveTab() {
@@ -86,6 +105,7 @@ extension.runtime.onMessage.addListener((message, sender, respond) => {
     return false;
   }
   pendingRequests += 1;
+  keepBackgroundAlive();
   // Remember the tab before the request can open a popup that changes it.
   rememberActiveTab()
     .catch((error) => log.warn('Unable to read the active tab', error))
@@ -104,6 +124,10 @@ extension.runtime.onMessage.addListener((message, sender, respond) => {
     )
     .finally(() => {
       pendingRequests -= 1;
+      if (!pendingRequests) {
+        clearInterval(heartbeat);
+        heartbeat = undefined;
+      }
       returnUntil = Date.now() + RETURN_AFTER_RESPONSE_MS;
       returnIfShown();
     });

@@ -601,7 +601,7 @@
     "message": "/"
   },
   "orderOneHere": {
-    "message": "订购 $1 或 $2 ，将个人资金进行冷存储"
+    "message": "订购 $1、$2 或 $3 ，将个人资金进行冷存储"
   },
   "origin": {
     "message": "来源"

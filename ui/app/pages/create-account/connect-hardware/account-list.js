@@ -34,7 +34,7 @@ class AccountList extends Component {
   }
 
   scrollsToLoad() {
-    return this.props.device.toLowerCase() === 'trezor';
+    return this.props.device.toLowerCase() !== 'ledger';
   }
 
   // Loads the next page once the end of the list scrolls into view.

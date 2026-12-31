@@ -613,7 +613,7 @@
     "message": "~의"
   },
   "orderOneHere": {
-    "message": "$1 혹은 $2를 구입하고 자금을 콜드 스토리지에 저장합니다"
+    "message": "$1, $2 혹은 $3를 구입하고 자금을 콜드 스토리지에 저장합니다"
   },
   "parameters": {
     "message": "매개변수"

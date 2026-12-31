@@ -28,7 +28,7 @@ describe('SelectHardware', function () {
     ['English', en],
     ['Hungarian', hu],
   ]) {
-    it(`links to both hardware wallet stores in ${name}`, function () {
+    it(`links to every hardware wallet store in ${name}`, function () {
       const { container } = render(messages);
       const message = container.querySelector('div.hw-connect__get-hw__msg');
       const links = Array.from(message.querySelectorAll('a'));
@@ -37,6 +37,7 @@ describe('SelectHardware', function () {
         [
           ['Trezor', 'https://shop.trezor.io/'],
           ['Ledger', 'https://shop.ledger.com/'],
+          ['Keystone', 'https://keyst.one/'],
         ],
       );
       for (const link of links) {
@@ -49,7 +50,7 @@ describe('SelectHardware', function () {
 
   it('renders markup in a translation as text, not as HTML', function () {
     const { container } = render({
-      orderOneHere: { message: '<img src="x" onerror="alert(1)">$1 $2' },
+      orderOneHere: { message: '<img src="x" onerror="alert(1)">$1 $2 $3' },
     });
     const message = container.querySelector('div.hw-connect__get-hw__msg');
     assert.equal(message.querySelector('img'), null);
@@ -57,6 +58,6 @@ describe('SelectHardware', function () {
       message.textContent,
       /^\s*<img src="x" onerror="alert\(1\)">/u,
     );
-    assert.equal(message.querySelectorAll('a').length, 2);
+    assert.equal(message.querySelectorAll('a').length, 3);
   });
 });

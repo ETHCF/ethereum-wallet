@@ -35,7 +35,7 @@ and structured web-accessible resources. The provider is a packaged `MAIN` world
 content script, so it no longer injects executable text into web pages. HTTP and
 HTTPS host permissions support custom RPC endpoints and ENS gateway requests.
 
-Ledger and Trezor transports run in a packaged extension connection tab, opened
+Ledger, Trezor and Keystone transports run in a packaged extension connection tab, opened
 in the background on first device use and closed when the wallet locks. Trezor
 Connect needs the tabs/windows APIs, which are unavailable in Chromium offscreen
 documents. Both browsers use the same transport boundary. Only public keyring
@@ -47,6 +47,14 @@ Ledger uses WebHID in Chromium browsers. The Connect button requests device
 permission directly from the user's click; the transport opens only an already
 authorized device. Firefox does not offer WebHID, so Ledger connection reports an
 unsupported browser. Trezor uses Connect's popup and Bridge/WebUSB flow.
+
+Keystone (`app/scripts/lib/keystone-*.js`) needs no connection: the connection tab
+comes to the front, shows each request as an animated QR code, and reads the answer
+with the camera. Where WebUSB is available, which excludes Firefox, the same messages
+can go over USB instead. Popups cannot reliably ask for the camera or a USB device,
+so both prompts happen in this tab. Pairing shares the account's extended public key,
+which is kept in the encrypted vault, so accounts can be listed without the device.
+The wallet checks that each signature answers the request shown.
 
 Hardware SDKs are bundled separately into `hardware.js`, which runs in the
 hardware page and uses its own compatible EthereumJS version. Trezor's popup and
@@ -76,20 +84,20 @@ also exercise legacy vault compatibility, hardware account migration, transactio
 serialization, personal signing, and EIP-712 V4 signing. The browser hardware test
 checks packaged transport startup, the approval boundary, and cleanup on lock.
 
-Physical Ledger and Trezor devices still require manual integration testing.
+Physical Ledger, Trezor and Keystone devices still require manual integration testing.
 
 ## Transaction envelopes and signing
 
 The transaction implementation was compared with the companion current MetaMask
 checkout (`@metamask/transaction-controller` 72.0.1). Supported envelopes are:
 
-| Envelope | Software accounts | Ledger | Trezor |
-| --- | --- | --- | --- |
-| Legacy / type 0 | Yes | Yes | Yes |
-| EIP-2930 access list / type 1 | Yes | Yes | Unsupported by Connect; use type 2 with an access list |
-| EIP-1559 fee market / type 2 | Yes | Yes | Yes |
-| EIP-7702 set code / type 4 | Internal requests with signed authorizations | No | No |
-| EIP-4844 blob / type 3 | No | No | No |
+| Envelope | Software accounts | Ledger | Trezor | Keystone |
+| --- | --- | --- | --- | --- |
+| Legacy / type 0 | Yes | Yes | Yes | Yes |
+| EIP-2930 access list / type 1 | Yes | Yes | Unsupported by Connect; use type 2 with an access list | Sent to the device; subject to firmware support |
+| EIP-1559 fee market / type 2 | Yes | Yes | Yes | Yes |
+| EIP-7702 set code / type 4 | Internal requests with signed authorizations | No | No | No |
+| EIP-4844 blob / type 3 | No | No | No | No |
 
 As in the reference, dapp-supplied EIP-7702 transactions and authorizations are
 rejected. The internal type-4 path accepts already signed authorization lists,

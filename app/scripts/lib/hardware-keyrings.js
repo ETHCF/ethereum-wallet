@@ -187,6 +187,10 @@ export function createRemoteKeyring(type, send = requestHardware) {
     }
 
     setHdPath(hdPath) {
+      if (type === 'Keystone Hardware') {
+        // Its path is part of what the device shared when it was paired.
+        return;
+      }
       if (
         type === 'Ledger Hardware' &&
         this.state.accounts.length &&
@@ -220,7 +224,9 @@ export function createRemoteKeyring(type, send = requestHardware) {
       // Freeze user-selected settings when enqueued, while still carrying public
       // account state returned by earlier operations in the same queue.
       const settings = {};
-      for (const field of ['hdPath', 'legacyHdPath', 'unlockedAccount']) {
+      for (const field of type === 'Keystone Hardware'
+        ? ['unlockedAccount']
+        : ['hdPath', 'legacyHdPath', 'unlockedAccount']) {
         settings[field] = this.state[field];
       }
       const operation = this.queue.then(async () => {
@@ -295,3 +301,4 @@ export function createRemoteKeyring(type, send = requestHardware) {
 // tab supplies the tabs/windows APIs that Trezor Connect needs under MV3.
 export const Trezor = createRemoteKeyring('Trezor Hardware');
 export const Ledger = createRemoteKeyring('Ledger Hardware');
+export const Keystone = createRemoteKeyring('Keystone Hardware');

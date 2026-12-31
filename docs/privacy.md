@@ -29,7 +29,8 @@ Wallet functionality still uses network services. The in-app privacy policy
   turned on, and the hosts of NFT images only if Show NFT Images is on;
 - the dweb.link IPFS gateway and app.ens.domains, for ENS websites;
 - Trezor Connect (`connect.trezor.io`) for Trezor devices. Ledger devices are
-  reached directly over WebHID.
+  reached directly over WebHID, and Keystone devices with QR codes or over
+  WebUSB. Camera images are decoded in the wallet and never stored or sent.
 
 A new wallet contacts none of these until the user chooses, during setup,
 between the built-in networks and **fortress mode**. Fortress mode starts on an

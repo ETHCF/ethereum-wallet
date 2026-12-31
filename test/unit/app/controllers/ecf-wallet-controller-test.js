@@ -652,6 +652,17 @@ describe('EcfWalletController', function () {
       assert.equal(keyrings.length, 1);
     });
 
+    it('should add the Keystone Hardware keyring', async function () {
+      await ecfWalletController.hardwareAccounts
+        .connectHardware('keystone', 0)
+        .catch(() => null);
+      const keyrings =
+        await ecfWalletController.keyringController.getKeyringsByType(
+          'Keystone Hardware',
+        );
+      assert.equal(keyrings.length, 1);
+    });
+
     describe('balance tracking', function () {
       const pageOf = (start) =>
         Array.from({ length: 5 }, (_, i) => ({

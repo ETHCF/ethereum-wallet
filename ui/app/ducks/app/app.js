@@ -68,6 +68,8 @@ export default function reduceApp(state = {}, action) {
     defaultHdPaths: {
       trezor: `m/44'/60'/0'/0`,
       ledger: `m/44'/60'/0'/0/0`,
+      // Chosen on the device when it is paired.
+      keystone: '',
     },
     lastSelectedProvider: null,
     networksTabSelectedRpcUrl: '',

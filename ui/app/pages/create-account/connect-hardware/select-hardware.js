@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 
 import Button from '../../../components/ui/button';
+import LogoKeystone from '../../../components/ui/logo/logo-keystone';
 import LogoLedger from '../../../components/ui/logo/logo-ledger';
 import LogoTrezor from '../../../components/ui/logo/logo-trezor';
 import { I18nContext } from '../../../contexts/i18n';
@@ -52,12 +53,26 @@ export default class SelectHardware extends Component {
     );
   }
 
+  renderConnectToKeystoneButton() {
+    return (
+      <button
+        className={classnames('hw-connect__btn', {
+          selected: this.state.selectedDevice === 'keystone',
+        })}
+        onClick={(_) => this.setState({ selectedDevice: 'keystone' })}
+      >
+        <LogoKeystone className="hw-connect__btn__img" ariaLabel="Keystone" />
+      </button>
+    );
+  }
+
   renderButtons() {
     return (
       <>
         <div className="hw-connect__btn-wrapper">
           {this.renderConnectToLedgerButton()}
           {this.renderConnectToTrezorButton()}
+          {this.renderConnectToKeystoneButton()}
         </div>
         <Button
           type="primary"
@@ -129,6 +144,7 @@ export default class SelectHardware extends Component {
         {this.context('orderOneHere', [
           storeLink('Trezor', 'https://shop.trezor.io/'),
           storeLink('Ledger', 'https://shop.ledger.com/'),
+          storeLink('Keystone', 'https://keyst.one/'),
         ])}
       </div>
     );

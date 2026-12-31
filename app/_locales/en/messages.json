@@ -894,7 +894,7 @@
     "message": "of"
   },
   "orderOneHere": {
-    "message": "Order a $1 or $2 and keep your funds in cold storage"
+    "message": "Order a $1, $2 or $3 and keep your funds in cold storage"
   },
   "origin": {
     "message": "Origin"

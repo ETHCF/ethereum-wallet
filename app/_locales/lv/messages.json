@@ -598,7 +598,7 @@
     "message": "no"
   },
   "orderOneHere": {
-    "message": "Pasūtiet $1 vai $2 un glabājiet savus līdzekļus aukstajā krātuvē"
+    "message": "Pasūtiet $1, $2 vai $3 un glabājiet savus līdzekļus aukstajā krātuvē"
   },
   "origin": {
     "message": "Avots"

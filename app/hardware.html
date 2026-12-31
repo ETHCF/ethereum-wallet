@@ -1,11 +1,34 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><title>Hardware wallet connection</title></head>
+  <head><meta charset="utf-8"><title>Hardware wallet connection</title>
+    <style>
+      body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 40px auto; max-width: 560px; padding: 0 20px; }
+      [hidden] { display: none !important; }
+      #keystone-request { text-align: center; }
+      #keystone-code { background: #fff; display: block; image-rendering: pixelated; margin: 24px auto; max-width: 100%; width: 320px; }
+      #keystone-video { background: #222; border-radius: 8px; display: block; height: 360px; margin: 24px auto; max-width: 100%; object-fit: cover; transform: scaleX(-1); width: 360px; }
+      #keystone-status { min-height: 3em; }
+      button { cursor: pointer; font: inherit; margin: 4px; padding: 8px 20px; }
+      button:disabled { cursor: default; }
+    </style>
+  </head>
   <body>
+    <main id="connection">
     <h1>Hardware wallet connection</h1>
-    <p>Keep this tab open while using your Trezor or Ledger. Return to your wallet to select accounts or approve signing requests.</p>
+    <p>Keep this tab open while using your Trezor, Ledger or Keystone. Return to your wallet to select accounts or approve signing requests.</p>
     <p>This tab closes automatically after signing or importing an account. Locking your wallet also closes this connection.</p>
     <p>If you close this tab during a request, retry the request from your wallet.</p>
+    </main>
+    <main id="keystone-request" hidden>
+      <h1 id="keystone-title"></h1>
+      <p id="keystone-instructions"></p>
+      <canvas id="keystone-code" role="img" aria-label="QR code for your Keystone"></canvas>
+      <video id="keystone-video" muted playsinline aria-label="Camera"></video>
+      <p id="keystone-status" role="status"></p>
+      <button id="keystone-scan" type="button"></button>
+      <button id="keystone-usb" type="button">Use USB</button>
+      <button id="keystone-cancel" type="button">Cancel</button>
+    </main>
     <script src="lockdown-install.js"></script>
     <script src="hardware.js"></script>
   </body>

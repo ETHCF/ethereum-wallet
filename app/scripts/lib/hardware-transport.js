@@ -14,6 +14,8 @@ import {
 } from '@metamask/eth-trezor-keyring';
 
 import { HARDWARE_KEYRING_METHODS } from './enums';
+import { KeystoneBridge } from './keystone-bridge';
+import { KeystoneKeyring } from './keystone-keyring';
 
 const LEDGER_VENDOR_ID = 0x2c97;
 // How long to wait for the transport to list a device that WebHID reports.
@@ -93,11 +95,16 @@ export class LedgerWebHIDBridge extends LedgerDmkBridge {
 export function createHardwareRequestHandler({
   trezor = () => new TrezorKeyring({ bridge: new TrezorConnectBridge() }),
   ledger = () => new LedgerKeyring({ bridge: new LedgerWebHIDBridge() }),
+  // Keystone requests are shown on this page, so it has to come to the front.
+  showPage,
+  keystone = () =>
+    new KeystoneKeyring({ bridge: new KeystoneBridge({ showPage }) }),
 } = {}) {
   const instances = new Map();
   const factories = new Map([
     ['Trezor Hardware', trezor],
     ['Ledger Hardware', ledger],
+    ['Keystone Hardware', keystone],
   ]);
   const methods = new Set(HARDWARE_KEYRING_METHODS);
 

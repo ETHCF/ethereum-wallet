@@ -55,7 +55,7 @@ export const PRIVACY_POLICY_SECTIONS = [
       'ENS websites. When you type eth and then a .eth name in the address bar, the wallet looks up the name through your RPC endpoint and loads the site through the dweb.link IPFS gateway, or shows the name on app.ens.domains. The wallet does not watch the pages you load.',
       "ENS names you send to. When you type an ENS name as a recipient on Ethereum Mainnet or Sepolia, the wallet looks up its address through your RPC endpoint. Some names, such as subnames of cb.id, are stored offchain: their resolver contract names a gateway, run by the name's owner or a service they chose, and the wallet asks that gateway over https for the answer (EIP-3668). The gateway sees your IP address and which name you looked up. This happens only for a name you type; names the wallet shows next to addresses are looked up onchain only.",
       'Networks requested by websites. When a site asks to add a network, the wallet asks the proposed RPC endpoint for its chain ID before showing you the request.',
-      'Hardware wallets. Trezor devices are reached through Trezor Connect (connect.trezor.io), which is run by Trezor. Ledger devices are reached directly over WebHID.',
+      'Hardware wallets. Trezor devices are reached through Trezor Connect (connect.trezor.io), which is run by Trezor. Ledger devices are reached directly over WebHID. Keystone devices are reached directly, by showing and scanning QR codes or over USB; the camera is used only while you scan a code, and its images are read on your device and never stored or sent.',
     ],
   },
   {

@@ -49,7 +49,7 @@ export class ConnectHardwareForm extends Component {
   }
 
   async checkIfUnlocked() {
-    for (const device of ['trezor', 'ledger']) {
+    for (const device of ['trezor', 'ledger', 'keystone']) {
       const unlocked = await this.props.checkHardwareStatus(
         device,
         this.props.defaultHdPaths[device],
@@ -119,7 +119,7 @@ export class ConnectHardwareForm extends Component {
     }, 5000);
   }
 
-  // Trezor derives every account from one public key, so the next page needs no
+  // Trezor and Keystone derive every account from one public key, so the next page needs no
   // device prompt and the list grows as the user scrolls instead of paging.
   loadMore = () => {
     const { device, loadingMore } = this.state;
@@ -131,7 +131,7 @@ export class ConnectHardwareForm extends Component {
   };
 
   getPage = (device, page, hdPath) => {
-    const append = page === 1 && device === 'trezor';
+    const append = page === 1 && device !== 'ledger';
     this.props
       .connectHardware(device, page, hdPath)
       .then((accounts) => {

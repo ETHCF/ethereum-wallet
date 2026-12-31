@@ -802,7 +802,7 @@
     "message": "di"
   },
   "orderOneHere": {
-    "message": "Compra un $1 o un $2 e tieni i tuoi soldi al sicuro"
+    "message": "Compra un $1, un $2 o un $3 e tieni i tuoi soldi al sicuro"
   },
   "origin": {
     "message": "Origine"

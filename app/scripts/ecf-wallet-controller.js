@@ -50,6 +50,7 @@ import extension from './lib/extension-api';
 import {
   Trezor as TrezorKeyring,
   Ledger as LedgerBridgeKeyring,
+  Keystone as KeystoneKeyring,
 } from './lib/hardware-keyrings';
 import { createAddressBookController } from './lib/modern-controllers-implementation';
 import KeyringController from './lib/modern-keyring-controller';
@@ -212,7 +213,11 @@ export default class EcfWalletController extends EventEmitter {
       this.postQuantumAccounts.syncInBackground();
     });
 
-    const additionalKeyrings = [TrezorKeyring, LedgerBridgeKeyring];
+    const additionalKeyrings = [
+      TrezorKeyring,
+      LedgerBridgeKeyring,
+      KeystoneKeyring,
+    ];
     this.keyringController = new KeyringController({
       keyringTypes: additionalKeyrings,
       initState: initState.KeyringController,

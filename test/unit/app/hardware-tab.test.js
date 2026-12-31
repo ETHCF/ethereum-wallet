@@ -78,7 +78,10 @@ function loadHardwareTab(performRequest, browser = createBrowser()) {
       '@noCallThru': true,
     },
     './lib/hardware-transport': {
-      createHardwareRequestHandler: () => performRequest,
+      createHardwareRequestHandler: ({ showPage }) => {
+        browser.showPage = showPage;
+        return performRequest;
+      },
       '@noCallThru': true,
     },
   });
@@ -180,6 +183,23 @@ describe('Hardware connection tab', function () {
       );
       return { performRequest, resolve: (value) => resolve(value) };
     }
+
+    it('comes to the front for a request shown on it, then returns', async function () {
+      const browser = createBrowser({
+        9: { windowId: 1, active: true, url: walletUrl },
+      });
+      const send = loadHardwareTab(async () => {
+        await browser.showPage();
+        visibility = 'visible';
+        assert.equal(browser.activeTab(1), HARDWARE_TAB);
+        return {};
+      }, browser);
+      const respond = sinon.spy();
+      await send({}, respond);
+      await flush();
+      assert.deepEqual(respond.args, [[{}]]);
+      assert.equal(browser.activeTab(1), 9);
+    });
 
     it('returns to the wallet after the response', async function () {
       const browser = createBrowser({

@@ -589,7 +589,7 @@
     "message": "de"
   },
   "orderOneHere": {
-    "message": "Commander un $1 ou un $2 et conserver vos fonds en \"cold storage\""
+    "message": "Commander un $1, un $2 ou un $3 et conserver vos fonds en \"cold storage\""
   },
   "origin": {
     "message": "Origine"
