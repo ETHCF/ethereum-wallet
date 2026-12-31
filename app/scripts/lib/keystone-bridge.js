@@ -1,4 +1,8 @@
-import { ETHSignature } from '@keystonehq/bc-ur-registry-eth';
+import {
+  CryptoAccount,
+  CryptoHDKey,
+  ETHSignature,
+} from '@keystonehq/bc-ur-registry-eth';
 import { QrScanRequestType } from '@metamask/eth-qr-keyring';
 import qrCode from 'qrcode-generator';
 
@@ -7,6 +11,10 @@ import { isUsbSupported, requestOverUsb } from './keystone-usb';
 import { scanQrCodes } from './qr-camera';
 
 const FRAME_INTERVAL_MS = 100;
+// How long to explain a wrong code before showing progress again. The camera
+// reads the next frame of an animated code almost at once.
+const REJECTION_MS = 4000;
+const ETHEREUM_PATH = /^44'\/60'(?:\/|$)/u;
 const QR_MODULE_PIXELS = 4;
 // The blank border the QR code standard requires, in modules.
 const QR_MARGIN = 4;
@@ -53,6 +61,28 @@ function drawQrCode(canvas, text) {
 }
 
 /**
+ * Whether a pairing code shares only Ethereum keys. Any other key also gives
+ * valid addresses, but the device may refuse to sign for them.
+ *
+ * @param {object} answer - The device's crypto-hdkey or crypto-account.
+ * @returns {boolean} Whether every key is on an Ethereum path.
+ */
+function sharesEthereumKeys(answer) {
+  const data = Buffer.from(answer.cbor, 'hex');
+  const keys =
+    answer.type === 'crypto-hdkey'
+      ? [CryptoHDKey.fromCBOR(data)]
+      : CryptoAccount.fromCBOR(data)
+          .getOutputDescriptors()
+          .map((descriptor) => descriptor.getHDKey())
+          .filter(Boolean);
+  return (
+    keys.length > 0 &&
+    keys.every((key) => ETHEREUM_PATH.test(key.getOrigin()?.getPath() ?? ''))
+  );
+}
+
+/**
  * Why an answer does not belong to a request. The keyring checks signatures
  * again; checking here lets the user scan the right code instead.
  *
@@ -63,9 +93,12 @@ function drawQrCode(canvas, text) {
 function findMismatch(scanRequest, answer) {
   const { type, request } = scanRequest;
   if (type === QrScanRequestType.PAIR) {
-    return ['crypto-hdkey', 'crypto-account'].includes(answer.type)
+    if (!['crypto-hdkey', 'crypto-account'].includes(answer.type)) {
+      return 'This is not a wallet connection code. Open Connect Software Wallet on your Keystone and scan the code it shows.';
+    }
+    return sharesEthereumKeys(answer)
       ? undefined
-      : 'This is not a wallet connection code. Open Connect Software Wallet on your Keystone and scan the code it shows.';
+      : 'This code is not for Ethereum accounts. On your Keystone, choose a wallet that supports Ethereum, such as Rabby or MetaMask.';
   }
   if (answer.type !== 'eth-signature') {
     return 'This code is not a signature. Approve the request on your Keystone and scan the code it shows.';
@@ -142,12 +175,12 @@ export class KeystoneBridge {
     const find = (name) => document.getElementById(`keystone-${name}`);
     const text = TEXT[request.type];
     const elements = Object.fromEntries(
-      ['code', 'video', 'status', 'scan', 'usb', 'cancel'].map((name) => [
-        name,
-        find(name),
-      ]),
+      ['code', 'video', 'status', 'scan', 'show-code', 'usb', 'cancel'].map(
+        (name) => [name, find(name)],
+      ),
     );
     const { code, video, status, scan, usb, cancel } = elements;
+    const showCode = elements['show-code'];
     find('title').textContent = text.title;
     find('instructions').textContent = text.instructions;
     scan.textContent = text.scan;
@@ -156,6 +189,7 @@ export class KeystoneBridge {
     video.hidden = true;
     scan.hidden = false;
     scan.disabled = false;
+    showCode.hidden = true;
     usb.hidden = !this._usbSupported();
     usb.disabled = false;
     document.getElementById('connection').hidden = true;
@@ -165,7 +199,7 @@ export class KeystoneBridge {
     let attempt = new AbortController();
     signal.addEventListener('abort', () => {
       attempt.abort();
-      for (const button of [scan, usb, cancel]) {
+      for (const button of [scan, showCode, usb, cancel]) {
         button.onclick = null;
       }
       find('request').hidden = true;
@@ -181,22 +215,27 @@ export class KeystoneBridge {
       const mismatch = findMismatch(request, answer);
       if (mismatch) {
         status.textContent = mismatch;
-        return;
+        return false;
       }
       resolve(answer);
+      return true;
     };
 
     const resetScan = () => {
       scan.hidden = false;
       code.hidden = !request.request;
       video.hidden = true;
+      showCode.hidden = true;
     };
     const startScan = async () => {
       const current = startAttempt();
       const reader = new URReader();
+      let rejectionUntil = 0;
       scan.hidden = true;
       code.hidden = true;
       video.hidden = false;
+      // The device may not have read the whole request yet.
+      showCode.hidden = !request.request;
       try {
         await this._scan({
           video,
@@ -205,12 +244,15 @@ export class KeystoneBridge {
             try {
               const answer = reader.read(read);
               if (answer) {
-                accept(answer);
-              } else {
+                if (!accept(answer)) {
+                  rejectionUntil = Date.now() + REJECTION_MS;
+                }
+              } else if (Date.now() >= rejectionUntil) {
                 status.textContent = `Reading the code: ${Math.floor(reader.progress * 100)}%`;
               }
             } catch (_) {
               status.textContent = 'This is not a Keystone QR code.';
+              rejectionUntil = Date.now() + REJECTION_MS;
             }
           },
         });
@@ -245,6 +287,10 @@ export class KeystoneBridge {
       }
     };
     scan.onclick = startScan;
+    showCode.onclick = () => {
+      startAttempt();
+      resetScan();
+    };
     usb.onclick = startUsb;
     cancel.onclick = () => this.cancel();
 

@@ -3,10 +3,16 @@ import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 
-import { ENVIRONMENT_TYPE_FULLSCREEN } from '../../../../../app/scripts/lib/enums';
+import {
+  ENVIRONMENT_TYPE_FULLSCREEN,
+  ENVIRONMENT_TYPE_POPUP,
+} from '../../../../../app/scripts/lib/enums';
 import { getEnvironmentType } from '../../../../../app/scripts/lib/util';
 import getAccountLink from '../../../../lib/account-link';
-import { CONNECTED_ROUTE } from '../../../helpers/constants/routes';
+import {
+  CONNECTED_ROUTE,
+  SIGN_MESSAGE_ROUTE,
+} from '../../../helpers/constants/routes';
 import { useI18nContext } from '../../../hooks/useI18nContext';
 import {
   canMigrateSelectedAccountToPostQuantum,
@@ -86,6 +92,25 @@ export default function AccountOptionsMenu({ anchorElement, onClose }) {
         iconClassName="account-options-menu__connected-sites"
       >
         {t('connectedSites')}
+      </MenuItem>
+      <MenuItem
+        data-testid="account-options-menu__sign-message"
+        onClick={() => {
+          // Hardware wallets sign in another tab, which closes the popup and
+          // would lose the signature.
+          if (
+            getEnvironmentType() === ENVIRONMENT_TYPE_POPUP &&
+            keyring.type.endsWith(' Hardware')
+          ) {
+            global.platform.openExtensionInBrowser(SIGN_MESSAGE_ROUTE);
+          } else {
+            navigate(SIGN_MESSAGE_ROUTE);
+          }
+          onClose();
+        }}
+        iconClassName="fas fa-pencil-alt"
+      >
+        {t('signMessage')}
       </MenuItem>
       {canMigrate ? (
         <MenuItem

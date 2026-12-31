@@ -1158,6 +1158,19 @@
   "signatureRequest1": {
     "message": "Message"
   },
+  "signMessage": {
+    "message": "Sign message"
+  },
+  "signMessageDescription": {
+    "message": "Sign any text with “$1” to prove that you control it. This cannot send a transaction.",
+    "description": "$1 is the account's name"
+  },
+  "signMessageWarning": {
+    "message": "Only sign text you understand. A site can use a signature to sign in as you or to accept an offer in your name."
+  },
+  "signMessageSignature": {
+    "message": "Signature"
+  },
   "signed": {
     "message": "Signed"
   },

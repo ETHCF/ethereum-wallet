@@ -907,6 +907,7 @@ export default class EcfWalletController extends EventEmitter {
         messageRequests.signPersonalMessage,
         messageRequests,
       ),
+      signOwnMessage: nodeify(messageRequests.signOwnMessage, messageRequests),
       cancelPersonalMessage: messageRequests.cancelMessage.bind(
         messageRequests,
         this.personalMessageManager,

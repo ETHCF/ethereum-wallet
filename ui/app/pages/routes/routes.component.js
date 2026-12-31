@@ -45,6 +45,7 @@ import {
   REVEAL_SEED_ROUTE,
   SEND_ROUTE,
   SETTINGS_ROUTE,
+  SIGN_MESSAGE_ROUTE,
   UNLOCK_ROUTE,
 } from '../../helpers/constants/routes';
 import {
@@ -70,6 +71,7 @@ import Lock from '../lock';
 import PermissionsConnect from '../permissions-connect';
 import SendTransactionScreen from '../send';
 import Settings from '../settings';
+import SignMessage from '../sign-message';
 import UnlockPage from '../unlock-page';
 
 export default class Routes extends Component {
@@ -194,6 +196,14 @@ export default class Routes extends Component {
           element={
             <Authenticated>
               <SendTransactionScreen />
+            </Authenticated>
+          }
+        />
+        <Route
+          path={SIGN_MESSAGE_ROUTE}
+          element={
+            <Authenticated>
+              <SignMessage />
             </Authenticated>
           }
         />

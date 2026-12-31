@@ -15,7 +15,11 @@ import {
 } from './pq/hbkd';
 import { LeanSphincsKey } from './pq/leansphincs';
 import SessionEncryptor from './session-encryptor';
-import { assertTypedSignature, signTypedData } from './signing-utils';
+import {
+  assertPersonalSignature,
+  assertTypedSignature,
+  signTypedData,
+} from './signing-utils';
 import {
   HD_KEY_TREE,
   SIMPLE_KEY_PAIR,
@@ -559,7 +563,19 @@ export default class ModernKeyringController extends EventEmitter {
   async signPersonalMessage(msgParams, opts = {}) {
     const address = normalizeAddress(msgParams.from);
     const keyring = await this.getKeyringForAccount(address);
-    return keyring.signPersonalMessage(address, msgParams.data, opts);
+    const signature = await keyring.signPersonalMessage(
+      address,
+      msgParams.data,
+      opts,
+    );
+    if (![HD_KEY_TREE, SIMPLE_KEY_PAIR].includes(keyring.type)) {
+      assertPersonalSignature({
+        data: msgParams.data,
+        signature,
+        from: address,
+      });
+    }
+    return signature;
   }
 
   async getEncryptionPublicKey(fromAddress, opts = {}) {

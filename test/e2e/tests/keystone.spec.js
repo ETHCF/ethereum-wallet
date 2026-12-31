@@ -14,6 +14,10 @@ const {
   ETHSignature,
   EthSignRequest,
 } = require('@keystonehq/bc-ur-registry-eth');
+const {
+  personalSign,
+  recoverPersonalSignature,
+} = require('@metamask/eth-sig-util');
 const { UREncoder, URDecoder } = require('@ngraveio/bc-ur');
 const { strict: assert } = require('assert');
 const jsQR = require('jsqr');
@@ -137,6 +141,17 @@ async function readShownRequest(driver) {
   return EthSignRequest.fromCBOR(cbor);
 }
 
+function signMessage(request) {
+  const signature = personalSign({
+    privateKey: Buffer.from(firstWallet.getPrivateKey()),
+    data: request.getSignData(),
+  });
+  return new ETHSignature(
+    Buffer.from(signature.slice(2), 'hex'),
+    request.getRequestId(),
+  );
+}
+
 function signTransaction(request) {
   const chainId = request.getChainId();
   // The legacy signing payload: the fields, then chain ID, 0, 0.
@@ -159,7 +174,7 @@ function signTransaction(request) {
 }
 
 describe('Keystone', function () {
-  it('pairs, imports an account and sends a transaction with QR codes', async function () {
+  it('pairs, imports an account, sends a transaction and signs a message with QR codes', async function () {
     if (process.env.SELENIUM_BROWSER !== 'chrome') {
       this.skip();
     }
@@ -268,6 +283,48 @@ describe('Keystone', function () {
         );
         await driver.assertElementNotPresent(
           By.css('.transaction-status--failed'),
+        );
+
+        // Sign a message written in the wallet
+        await driver.clickElement(
+          By.css('[data-testid="account-options-menu-button"]'),
+        );
+        await driver.clickElement(
+          By.css('[data-testid="account-options-menu__sign-message"]'),
+        );
+        const message = 'I control this account ✓';
+        const input = await driver.findElement(
+          By.css('[data-testid="sign-message-input"]'),
+        );
+        await input.sendKeys(message);
+        await driver.clickElement(
+          By.css('[data-testid="sign-message-submit"]'),
+        );
+        await hardwareWindow();
+        await installCamera(driver);
+        // The request can be shown again after starting the camera too early
+        await driver.clickElement(By.id('keystone-scan'));
+        await driver.clickElement(By.id('keystone-show-code'));
+        await driver.findVisibleElement(By.id('keystone-code'));
+        const messageRequest = await readShownRequest(driver);
+        assert.equal(messageRequest.getDataType(), DataType.personalMessage);
+        assert.equal(messageRequest.getSignData().toString('utf8'), message);
+        await driver.clickElement(By.id('keystone-scan'));
+        await holdUpToCamera(
+          driver,
+          signMessage(messageRequest),
+          async () => (await driver.getAllWindowHandles()).length === 1,
+        );
+        await driver.switchToWindow(walletWindow);
+        const shownSignature = await driver.findElement(
+          By.css('[data-testid="sign-message-signature"]'),
+        );
+        assert.equal(
+          recoverPersonalSignature({
+            data: `0x${Buffer.from(message, 'utf8').toString('hex')}`,
+            signature: await shownSignature.getText(),
+          }),
+          firstWallet.getAddressString(),
         );
       },
     );

@@ -476,6 +476,21 @@ export const decryptMsg = approveMessage('decryptMessage');
 export const encryptionPublicKeyMsg = approveMessage('encryptionPublicKey');
 export const signTypedMsg = approveMessage('signTypedMessage');
 
+/**
+ * Signs a message the user wrote, as personal_sign.
+ *
+ * @param {string} from - The account to sign with.
+ * @param {string} text - The message.
+ * @returns {Function} A thunk resolving to the signature. The caller shows
+ * any error.
+ */
+export function signOwnMessage(from, text) {
+  return (dispatch) =>
+    withLoading(dispatch, () =>
+      promisifiedBackground.signOwnMessage(from, text),
+    );
+}
+
 export const cancelPersonalMsg = cancelMessage('cancelPersonalMessage');
 export const cancelDecryptMsg = cancelMessage('cancelDecryptMessage');
 export const cancelEncryptionPublicKeyMsg = cancelMessage(

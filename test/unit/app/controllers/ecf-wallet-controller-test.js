@@ -1176,6 +1176,36 @@ describe('EcfWalletController', function () {
     });
   });
 
+  describe('#signOwnMessage', function () {
+    const from = '0x1111111111111111111111111111111111111111';
+
+    it('signs the text itself, even if it looks like hex', async function () {
+      const sign = sandbox
+        .stub(ecfWalletController.keyringController, 'signPersonalMessage')
+        .resolves('0xsigned');
+      const { signOwnMessage } = ecfWalletController.getApi();
+      assert.equal(await promisify(signOwnMessage)(from, '0x12é'), '0xsigned');
+      assert.deepEqual(sign.firstCall.args, [{ from, data: '0x30783132c3a9' }]);
+      await assert.rejects(promisify(signOwnMessage)(from, ''), /Enter a/u);
+      assert.equal(sign.callCount, 1);
+    });
+
+    it('refuses an account that cannot make ECDSA signatures', async function () {
+      const sign = sandbox.stub(
+        ecfWalletController.keyringController,
+        'signPersonalMessage',
+      );
+      sandbox
+        .stub(ecfWalletController.postQuantumAccounts, 'assertCanSignMessages')
+        .rejects(new Error('cannot produce ECDSA signatures'));
+      await assert.rejects(
+        ecfWalletController.messageRequests.signOwnMessage(from, 'hello'),
+        /cannot produce ECDSA signatures/u,
+      );
+      assert.equal(sign.callCount, 0);
+    });
+  });
+
   describe('#rejectPendingApprovals', function () {
     it('refuses every kind of pending request, even if one refusal fails', async function () {
       const { txController, permissionsController, networkRequestController } =

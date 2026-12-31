@@ -1,0 +1,38 @@
+.sign-message {
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    font-size: 14px;
+  }
+
+  &__input {
+    width: 100%;
+    min-height: 120px;
+    padding: 10px;
+    resize: vertical;
+    border: 1px solid var(--color-border-default);
+    background: var(--color-background-default);
+    color: var(--color-text-default);
+  }
+
+  &__address,
+  &__signature {
+    overflow-wrap: anywhere;
+  }
+
+  &__address,
+  &__warning {
+    color: var(--color-text-alternative);
+  }
+
+  &__signature {
+    padding: 10px;
+    background: var(--color-background-alternative);
+  }
+
+  &__error {
+    color: var(--color-error-default);
+  }
+}

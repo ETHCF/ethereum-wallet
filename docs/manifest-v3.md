@@ -54,7 +54,8 @@ with the camera. Where WebUSB is available, which excludes Firefox, the same mes
 can go over USB instead. Popups cannot reliably ask for the camera or a USB device,
 so both prompts happen in this tab. Pairing shares the account's extended public key,
 which is kept in the encrypted vault, so accounts can be listed without the device.
-The wallet checks that each signature answers the request shown.
+The wallet checks that each signature answers the request shown and is by the account
+it was requested from.
 
 Hardware SDKs are bundled separately into `hardware.js`, which runs in the
 hardware page and uses its own compatible EthereumJS version. Trezor's popup and

@@ -43,6 +43,7 @@ describe('MenuBar', function () {
     assert.equal(accountOptionsMenu(baseElement), null);
     fireEvent.click(getByTestId('account-options-menu-button'));
     await waitFor(() => assert.ok(accountOptionsMenu(baseElement)));
+    assert.ok(getByTestId('account-options-menu__sign-message'));
   });
 
   it('closes the account options menu when clicked outside of it', async function () {

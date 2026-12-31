@@ -1,6 +1,7 @@
 import { bytesToHex, privateToAddress } from '@ethereumjs/util';
 import {
   recoverTypedSignature,
+  personalSign,
   recoverPersonalSignature,
   signTypedData,
 } from '@metamask/eth-sig-util';
@@ -161,6 +162,34 @@ describe('Modern message signing', function () {
         { origin },
         'V4',
       ),
+    );
+  });
+
+  it('rejects a hardware personal_sign signature by another key or over another message', async function () {
+    const message = hex('hello');
+    const signWith = (privateKey, signed) => {
+      const controller = new KeyringController({});
+      controller.keyrings = [
+        {
+          type: 'Keystone Hardware',
+          getAccounts: async () => [from],
+          signPersonalMessage: async () =>
+            personalSign({ privateKey, data: signed }),
+        },
+      ];
+      return controller.signPersonalMessage({ from, data: message });
+    };
+    assert.equal(
+      await signWith(key, message),
+      personalSign({ privateKey: key, data: message }),
+    );
+    await assert.rejects(
+      signWith(Buffer.alloc(32, 2), message),
+      /does not match the approved message/u,
+    );
+    await assert.rejects(
+      signWith(key, hex('other')),
+      /does not match the approved message/u,
     );
   });
 

@@ -476,6 +476,70 @@ describe('Keystone', function () {
       assert.deepEqual(await pending, answer);
     });
 
+    it('refuses keys that are not for Ethereum', async function () {
+      const pending = bridge.requestScan({ type: 'pair' });
+      element('scan').click();
+      const bitcoin = hdKey("84'/0'/0'");
+      for (const item of [
+        bitcoin,
+        new CryptoAccount(FINGERPRINT, [new CryptoOutput([], bitcoin)]),
+        // One Ethereum key does not vouch for the others.
+        new CryptoAccount(FINGERPRINT, [
+          new CryptoOutput([], hdKey("44'/60'/0'/0/0")),
+          new CryptoOutput([], bitcoin),
+        ]),
+      ]) {
+        element('status').textContent = '';
+        show(toMessage(item));
+        assert.match(element('status').textContent, /not for Ethereum/u);
+      }
+      show(ledgerLivePairing(2));
+      assert.deepEqual(await pending, ledgerLivePairing(2));
+    });
+
+    it('goes back from the camera to the request code', async function () {
+      const request = signRequest();
+      const pending = bridge.requestScan(request);
+      assert.equal(element('show-code').hidden, true);
+      element('scan').click();
+      assert.equal(element('code').hidden, true);
+      assert.equal(element('show-code').hidden, false);
+      element('show-code').click();
+      assert.equal(scan.firstCall.args[0].signal.aborted, true);
+      assert.equal(element('code').hidden, false);
+      assert.equal(element('video').hidden, true);
+      assert.equal(element('scan').hidden, false);
+      assert.equal(element('show-code').hidden, true);
+      element('scan').click();
+      const answer = signOnDevice(request.request.payload);
+      show(answer);
+      assert.deepEqual(await pending, answer);
+    });
+
+    it('keeps explaining a wrong animated code for a while', async function () {
+      const clock = sinon.useFakeTimers({ toFake: ['Date'] });
+      const pending = bridge.requestScan({ type: 'pair' });
+      element('scan').click();
+      const [{ onText }] = scan.lastCall.args;
+      const nextPart = createURSequence({
+        type: 'crypto-multi-accounts',
+        cbor: 'ab'.repeat(3000),
+      });
+      for (let i = 0; i < 100; i++) {
+        onText(nextPart());
+        if (/not a wallet/u.test(element('status').textContent)) {
+          break;
+        }
+      }
+      onText(nextPart());
+      assert.match(element('status').textContent, /not a wallet/u);
+      clock.tick(4000);
+      onText(nextPart());
+      assert.match(element('status').textContent, /Reading the code/u);
+      element('cancel').click();
+      await assert.rejects(pending, /cancelled/u);
+    });
+
     it('allows a retry after a camera or USB failure', async function () {
       const pending = bridge.requestScan({ type: 'pair' });
       scan.rejects(new Error('No camera was found.'));

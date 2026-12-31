@@ -146,6 +146,26 @@ export default class MessageRequests {
     }
   }
 
+  /**
+   * Signs a message the user wrote in the wallet, as personal_sign. No site is
+   * involved, so there is no request to queue.
+   *
+   * @param {string} from - The account to sign with.
+   * @param {string} text - The message. Always signed as text, even if it
+   * looks like hex.
+   * @returns {Promise<string>} The signature.
+   */
+  async signOwnMessage(from, text) {
+    if (typeof text !== 'string' || !text) {
+      throw new Error('Enter a message to sign.');
+    }
+    await this._assertCanSignMessages(from);
+    return this.keyringController.signPersonalMessage({
+      from,
+      data: ethUtil.bytesToHex(Buffer.from(text, 'utf8')),
+    });
+  }
+
   // eth_decrypt methods
 
   /**

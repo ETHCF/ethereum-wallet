@@ -2,6 +2,7 @@ import { toChecksumAddress } from '@ethereumjs/util';
 
 import {
   parseSIWE,
+  recoverPersonalSignature,
   recoverTypedSignature,
 } from './transaction-codec-implementation';
 
@@ -109,6 +110,22 @@ export function assertTypedSignature({ data, signature, version, from }) {
   const signer = recoverTypedSignature({ data, signature, version });
   if (signer.toLowerCase() !== from.toLowerCase()) {
     throw new Error('The signature does not match the approved typed data');
+  }
+}
+
+/**
+ * Throws unless a personal_sign signature is by the given account over the
+ * message.
+ *
+ * @param {object} options - The signature and what it must sign.
+ * @param {string} options.data - The message as hex.
+ * @param {string} options.signature - The signature to check.
+ * @param {string} options.from - The account that must have signed.
+ */
+export function assertPersonalSignature({ data, signature, from }) {
+  const signer = recoverPersonalSignature({ data, signature });
+  if (signer.toLowerCase() !== from.toLowerCase()) {
+    throw new Error('The signature does not match the approved message');
   }
 }
 
